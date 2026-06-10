@@ -45,10 +45,13 @@ Chrome two-tab manual signaling was verified:
 3. Host tab pasted guest answer and clicked `Apply answer`.
 4. Both tabs reached `connected`.
 5. A host chat message appeared in the guest chat log.
+6. Debug RTT updated through ping/pong.
 
 Observed states:
 
 - host: `host / connected`
 - guest: `guest / connected`
+- host RTT: `5 ms`
+- guest RTT: `11 ms`
 
 TURN is still not bundled; networks with strict NAT may require future `iceServers` configuration.

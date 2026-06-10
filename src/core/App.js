@@ -41,6 +41,7 @@ export class App {
     this.touchMove = new THREE.Vector2();
     this.jumpQueued = false;
     this.transformGate = createIntervalGate(PERFORMANCE_BUDGET.transformHz);
+    this.pingGate = createIntervalGate(0.25);
     this.debugGate = createIntervalGate(4);
     this.frames = 0;
     this.fpsLast = performance.now();
@@ -163,6 +164,17 @@ export class App {
       this.updatePeer(message.from, { id: message.from, lastSeen: Date.now(), transform: message.payload });
       return;
     }
+    if (message.type === 'ping') {
+      this.network.send('pong', { sentAt: message.payload.sentAt });
+      return;
+    }
+    if (message.type === 'pong') {
+      this.store.set((state) => ({
+        ...state,
+        network: { ...state.network, latencyMs: Math.max(0, Date.now() - Number(message.payload.sentAt || Date.now())) }
+      }));
+      return;
+    }
     if (message.type === 'emote') {
       this.avatars.playEmote(message.from, message.payload.id, message.payload.duration, message.payload.motion);
       return;
@@ -221,6 +233,7 @@ export class App {
     this.camera.update(this.avatars.localObject(), dt);
     this.avatars.update(dt, this.renderer.camera);
     this.syncTransform();
+    this.syncPing();
     this.updateDebug();
     this.renderer.render();
     requestAnimationFrame(() => this.tick());
@@ -246,6 +259,12 @@ export class App {
     if (!this.transformGate()) return;
     const transform = this.avatars.localTransform();
     if (transform) this.network.send('transform', transform);
+  }
+
+  syncPing() {
+    if (!this.pingGate()) return;
+    if (this.store.get().network.state !== 'connected') return;
+    this.network.send('ping', { sentAt: Date.now() });
   }
 
   updateDebug() {

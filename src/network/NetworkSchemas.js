@@ -82,6 +82,11 @@ function cleanPayload(type, payload = {}) {
       value: payload.value
     };
   }
+  if (type === 'ping' || type === 'pong') {
+    return {
+      sentAt: finiteNumber(payload.sentAt, Date.now())
+    };
+  }
   return payload;
 }
 

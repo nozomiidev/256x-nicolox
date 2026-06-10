@@ -11,7 +11,8 @@ export class StateStore {
         state: 'idle',
         localSignal: '',
         remoteSignal: '',
-        error: ''
+        error: '',
+        latencyMs: null
       },
       assets: {
         avatars: [],

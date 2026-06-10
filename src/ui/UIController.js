@@ -553,6 +553,7 @@ export class UIController {
       ['Triangles', debug.triangles],
       ['Draw calls', debug.drawCalls],
       ['Peers', debug.peers],
+      ['RTT', state.network.latencyMs == null ? '-' : `${state.network.latencyMs} ms`],
       ['Render', debug.quality || state.settings?.renderQuality || 'balanced'],
       ['Assets', state.assets.avatars.length]
     ];

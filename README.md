@@ -25,7 +25,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Manifest-authored world objects for static collision, click actions, VFX, and synced color-cycle game events.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
-- Synced message types for hello/join/leave/state/transform/chat/emote/interaction/gameEvent.
+- Synced message types for hello/join/leave/state/transform/chat/emote/interaction/gameEvent/ping/pong, with RTT shown in Debug.
 - PWA manifest and production Service Worker for static-core caching after first load.
 
 ## Run Locally
