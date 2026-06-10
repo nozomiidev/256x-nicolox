@@ -119,11 +119,17 @@ export class UIController {
       motionFadeOut: this.root.querySelector('#motion-fade-out'),
       motionLoop: this.root.querySelector('#motion-loop'),
       motionTime: this.root.querySelector('#motion-time'),
+      motionFrameRate: this.root.querySelector('#motion-frame-rate'),
       motionInterpolation: this.root.querySelector('#motion-interpolation'),
       motionEventEffect: this.root.querySelector('#motion-event-effect'),
       motionEventBubble: this.root.querySelector('#motion-event-bubble'),
       motionTimeline: this.root.querySelector('#motion-timeline'),
       motionDopesheet: this.root.querySelector('#motion-dopesheet'),
+      motionPrevFrame: this.root.querySelector('#motion-prev-frame'),
+      motionNextFrame: this.root.querySelector('#motion-next-frame'),
+      motionSnapKey: this.root.querySelector('#motion-snap-key'),
+      motionNudgeKeyBack: this.root.querySelector('#motion-nudge-key-back'),
+      motionNudgeKeyForward: this.root.querySelector('#motion-nudge-key-forward'),
       motionPathPreview: this.root.querySelector('#motion-path-preview'),
       motionOnionSkin: this.root.querySelector('#motion-onion-skin'),
       motionBudget: this.root.querySelector('#motion-budget'),
@@ -169,6 +175,7 @@ export class UIController {
       mobileStick: this.root.querySelector('#move-stick'),
       mobileKnob: this.root.querySelector('#move-knob')
     };
+    this.nodes.motionFrameRate.value = this.readStoredMotionFrameRate();
     this.poseInputs = this.collectPoseInputs();
     this.poseMaskInputs = this.collectPoseMaskInputs();
     this.bind();
@@ -371,6 +378,10 @@ export class UIController {
               <input id="motion-time" type="number" min="0" max="12" step="0.05" />
             </label>
             <label class="field">
+              <span>Frame grid</span>
+              <input id="motion-frame-rate" type="number" min="4" max="60" step="1" value="12" />
+            </label>
+            <label class="field">
               <span>Curve</span>
               <select id="motion-interpolation">
                 ${MOTION_INTERPOLATION_MODES.map(
@@ -397,6 +408,13 @@ export class UIController {
             <span>Timeline preview</span>
             <input id="motion-timeline" type="range" min="0" max="2.4" step="0.05" value="0" />
           </label>
+          <div class="motion-frame-tools">
+            <button id="motion-prev-frame" type="button">Prev</button>
+            <button id="motion-next-frame" type="button">Next</button>
+            <button id="motion-snap-key" type="button">Snap key</button>
+            <button id="motion-nudge-key-back" type="button">Key -1</button>
+            <button id="motion-nudge-key-forward" type="button">Key +1</button>
+          </div>
           <div id="motion-dopesheet" class="motion-dopesheet" aria-label="Motion dope sheet"></div>
           <label class="toggle-row">
             <input id="motion-path-preview" type="checkbox" />
@@ -642,11 +660,21 @@ export class UIController {
         this.renderMotion();
       });
     });
+    this.nodes.motionFrameRate.addEventListener('input', () => {
+      this.nodes.motionFrameRate.value = this.readMotionFrameRate();
+      this.writeMotionFrameRate();
+      this.applyMotionFrameStep(this.app.getMotionDraft?.()?.duration);
+    });
     this.nodes.motionTimeline.addEventListener('input', () => {
-      this.nodes.motionTime.value = Number(this.nodes.motionTimeline.value).toFixed(2);
+      this.nodes.motionTime.value = this.formatFrameTime(Number(this.nodes.motionTimeline.value));
       this.updateMotionDopesheetCursor(Number(this.nodes.motionTimeline.value), this.app.getMotionDraft?.()?.duration);
       this.app.refreshMotionPathPreview(Number(this.nodes.motionTimeline.value));
     });
+    this.nodes.motionPrevFrame.addEventListener('click', () => this.stepMotionTime(-1));
+    this.nodes.motionNextFrame.addEventListener('click', () => this.stepMotionTime(1));
+    this.nodes.motionSnapKey.addEventListener('click', () => this.snapSelectedMotionFrameToGrid());
+    this.nodes.motionNudgeKeyBack.addEventListener('click', () => this.shiftSelectedMotionFrame(-1));
+    this.nodes.motionNudgeKeyForward.addEventListener('click', () => this.shiftSelectedMotionFrame(1));
     this.nodes.motionPathPreview.addEventListener('change', () => {
       this.app.setMotionPathPreview(this.nodes.motionPathPreview.checked);
     });
@@ -1337,6 +1365,104 @@ export class UIController {
     ].join('\n');
   }
 
+  readMotionFrameRate() {
+    const current = Number(this.nodes?.motionFrameRate?.value);
+    if (Number.isFinite(current) && current > 0) return String(clampNumber(Math.round(current), 12, 4, 60));
+    return this.readStoredMotionFrameRate();
+  }
+
+  readStoredMotionFrameRate() {
+    try {
+      const stored = Number(localStorage.getItem('256x:motion-frame-rate'));
+      if (Number.isFinite(stored) && stored > 0) return String(clampNumber(Math.round(stored), 12, 4, 60));
+    } catch {
+      // Storage can be unavailable during import checks.
+    }
+    return '12';
+  }
+
+  writeMotionFrameRate() {
+    try {
+      localStorage.setItem('256x:motion-frame-rate', this.readMotionFrameRate());
+    } catch {
+      // Storage can be unavailable during import checks.
+    }
+  }
+
+  motionFrameStep() {
+    return 1 / Number(this.readMotionFrameRate());
+  }
+
+  applyMotionFrameStep(duration = this.app.getMotionDraft?.()?.duration) {
+    const stepText = this.formatFrameTime(this.motionFrameStep());
+    const max = Number(duration) || Number(this.nodes.motionDuration.value) || 12;
+    this.nodes.motionTime.step = stepText;
+    this.nodes.motionTimeline.step = stepText;
+    this.nodes.motionTime.max = this.formatFrameTime(max);
+    this.nodes.motionTimeline.max = this.formatFrameTime(max);
+  }
+
+  setMotionEditorTime(time, options = {}) {
+    const motion = this.app.getMotionDraft?.();
+    const duration = Number(motion?.duration) || Number(this.nodes.motionDuration.value) || 12;
+    const next = clampNumber(Number(time), 0, 0, duration);
+    const value = this.formatFrameTime(next);
+    this.nodes.motionTime.value = value;
+    this.nodes.motionTimeline.value = value;
+    this.updateMotionDopesheetCursor(next, duration);
+    this.app.refreshMotionPathPreview(next);
+    if (options.preview) this.app.previewMotionAt(next);
+    if (options.toast) this.toast(options.toast, 'neutral');
+    return next;
+  }
+
+  stepMotionTime(direction) {
+    const current = Number(this.nodes.motionTime.value) || Number(this.nodes.motionTimeline.value) || 0;
+    const next = this.setMotionEditorTime(current + this.motionFrameStep() * Math.sign(direction || 1));
+    this.toast(`Frame time ${this.formatFrameTime(next)}s`, 'neutral');
+  }
+
+  snapTimeToFrameGrid(time) {
+    const step = this.motionFrameStep();
+    return Math.round((Number(time) || 0) / step) * step;
+  }
+
+  snapSelectedMotionFrameToGrid() {
+    const motion = this.app.getMotionDraft?.();
+    const frame = motion?.frames?.[this.selectedMotionFrameIndex];
+    if (!frame) return;
+    this.updateSelectedMotionFrameTime(this.snapTimeToFrameGrid(frame.time), 'Key snapped to frame grid');
+  }
+
+  shiftSelectedMotionFrame(direction) {
+    const motion = this.app.getMotionDraft?.();
+    const frame = motion?.frames?.[this.selectedMotionFrameIndex];
+    if (!frame) return;
+    const target = this.snapTimeToFrameGrid((Number(frame.time) || 0) + this.motionFrameStep() * Math.sign(direction || 1));
+    this.updateSelectedMotionFrameTime(target, `Key moved ${direction < 0 ? 'back' : 'forward'} one frame`);
+  }
+
+  updateSelectedMotionFrameTime(targetTime, message) {
+    const motion = this.app.getMotionDraft?.();
+    const frame = motion?.frames?.[this.selectedMotionFrameIndex];
+    if (!frame) return;
+    const duration = Number(motion.duration) || 12;
+    const target = clampNumber(targetTime, 0, 0, duration);
+    const occupied = motion.frames.some((candidate, index) => index !== this.selectedMotionFrameIndex && Math.abs((candidate.time || 0) - target) < 0.001);
+    if (occupied) {
+      this.toast('Frame slot already occupied', 'bad');
+      return;
+    }
+    const nextFrame = JSON.parse(JSON.stringify(frame));
+    nextFrame.time = target;
+    const nextMotion = this.app.updateMotionFrame(this.selectedMotionFrameIndex, nextFrame);
+    this.selectedMotionFrameIndex = this.findNearestMotionFrameIndex(nextMotion, target);
+    this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, nextMotion, { render: false, toast: false });
+    this.setMotionEditorTime(target);
+    this.renderMotion(true);
+    this.toast(message, 'neutral');
+  }
+
   renderMotion(force = false) {
     const motion = this.app.getMotionDraft?.();
     if (!motion || !this.nodes.motionFrames) return;
@@ -1356,6 +1482,7 @@ export class UIController {
       this.nodes.motionTimeline.max = motion.duration || 12;
       this.nodes.motionTimeline.value = Math.min(Number(this.nodes.motionTimeline.value) || 0, motion.duration || 12);
     }
+    this.applyMotionFrameStep(motion.duration);
     this.nodes.motionLoop.checked = Boolean(motion.loop);
     this.selectedMotionFrameIndex = Math.max(0, Math.min(this.selectedMotionFrameIndex, motion.frames.length - 1));
     const editFrame = motion.frames[this.selectedMotionFrameIndex] || motion.frames[0];
@@ -1551,8 +1678,12 @@ export class UIController {
       if (!options.force && document.activeElement === input) return;
       input.value = this.formatMotionNumber(value);
     };
-    set(this.nodes.motionTime, frame.time);
-    set(this.nodes.motionTimeline, frame.time);
+    if (this.nodes.motionTime && (options.force || document.activeElement !== this.nodes.motionTime)) {
+      this.nodes.motionTime.value = this.formatFrameTime(frame.time);
+    }
+    if (this.nodes.motionTimeline && (options.force || document.activeElement !== this.nodes.motionTimeline)) {
+      this.nodes.motionTimeline.value = this.formatFrameTime(frame.time);
+    }
     if (this.nodes.motionInterpolation) this.nodes.motionInterpolation.value = frame.interpolation || 'smooth';
     if (this.nodes.motionEventEffect) this.nodes.motionEventEffect.value = frame.event?.effect || 'none';
     if (this.nodes.motionEventBubble && (options.force || document.activeElement !== this.nodes.motionEventBubble)) {
@@ -1798,6 +1929,12 @@ export class UIController {
     return number.toFixed(2).replace(/\.?0+$/, '');
   }
 
+  formatFrameTime(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '0';
+    return number.toFixed(3).replace(/\.?0+$/, '');
+  }
+
   applyPosePreset(id) {
     const preset = POSE_PRESETS.find((item) => item.id === id);
     if (!preset) return;
@@ -1964,4 +2101,10 @@ export class UIController {
       this.nodes.toast.hidden = true;
     }, 3200);
   }
+}
+
+function clampNumber(value, fallback, min, max) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(min, Math.min(max, number));
 }

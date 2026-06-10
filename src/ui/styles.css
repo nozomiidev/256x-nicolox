@@ -737,6 +737,20 @@ textarea {
   margin: 0;
 }
 
+.motion-frame-tools {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.motion-frame-tools button {
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+
 .motion-dopesheet {
   display: grid;
   gap: 5px;
