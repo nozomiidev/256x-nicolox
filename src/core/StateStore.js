@@ -25,7 +25,11 @@ export class StateStore {
         fps: 0,
         triangles: 0,
         drawCalls: 0,
+        quality: 'balanced',
         peers: 0
+      },
+      settings: {
+        renderQuality: 'balanced'
       },
       ...initialState
     };

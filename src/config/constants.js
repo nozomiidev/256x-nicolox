@@ -21,6 +21,27 @@ export const PERFORMANCE_BUDGET = {
   chatMaxLength: 160
 };
 
+export const RENDER_PROFILES = {
+  mobile: {
+    label: 'Mobile',
+    pixelRatioCap: 1,
+    shadows: false,
+    shadowMapSize: 512
+  },
+  balanced: {
+    label: 'Balanced',
+    pixelRatioCap: 1.5,
+    shadows: true,
+    shadowMapSize: 1024
+  },
+  desktop: {
+    label: 'Desktop',
+    pixelRatioCap: 2,
+    shadows: true,
+    shadowMapSize: 1536
+  }
+};
+
 export const NETWORK_CONFIG = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
   iceGatherTimeoutMs: 4500

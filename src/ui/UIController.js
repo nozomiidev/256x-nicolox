@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { HELD_ITEMS } from '../avatars/AttachmentController.js';
-import { APP_VERSION } from '../config/constants.js';
+import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
@@ -55,6 +55,7 @@ export class UIController {
       motionScale: this.root.querySelector('#motion-scale'),
       motionFrames: this.root.querySelector('#motion-frames'),
       heldItem: this.root.querySelector('#held-item'),
+      renderQuality: this.root.querySelector('#render-quality'),
       armDrop: this.root.querySelector('#rig-arm-drop'),
       armX: this.root.querySelector('#rig-arm-x'),
       armY: this.root.querySelector('#rig-arm-y'),
@@ -242,6 +243,14 @@ export class UIController {
         </div>
 
         <div class="tab-panel" data-panel="debug">
+          <label class="field">
+            <span>Render quality</span>
+            <select id="render-quality">
+              ${Object.entries(RENDER_PROFILES)
+                .map(([id, profile]) => `<option value="${id}">${profile.label}</option>`)
+                .join('')}
+            </select>
+          </label>
           <div id="debug-values" class="debug-grid"></div>
           <div class="debug-note">
             WebRTC uses manual signaling only. Runtime messages are validated and sent over DataChannel.
@@ -282,6 +291,7 @@ export class UIController {
     this.root.querySelector('#disconnect').addEventListener('click', () => this.app.disconnect());
     this.root.querySelector('#reset-world').addEventListener('click', () => this.app.resetWorld());
     this.nodes.heldItem.addEventListener('change', () => this.app.setHeldItem(this.nodes.heldItem.value));
+    this.nodes.renderQuality.addEventListener('change', () => this.app.setRenderQuality(this.nodes.renderQuality.value));
     this.nodes.rigProfile.addEventListener('change', () => {
       this.app.setRigProfile(this.nodes.rigProfile.value);
       this.renderRig();
@@ -418,6 +428,9 @@ export class UIController {
   render(state) {
     if (document.activeElement !== this.nodes.name) this.nodes.name.value = state.localPlayer?.name || '';
     if (document.activeElement !== this.nodes.heldItem) this.nodes.heldItem.value = state.localPlayer?.heldItemId || 'none';
+    if (document.activeElement !== this.nodes.renderQuality) {
+      this.nodes.renderQuality.value = state.settings?.renderQuality || state.debug?.quality || 'balanced';
+    }
     this.renderAvatars(state);
     this.renderAssetStatus(state);
     this.renderPlayers(state);
@@ -528,6 +541,7 @@ export class UIController {
       ['Triangles', debug.triangles],
       ['Draw calls', debug.drawCalls],
       ['Peers', debug.peers],
+      ['Render', debug.quality || state.settings?.renderQuality || 'balanced'],
       ['Assets', state.assets.avatars.length]
     ];
     this.nodes.debug.replaceChildren(

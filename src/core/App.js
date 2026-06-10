@@ -51,6 +51,7 @@ export class App {
     this.store.set({ status: 'loading-assets' });
     await this.registry.load();
     this.renderer.init();
+    this.applyStoredSettings();
     this.camera.init();
 
     const player = this.createLocalPlayer();
@@ -263,6 +264,7 @@ export class App {
         fps: this.fps,
         triangles: frame.triangles,
         drawCalls: frame.drawCalls,
+        quality: frame.quality,
         peers: state.peers.size
       }
     }));
@@ -344,6 +346,18 @@ export class App {
     this.network.send('state', this.localStatePayload());
     this.emitLocalEffect('equip');
     this.bus.emit('ui:toast', { tone: 'good', message: heldItemId === 'none' ? 'Hands empty' : 'Item equipped' });
+  }
+
+  setRenderQuality(profileId) {
+    const renderQuality = this.renderer.setQualityProfile(profileId);
+    localStorage.setItem('256x:render-quality', renderQuality);
+    this.store.set((state) => ({ ...state, settings: { ...state.settings, renderQuality } }));
+    this.bus.emit('ui:toast', { tone: 'neutral', message: `Render: ${renderQuality}` });
+  }
+
+  applyStoredSettings() {
+    const renderQuality = this.renderer.setQualityProfile(localStorage.getItem('256x:render-quality') || 'balanced');
+    this.store.set((state) => ({ ...state, settings: { ...state.settings, renderQuality } }));
   }
 
   getMotionDraft() {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../config/constants.js';
+import { RENDER_PROFILES, WORLD_CONFIG } from '../config/constants.js';
 
 export class Renderer {
   constructor({ canvas, bus, store }) {
@@ -14,6 +14,8 @@ export class Renderer {
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.interactables = new Map();
+    this.qualityProfileId = 'balanced';
+    this.qualityProfile = RENDER_PROFILES.balanced;
   }
 
   init() {
@@ -22,8 +24,8 @@ export class Renderer {
       antialias: false,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.qualityProfile.pixelRatioCap));
+    this.renderer.shadowMap.enabled = this.qualityProfile.shadows;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -40,9 +42,10 @@ export class Renderer {
     this.scene.add(hemi);
 
     const sun = new THREE.DirectionalLight('#fff7d6', 2.4);
+    this.sun = sun;
     sun.position.set(-5, 9, 5);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.castShadow = this.qualityProfile.shadows;
+    sun.shadow.mapSize.set(this.qualityProfile.shadowMapSize, this.qualityProfile.shadowMapSize);
     sun.shadow.camera.left = -14;
     sun.shadow.camera.right = 14;
     sun.shadow.camera.top = 14;
@@ -106,11 +109,37 @@ export class Renderer {
   }
 
   add(object) {
+    this.applyObjectQuality(object);
     this.scene.add(object);
   }
 
   remove(object) {
     this.scene.remove(object);
+  }
+
+  setQualityProfile(profileId = 'balanced') {
+    const profile = RENDER_PROFILES[profileId] || RENDER_PROFILES.balanced;
+    this.qualityProfileId = RENDER_PROFILES[profileId] ? profileId : 'balanced';
+    this.qualityProfile = profile;
+    if (this.renderer) {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatioCap));
+      this.renderer.shadowMap.enabled = profile.shadows;
+      this.resize();
+    }
+    if (this.sun) {
+      this.sun.castShadow = profile.shadows;
+      this.sun.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
+    }
+    this.scene.traverse((object) => this.applyObjectQuality(object));
+    return this.qualityProfileId;
+  }
+
+  applyObjectQuality(object) {
+    object.traverse?.((child) => {
+      if (!child.isMesh) return;
+      child.castShadow = this.qualityProfile.shadows;
+      child.receiveShadow = this.qualityProfile.shadows || child.name === 'PlazaFloor';
+    });
   }
 
   registerInteractable(object, data) {
@@ -147,7 +176,8 @@ export class Renderer {
     const info = this.renderer.info;
     return {
       triangles: info.render.triangles,
-      drawCalls: info.render.calls
+      drawCalls: info.render.calls,
+      quality: this.qualityProfileId
     };
   }
 

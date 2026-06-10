@@ -85,11 +85,8 @@ export class AssetLoader {
       if (object.isMesh) {
         object.castShadow = true;
         object.receiveShadow = true;
-        if (object.material?.map) {
-          object.material.map.magFilter = THREE.NearestFilter;
-          object.material.map.minFilter = THREE.NearestMipmapNearestFilter;
-          object.material.map.needsUpdate = true;
-        }
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.filter(Boolean).forEach((material) => repairMaterial(material));
       }
     });
   }
@@ -126,4 +123,27 @@ export class AssetLoader {
     }));
     this.bus.emit('ui:toast', { tone: 'bad', message });
   }
+}
+
+function repairMaterial(material) {
+  material.flatShading = true;
+  material.roughness = Number.isFinite(material.roughness) ? Math.max(0.45, material.roughness) : 0.86;
+  if (material.transparent) material.depthWrite = false;
+  for (const key of ['map', 'emissiveMap']) {
+    if (material[key]) {
+      material[key].colorSpace = THREE.SRGBColorSpace;
+      repairTexture(material[key]);
+    }
+  }
+  for (const key of ['alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
+    if (material[key]) repairTexture(material[key]);
+  }
+  material.needsUpdate = true;
+}
+
+function repairTexture(texture) {
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestMipmapNearestFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
 }
