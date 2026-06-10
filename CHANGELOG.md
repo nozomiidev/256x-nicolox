@@ -5,6 +5,7 @@
 - Expanded bundled 256fes avatar samples to 10 entries across VRM, FBX, and GLB.
 - Added runtime rig inspection, skinning diagnostics, saved rig presets, and skeleton overlay support.
 - Added embedded animation clip semantic mapping so future GLB/glTF/FBX clips can drive bones without procedural rig overwrite.
+- Reworked the six standard emotes into built-in keyframe motions with distinct root and bone poses.
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
 - Added a local motion library for saving, loading, and deleting authored motion drafts.
 - Added Action Macros that package motion drafts with VFX, held item changes, bubbles, local storage, and P2P replay.

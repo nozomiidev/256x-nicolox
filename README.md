@@ -18,7 +18,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
   - `Basic mesh 186 tris` GLB converted from OBJ.
   - `Free LP Fishbowl` glTF prop.
 - Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
-- Six fallback emotes for every model: wave, clap, jump, sit, dance, point.
+- Six built-in keyframe emotes for every model: wave, clap, jump, sit, dance, point. Bone-rigged avatars use keyed head/spine/arm/leg poses; static avatars use root motion fallback.
 - Rig tab with humanoid bone mapping, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
 - Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, current rig tuning, and keyed bone poses into a reusable JSON motion, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
@@ -122,7 +122,7 @@ The Make tab is a lightweight in-browser motion workbench. Set a duration, choos
 
 `Save motion to library` stores up to 12 local motion drafts in localStorage. Library entries can be loaded back into the editor or deleted, which gives a small but real workflow for iterating on custom actions before promoting them into `public/manifest/emotes.json`.
 
-When a future GLB/glTF/FBX asset includes animation clips, `ClipAnimationController` maps clip names to idle/walk/wave/clap/jump/sit/dance/point semantics and lets those clips drive bones without being overwritten by the procedural rig layer. Current bundled samples have no usable embedded clips, so procedural rigging and keyed bone poses are the active animation path.
+Standard emote buttons now use built-in keyframe motions from `src/emotes/builtinMotions.js`, so each baseline emote has different root motion and bone poses even when the model ships no animation clips. When a future GLB/glTF/FBX asset includes animation clips, `ClipAnimationController` maps clip names to idle/walk/wave/clap/jump/sit/dance/point semantics and lets those clips drive bones without being overwritten by the procedural rig layer.
 
 The Action Macro section turns the current motion draft into a reusable action package: motion, effect kind, optional held item, and optional overhead bubble. Running a macro executes it locally and sends a sanitized `action` message to connected peers; saving keeps up to 16 local macros in localStorage for iteration.
 
@@ -138,7 +138,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `rendering/EffectsManager`: transient low-cost VFX for actions and world events.
 - `assets`: manifest registry, GLB/glTF/VRM loader, local D&D import.
 - `avatars`: player avatar instances, held item attachments, rig presets, humanoid bone mapping, skinning diagnostics, animation clip semantic mapping, and fallback procedural emotes.
-- `emotes`: built-in procedural emotes plus compact JSON keyframe motion drafts for UGC-style actions.
+- `emotes`: built-in keyframe emote motions plus compact JSON keyframe motion drafts for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.
 - `game`: synced switch, coins, prop inspection, proximity trigger, local Action Macro storage, and manifest-authored world object actions.

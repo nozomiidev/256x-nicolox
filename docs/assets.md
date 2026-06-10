@@ -52,6 +52,8 @@ Runtime normalization computes avatar bounds from renderable meshes only. This a
 
 `src/avatars/ClipAnimationController.js` maps embedded animation clip names to idle, walk, and the six baseline emotes. If a clip has quaternion tracks, it is allowed to drive the skeleton and the procedural rig layer stops overwriting those bones. The current bundled 256fes samples expose no usable embedded clips in Three.js, so the default visible animation path is procedural rigging plus authored bone-pose motion frames.
 
+The six baseline emotes are also defined as built-in keyframe motions in `src/emotes/builtinMotions.js`. Each one carries root motion plus keyed head, spine, arm, and leg poses, so wave, clap, jump, sit, dance, and point read differently on bone-rigged avatars while static meshes still receive whole-object root motion.
+
 ## Motion Authoring
 
 The Make tab stores a compact local motion draft under `localStorage`. A motion contains:

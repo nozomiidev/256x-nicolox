@@ -1,4 +1,5 @@
 import { WORLD_CONFIG } from '../config/constants.js';
+import { builtInMotionForEmote } from './builtinMotions.js';
 import { sampleMotion } from './MotionStudio.js';
 
 export class EmoteController {
@@ -14,9 +15,9 @@ export class EmoteController {
 
   play(id, duration = 1.2, motion = null) {
     this.active = id;
-    this.motion = motion;
+    this.motion = motion || builtInMotionForEmote(id);
     this.time = 0;
-    this.duration = duration;
+    this.duration = motion ? duration : this.motion?.duration || duration;
   }
 
   setClipDriven(value) {
@@ -39,13 +40,14 @@ export class EmoteController {
     if (this.motion) {
       const sample = sampleMotion(this.motion, this.time);
       this.applyMotionFrame(sample.frame, rootMotionScale);
-      if (applyRig) this.rig?.apply(this.clock, locomotion, { id: 'dance', phase: sample.phase, beat }, sample.frame);
+      if (applyRig) this.rig?.apply(this.clock, locomotion, { id, phase: sample.phase, beat }, sample.frame);
     } else {
       if (applyRig) this.rig?.apply(this.clock, locomotion, id ? { id, phase: t, beat } : null);
     }
 
     if (!id) return;
     if (this.motion) {
+      this.applyAccentMotion(id, t, beat, rootMotionScale);
       if (this.time >= this.duration && !this.motion.loop) {
         this.active = null;
         this.motion = null;
@@ -85,6 +87,14 @@ export class EmoteController {
       this.motion = null;
       this.clipDriven = false;
     }
+  }
+
+  applyAccentMotion(id, t, beat, scale = 1) {
+    if (id === 'wave') this.visual.rotation.y += Math.sin(t * Math.PI * 8) * 0.05 * scale;
+    if (id === 'clap') this.visual.scale.multiplyScalar(1 + beat * 0.02 * scale);
+    if (id === 'jump' && t > 0.25 && t < 0.7) this.visual.rotation.z += Math.sin(t * Math.PI * 2) * 0.04 * scale;
+    if (id === 'dance') this.visual.rotation.z += Math.sin(t * Math.PI * 8) * 0.06 * scale;
+    if (id === 'point') this.visual.position.z -= Math.sin(t * Math.PI) * 0.04 * scale;
   }
 
   applyMotionFrame(frame, scaleFactor = 1) {

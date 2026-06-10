@@ -30,6 +30,7 @@ Development server:
 - Rig tab reports bones/skinned meshes for the skinned samples
 - Rig tab reports animation clip count and falls back to procedural animation when the selected sample has no embedded clips
 - Held item select changes local state and player list
+- All six standard emote buttons run built-in keyframe motions without console errors
 - Render quality select updates Debug values
 - Motion JSON paste/import/play path works
 - Bone pose keyframes can be captured from the Make tab and replayed as authored motion

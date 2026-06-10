@@ -2,43 +2,49 @@
   {
     "id": "wave",
     "name": "Wave",
-    "duration": 1.25,
+    "duration": 1.45,
     "networked": true,
-    "fallback": "procedural-tilt-arm-or-whole-body"
+    "builtinMotion": "builtin-wave",
+    "fallback": "keyed-bone-pose-and-root-motion"
   },
   {
     "id": "clap",
     "name": "Clap",
-    "duration": 1.1,
+    "duration": 1.2,
     "networked": true,
-    "fallback": "procedural-scale-pulse"
+    "builtinMotion": "builtin-clap",
+    "fallback": "keyed-bone-pose-and-root-motion"
   },
   {
     "id": "jump",
     "name": "Jump",
-    "duration": 0.75,
+    "duration": 0.95,
     "networked": true,
-    "fallback": "physics-jump"
+    "builtinMotion": "builtin-jump",
+    "fallback": "physics-jump-plus-keyed-bone-pose"
   },
   {
     "id": "sit",
     "name": "Sit",
-    "duration": 2.5,
+    "duration": 1.8,
     "networked": true,
-    "fallback": "procedural-lower-and-tilt"
+    "builtinMotion": "builtin-sit",
+    "fallback": "keyed-bone-pose-and-root-motion"
   },
   {
     "id": "dance",
     "name": "Dance",
-    "duration": 2.8,
+    "duration": 2.35,
     "networked": true,
-    "fallback": "procedural-spin-and-bounce"
+    "builtinMotion": "builtin-dance",
+    "fallback": "multi-frame-keyed-bone-pose-and-root-motion"
   },
   {
     "id": "point",
     "name": "Point",
-    "duration": 1.35,
+    "duration": 1.25,
     "networked": true,
-    "fallback": "procedural-lean-forward"
+    "builtinMotion": "builtin-point",
+    "fallback": "keyed-bone-pose-and-root-motion"
   }
 ]
