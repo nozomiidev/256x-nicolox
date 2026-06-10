@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { EmoteController } from '../emotes/EmoteController.js';
 import { WORLD_CONFIG } from '../config/constants.js';
+import { RigController } from './RigController.js';
 
 export class PlayerAvatar {
-  constructor({ player, asset, scene, labelLayer, isLocal = false }) {
+  constructor({ player, asset, scene, animations = [], labelLayer, isLocal = false }) {
     this.player = player;
     this.asset = asset;
     this.isLocal = isLocal;
@@ -16,11 +17,17 @@ export class PlayerAvatar {
     this.root.position.copy(this.targetPosition);
     this.root.rotation.y = this.targetRotationY;
     this.scene = scene;
+    this.animations = animations;
+    this.mixer = animations.length ? new THREE.AnimationMixer(scene) : null;
+    this.activeClip = null;
     this.labelLayer = labelLayer;
     this.label = this.createLabel();
     this.bubbleTimer = 0;
-    this.emotes = new EmoteController(this.visual);
+    this.locomotion = { moving: false, grounded: true, speed: 0 };
+    this.rig = new RigController(scene);
+    this.emotes = new EmoteController(this.visual, this.rig);
     this.installScene(scene);
+    this.playDefaultClip();
   }
 
   installScene(scene) {
@@ -47,7 +54,8 @@ export class PlayerAvatar {
 
     const box = new THREE.Box3().setFromObject(scene);
     const size = box.getSize(new THREE.Vector3());
-    const scale = size.y > 0 ? WORLD_CONFIG.avatarHeight / size.y : 1;
+    const targetHeight = this.asset.displayHeight || WORLD_CONFIG.avatarHeight;
+    const scale = size.y > 0 ? targetHeight / size.y : 1;
     scene.scale.setScalar(scale * (this.asset.scale || 1));
     scene.updateMatrixWorld(true);
 
@@ -80,9 +88,15 @@ export class PlayerAvatar {
     this.nameNode.textContent = name;
   }
 
-  setTransform({ position, rotationY }) {
+  setTransform({ position, rotationY, moving, speed, grounded }) {
     if (position) this.targetPosition.set(position[0], position[1], position[2]);
     if (Number.isFinite(rotationY)) this.targetRotationY = rotationY;
+    if (typeof moving === 'boolean' || Number.isFinite(speed)) {
+      this.setLocomotion(speed || (moving ? 1 : 0), grounded ?? true);
+    } else if (position) {
+      const distance = this.root.position.distanceTo(this.targetPosition);
+      this.setLocomotion(distance > 0.025 ? 1 : 0, true);
+    }
   }
 
   snapTransform({ position, rotationY }) {
@@ -98,7 +112,14 @@ export class PlayerAvatar {
   }
 
   playEmote(id, duration) {
+    this.playClipByName(id);
     this.emotes.play(id, duration);
+  }
+
+  setLocomotion(speed = 0, grounded = true) {
+    this.locomotion.speed = speed;
+    this.locomotion.grounded = grounded;
+    this.locomotion.moving = speed > 0.05;
   }
 
   update(dt, camera) {
@@ -107,7 +128,8 @@ export class PlayerAvatar {
       const delta = this.targetRotationY - this.root.rotation.y;
       this.root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 10);
     }
-    this.emotes.update(dt);
+    this.mixer?.update(dt);
+    this.emotes.update(dt, this.locomotion);
     this.updateLabel(dt, camera);
   }
 
@@ -126,7 +148,54 @@ export class PlayerAvatar {
   }
 
   dispose() {
+    this.mixer?.stopAllAction();
     this.root.removeFromParent();
     this.label.remove();
+  }
+
+  playDefaultClip() {
+    const idle = this.animations.find((clip) => /idle|wait|stand/i.test(clip.name)) || this.animations[0];
+    if (idle) this.playClip(idle, true);
+  }
+
+  playClipByName(name) {
+    const clip = this.animations.find((item) => item.name.toLowerCase().includes(String(name).toLowerCase()));
+    if (clip) this.playClip(clip, false);
+  }
+
+  playClip(clip, loop) {
+    if (!this.mixer || !clip) return;
+    if (this.activeClip?.clip === clip) return;
+    if (this.activeClip?.action) this.activeClip.action.fadeOut(0.12);
+    const action = this.mixer.clipAction(clip);
+    action.reset();
+    action.enabled = true;
+    action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce);
+    action.clampWhenFinished = !loop;
+    action.fadeIn(0.12).play();
+    this.activeClip = { action, clip };
+  }
+
+  setRigProfile(profile) {
+    this.rig.setProfile(profile);
+  }
+
+  setRigTuning(patch) {
+    this.rig.setTuning(patch);
+  }
+
+  toggleSkeleton(visible) {
+    this.rig.toggleSkeleton(this.root, visible);
+  }
+
+  rigSummary() {
+    return {
+      ...this.rig.summary(),
+      animationClips: this.animations.map((clip) => ({
+        name: clip.name || 'clip',
+        duration: Number(clip.duration.toFixed(3)),
+        tracks: clip.tracks.length
+      }))
+    };
   }
 }

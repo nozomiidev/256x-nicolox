@@ -27,6 +27,7 @@ export class AvatarManager {
       player,
       asset,
       scene: loaded.scene,
+      animations: loaded.animations || [],
       labelLayer: this.labelLayer,
       isLocal
     });
@@ -71,6 +72,7 @@ export class AvatarManager {
   setLocalFromBody(body, moveVector) {
     if (!this.localAvatar) return;
     this.localAvatar.root.position.copy(body.position);
+    this.localAvatar.setLocomotion(moveVector.length(), body.grounded);
     if (moveVector.lengthSq() > 0.01) {
       this.localAvatar.root.rotation.y = Math.atan2(moveVector.x, moveVector.z);
     }
@@ -125,12 +127,30 @@ export class AvatarManager {
     return {
       position: avatar.root.position.toArray().map((value) => Number(value.toFixed(3))),
       rotationY: Number(avatar.root.rotation.y.toFixed(3)),
-      grounded: avatar.root.position.y <= 0.001,
+      grounded: avatar.locomotion?.grounded ?? avatar.root.position.y <= 0.001,
+      moving: Boolean(avatar.locomotion?.moving),
+      speed: Number((avatar.locomotion?.speed || 0).toFixed(3)),
       height: WORLD_CONFIG.avatarHeight
     };
   }
 
   localObject() {
     return this.localAvatar?.root || null;
+  }
+
+  setLocalRigProfile(profile) {
+    this.localAvatar?.setRigProfile(profile);
+  }
+
+  setLocalRigTuning(patch) {
+    this.localAvatar?.setRigTuning(patch);
+  }
+
+  toggleLocalSkeleton(visible) {
+    this.localAvatar?.toggleSkeleton(visible);
+  }
+
+  localRigSummary() {
+    return this.localAvatar?.rigSummary() || null;
   }
 }

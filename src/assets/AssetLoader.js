@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
@@ -12,6 +13,7 @@ export class AssetLoader {
     this.manager = new THREE.LoadingManager();
     this.gltfLoader = new GLTFLoader(this.manager);
     this.gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+    this.fbxLoader = new FBXLoader(this.manager);
     this.cache = new Map();
 
     this.manager.onError = (url) => {
@@ -25,13 +27,8 @@ export class AssetLoader {
     if (this.cache.has(url)) return this.cloneLoaded(this.cache.get(url), asset);
     this.pushLoading(asset.id);
     try {
-      const gltf = await this.loadGltf(url);
-      if (gltf.userData?.vrm) {
-        VRMUtils.removeUnnecessaryVertices(gltf.scene);
-        VRMUtils.combineSkeletons?.(gltf.scene);
-      }
-      this.prepareScene(gltf.scene);
-      const loaded = { gltf, scene: gltf.scene };
+      const loaded = await this.loadByFormat(asset, url);
+      this.prepareScene(loaded.scene);
       this.cache.set(url, loaded);
       return this.cloneLoaded(loaded, asset);
     } finally {
@@ -43,11 +40,24 @@ export class AssetLoader {
     if (file.size > PERFORMANCE_BUDGET.maxLocalAssetBytes) {
       throw new Error(`File is larger than ${Math.round(PERFORMANCE_BUDGET.maxLocalAssetBytes / 1024 / 1024)}MB`);
     }
-    if (!/\.(glb|gltf|vrm)$/i.test(file.name)) {
-      throw new Error('Only GLB, glTF, and VRM are accepted at runtime.');
+    if (!/\.(glb|gltf|vrm|fbx)$/i.test(file.name)) {
+      throw new Error('Only GLB, glTF, VRM, and FBX are accepted at runtime.');
     }
     const url = URL.createObjectURL(file);
     return this.registry.registerTemporaryAvatar(file, url);
+  }
+
+  async loadByFormat(asset, url) {
+    if (asset.format === 'fbx' || /\.fbx($|\?)/i.test(url)) {
+      const scene = await this.loadFbx(url);
+      return { scene, animations: scene.animations || [], sourceType: 'fbx' };
+    }
+    const gltf = await this.loadGltf(url);
+    if (gltf.userData?.vrm) {
+      VRMUtils.removeUnnecessaryVertices(gltf.scene);
+      VRMUtils.combineSkeletons?.(gltf.scene);
+    }
+    return { gltf, scene: gltf.scene, animations: gltf.animations || [], sourceType: 'gltf' };
   }
 
   loadGltf(url) {
@@ -56,11 +66,17 @@ export class AssetLoader {
     });
   }
 
+  loadFbx(url) {
+    return new Promise((resolve, reject) => {
+      this.fbxLoader.load(url, resolve, undefined, reject);
+    });
+  }
+
   cloneLoaded(loaded, asset) {
     const scene = cloneSkeleton(loaded.scene);
     scene.userData.asset = asset;
     this.prepareScene(scene);
-    return { scene, animations: loaded.gltf.animations || [], asset };
+    return { scene, animations: loaded.animations || [], asset };
   }
 
   prepareScene(scene) {

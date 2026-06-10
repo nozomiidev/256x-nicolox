@@ -16,6 +16,37 @@
       "conversionNotes": "No format conversion was required. The supplied VRM is loaded directly; origin, scale, nameplate, bubble, collision capsule, and fallback emotes are applied at runtime."
     },
     {
+      "id": "tatsunoko-256",
+      "title": "Tatsunoko-256",
+      "author": "fumi2kick booth",
+      "source": "https://booth.pm/ja/items/3639199",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["tatsu_256.vrm", "preview.png", "fm_tatsu_256.unitypackage", "Model/tatsu_setup_02.dae"],
+      "generatedFiles": [
+        "public/assets/avatars/tatsunoko-256/tatsu_256.vrm",
+        "public/assets/avatars/tatsunoko-256/preview.png"
+      ],
+      "permissionSummary": "Free BOOTH download. The page states it was created for 2022 256fes and includes VRM and UnityPackage.",
+      "redistribution": "Private-development sample in this workspace; review terms before public release.",
+      "conversionNotes": "No format conversion required for the runtime path. The supplied VRM is loaded directly."
+    },
+    {
+      "id": "shiboinu-256",
+      "title": "Shiboinu 256",
+      "author": "sasappetito Paws",
+      "source": "https://booth.pm/ja/items/5501500",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["SHIBOINU.fbx", "SHIBOINU.png", "Shiboinu_free_ver1.1.unitypackage", "License/*.pdf"],
+      "generatedFiles": [
+        "public/assets/avatars/shiboinu-256/SHIBOINU.fbx",
+        "public/assets/avatars/shiboinu-256/SHIBOINU.png",
+        "public/assets/avatars/shiboinu-256/GORO.png"
+      ],
+      "permissionSummary": "Free BOOTH download. The page states it is a 256fes 256-polygon dog model and includes a VN3 license PDF.",
+      "redistribution": "Private-development sample in this workspace; review VN3 PDF before public release.",
+      "conversionNotes": "Loaded as FBX at runtime. The shipped texture was duplicated as GORO.png because the FBX references that filename. No GLB conversion yet."
+    },
+    {
       "id": "shika-figure-241",
       "title": "Basic figure 241 tris for #256fes",
       "author": "Shika Ava",

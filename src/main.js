@@ -7,6 +7,10 @@ const app = new App({
   labelLayer: document.querySelector('#label-layer')
 });
 
+if (import.meta.env.DEV) {
+  window.__NICOLOX_APP__ = app;
+}
+
 app.start().catch((error) => {
   console.error(error);
   const root = document.querySelector('#ui-root');

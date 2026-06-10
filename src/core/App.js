@@ -344,4 +344,21 @@ export class App {
   resetWorld() {
     this.world.resetCoins();
   }
+
+  setRigProfile(profile) {
+    this.avatars.setLocalRigProfile(profile);
+    this.bus.emit('ui:toast', { tone: 'neutral', message: `Rig profile: ${profile}` });
+  }
+
+  setRigTuning(patch) {
+    this.avatars.setLocalRigTuning(patch);
+  }
+
+  toggleSkeleton(visible) {
+    this.avatars.toggleLocalSkeleton(visible);
+  }
+
+  getRigSummary() {
+    return this.avatars?.localRigSummary();
+  }
 }

@@ -62,7 +62,9 @@ function cleanPayload(type, payload = {}) {
     return {
       position: cleanVector(payload.position),
       rotationY: finiteNumber(payload.rotationY, 0),
-      grounded: Boolean(payload.grounded)
+      grounded: Boolean(payload.grounded),
+      moving: Boolean(payload.moving),
+      speed: finiteNumber(payload.speed, 0)
     };
   }
   if (type === 'emote') {

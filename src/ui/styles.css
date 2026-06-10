@@ -54,7 +54,8 @@ button:active {
 }
 
 input,
-textarea {
+textarea,
+select {
   width: 100%;
   border: 1px solid rgba(23, 33, 31, 0.22);
   border-radius: 7px;
@@ -65,6 +66,7 @@ textarea {
 
 input:focus,
 textarea:focus,
+select:focus,
 button:focus-visible {
   border-color: #2a9d8f;
   box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.2);
@@ -181,6 +183,11 @@ textarea {
   padding: 0 10px;
 }
 
+.field select {
+  height: 38px;
+  padding: 0 10px;
+}
+
 .section-head {
   display: flex;
   align-items: center;
@@ -284,7 +291,7 @@ textarea {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   padding: 10px;
   border-bottom: 1px solid rgba(23, 33, 31, 0.12);
@@ -485,6 +492,74 @@ textarea {
 .debug-note {
   margin-top: 12px;
   line-height: 1.45;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 8px 0 12px;
+  color: #40504c;
+  font-size: 13px;
+}
+
+.toggle-row input {
+  width: auto;
+}
+
+.rig-summary {
+  display: grid;
+  gap: 10px;
+}
+
+.rig-sliders {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.rig-sliders label {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  align-items: center;
+  gap: 8px;
+  color: #40504c;
+  font-size: 12px;
+}
+
+.rig-sliders input {
+  min-width: 0;
+}
+
+.rig-warning,
+.rig-ok,
+.rig-list,
+.rig-bones {
+  border-radius: 8px;
+  padding: 9px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #40504c;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.rig-ok {
+  color: #1f6f65;
+}
+
+.rig-warning {
+  color: #9d3a2e;
+}
+
+.rig-list {
+  display: grid;
+  gap: 4px;
+}
+
+.rig-list span,
+.rig-bones p {
+  overflow-wrap: anywhere;
 }
 
 .emote-bar {

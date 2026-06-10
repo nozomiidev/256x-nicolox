@@ -33,6 +33,15 @@ export class UIController {
       qrWrap: this.root.querySelector('#qr-wrap'),
       score: this.root.querySelector('#score-value'),
       debug: this.root.querySelector('#debug-values'),
+      rigSummary: this.root.querySelector('#rig-summary'),
+      rigProfile: this.root.querySelector('#rig-profile'),
+      showSkeleton: this.root.querySelector('#show-skeleton'),
+      armDrop: this.root.querySelector('#rig-arm-drop'),
+      armX: this.root.querySelector('#rig-arm-x'),
+      armY: this.root.querySelector('#rig-arm-y'),
+      armZ: this.root.querySelector('#rig-arm-z'),
+      walkSwing: this.root.querySelector('#rig-walk-swing'),
+      idleAmount: this.root.querySelector('#rig-idle'),
       loading: this.root.querySelector('#loading-line'),
       errors: this.root.querySelector('#error-line'),
       toast: this.root.querySelector('#toast'),
@@ -65,8 +74,8 @@ export class UIController {
         </div>
         <div id="avatar-list" class="avatar-list"></div>
         <label id="drop-zone" class="drop-zone">
-          <input id="avatar-file" type="file" accept=".glb,.gltf,.vrm" />
-          <span>Drop GLB / glTF / VRM</span>
+          <input id="avatar-file" type="file" accept=".glb,.gltf,.vrm,.fbx" />
+          <span>Drop GLB / glTF / VRM / FBX</span>
         </label>
         <p id="error-line" class="inline-error"></p>
       </section>
@@ -75,6 +84,7 @@ export class UIController {
         <div class="tabs">
           <button class="tab is-active" data-tab="room">Room</button>
           <button class="tab" data-tab="chat">Chat</button>
+          <button class="tab" data-tab="rig">Rig</button>
           <button class="tab" data-tab="debug">Debug</button>
         </div>
 
@@ -121,6 +131,48 @@ export class UIController {
           </form>
         </div>
 
+        <div class="tab-panel" data-panel="rig">
+          <label class="field">
+            <span>Pose profile</span>
+            <select id="rig-profile">
+              <option value="relaxed">Relaxed</option>
+              <option value="a-pose">A-pose</option>
+              <option value="rest">Original rest</option>
+            </select>
+          </label>
+          <label class="toggle-row">
+            <input id="show-skeleton" type="checkbox" />
+            <span>Show skeleton</span>
+          </label>
+          <div class="rig-sliders">
+            <label>
+              <span>Arm scale</span>
+              <input id="rig-arm-drop" type="range" min="-2" max="2" step="0.05" value="1" />
+            </label>
+            <label>
+              <span>Arm X</span>
+              <input id="rig-arm-x" type="range" min="-2" max="2" step="0.05" value="0.15" />
+            </label>
+            <label>
+              <span>Arm Y</span>
+              <input id="rig-arm-y" type="range" min="-2" max="2" step="0.05" value="0.95" />
+            </label>
+            <label>
+              <span>Arm Z</span>
+              <input id="rig-arm-z" type="range" min="-2" max="2" step="0.05" value="0.45" />
+            </label>
+            <label>
+              <span>Walk swing</span>
+              <input id="rig-walk-swing" type="range" min="0" max="2" step="0.05" value="1" />
+            </label>
+            <label>
+              <span>Idle motion</span>
+              <input id="rig-idle" type="range" min="0" max="2" step="0.05" value="1" />
+            </label>
+          </div>
+          <div id="rig-summary" class="rig-summary"></div>
+        </div>
+
         <div class="tab-panel" data-panel="debug">
           <div id="debug-values" class="debug-grid"></div>
           <div class="debug-note">
@@ -161,6 +213,16 @@ export class UIController {
     );
     this.root.querySelector('#disconnect').addEventListener('click', () => this.app.disconnect());
     this.root.querySelector('#reset-world').addEventListener('click', () => this.app.resetWorld());
+    this.nodes.rigProfile.addEventListener('change', () => {
+      this.app.setRigProfile(this.nodes.rigProfile.value);
+      this.renderRig();
+    });
+    this.nodes.showSkeleton.addEventListener('change', () => {
+      this.app.toggleSkeleton(this.nodes.showSkeleton.checked);
+    });
+    [this.nodes.armDrop, this.nodes.armX, this.nodes.armY, this.nodes.armZ, this.nodes.walkSwing, this.nodes.idleAmount].forEach((input) => {
+      input.addEventListener('input', () => this.applyRigTuning());
+    });
     this.root.querySelector('#copy-signal').addEventListener('click', () => this.copySignal());
     this.root.querySelector('#clear-signal').addEventListener('click', () => {
       this.nodes.remoteSignal.value = '';
@@ -233,6 +295,18 @@ export class UIController {
       .forEach((panel) => panel.classList.toggle('is-active', panel.dataset.panel === tab));
   }
 
+  applyRigTuning() {
+    this.app.setRigTuning({
+      armDrop: Number(this.nodes.armDrop.value),
+      armX: Number(this.nodes.armX.value),
+      armY: Number(this.nodes.armY.value),
+      armZ: Number(this.nodes.armZ.value),
+      walkSwing: Number(this.nodes.walkSwing.value),
+      idle: Number(this.nodes.idleAmount.value)
+    });
+    this.renderRig();
+  }
+
   async runSignal(action) {
     await this.runAction(action);
     await this.updateQr(this.store.get().network.localSignal);
@@ -254,6 +328,7 @@ export class UIController {
     this.renderPlayers(state);
     this.renderChat(state);
     this.renderNetwork(state);
+    this.renderRig();
     this.renderDebug(state);
   }
 
@@ -361,6 +436,70 @@ export class UIController {
         return div;
       })
     );
+  }
+
+  renderRig() {
+    const summary = this.app.getRigSummary?.();
+    if (!summary || !this.nodes.rigSummary) return;
+    if (this.nodes.rigProfile.value !== summary.profile) {
+      this.nodes.rigProfile.value = summary.profile || 'relaxed';
+    }
+    if (document.activeElement !== this.nodes.armDrop) this.nodes.armDrop.value = summary.tuning?.armDrop ?? 1;
+    if (document.activeElement !== this.nodes.armX) this.nodes.armX.value = summary.tuning?.armX ?? 0.15;
+    if (document.activeElement !== this.nodes.armY) this.nodes.armY.value = summary.tuning?.armY ?? 0.95;
+    if (document.activeElement !== this.nodes.armZ) this.nodes.armZ.value = summary.tuning?.armZ ?? 0.45;
+    if (document.activeElement !== this.nodes.walkSwing) this.nodes.walkSwing.value = summary.tuning?.walkSwing ?? 1;
+    if (document.activeElement !== this.nodes.idleAmount) this.nodes.idleAmount.value = summary.tuning?.idle ?? 1;
+    const chips = [
+      ['Type', summary.type],
+      ['Bones', summary.boneCount],
+      ['Skinned', summary.skinnedMeshCount],
+      ['Meshes', summary.meshCount],
+      ['Morphs', summary.morphTargetCount],
+      ['Clips', summary.animationClips?.length || 0]
+    ];
+    const wrap = document.createElement('div');
+    wrap.className = 'rig-summary-inner';
+    const grid = document.createElement('div');
+    grid.className = 'debug-grid';
+    for (const [key, value] of chips) {
+      const item = document.createElement('div');
+      const label = document.createElement('span');
+      label.textContent = key;
+      const strong = document.createElement('strong');
+      strong.textContent = String(value);
+      item.append(label, strong);
+      grid.append(item);
+    }
+    wrap.append(grid);
+
+    const missing = document.createElement('p');
+    missing.className = summary.missingCoreBones?.length ? 'rig-warning' : 'rig-ok';
+    missing.textContent = summary.missingCoreBones?.length
+      ? `Missing core bones: ${summary.missingCoreBones.join(', ')}`
+      : 'Core humanoid bones detected.';
+    wrap.append(missing);
+
+    const clips = document.createElement('div');
+    clips.className = 'rig-list';
+    const clipTitle = document.createElement('strong');
+    clipTitle.textContent = 'Clips';
+    const clipText = document.createElement('span');
+    clipText.textContent = summary.animationClips?.length
+      ? summary.animationClips.map((clip) => `${clip.name} (${clip.duration}s)`).join(', ')
+      : 'Procedural rig animation only';
+    clips.append(clipTitle, clipText);
+    wrap.append(clips);
+
+    const bones = document.createElement('details');
+    bones.className = 'rig-bones';
+    const title = document.createElement('summary');
+    title.textContent = 'Detected bones';
+    const list = document.createElement('p');
+    list.textContent = summary.boneNames?.join(', ') || 'No bones; pseudo-rig fallback active.';
+    bones.append(title, list);
+    wrap.append(bones);
+    this.nodes.rigSummary.replaceChildren(wrap);
   }
 
   async copySignal() {

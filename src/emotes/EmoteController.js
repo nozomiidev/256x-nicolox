@@ -1,11 +1,13 @@
 import { WORLD_CONFIG } from '../config/constants.js';
 
 export class EmoteController {
-  constructor(visual) {
+  constructor(visual, rig = null) {
     this.visual = visual;
+    this.rig = rig;
     this.active = null;
     this.time = 0;
     this.duration = 1;
+    this.clock = 0;
   }
 
   play(id, duration = 1.2) {
@@ -14,16 +16,22 @@ export class EmoteController {
     this.duration = duration;
   }
 
-  update(dt) {
+  update(dt, locomotion = {}) {
+    this.clock += dt;
     this.time += dt;
     const id = this.active;
     this.visual.position.set(0, 0, 0);
     this.visual.rotation.set(0, 0, 0);
     this.visual.scale.set(1, 1, 1);
-    if (!id) return;
+    const movingBob = locomotion.moving ? Math.abs(Math.sin(this.clock * 8.2)) * 0.035 : 0;
+    this.visual.position.y += movingBob;
     const t = Math.min(1, this.time / this.duration);
     const wave = Math.sin(t * Math.PI * 2);
     const beat = Math.abs(Math.sin(t * Math.PI * 4));
+    this.rig?.reset();
+    this.rig?.apply(this.clock, locomotion, id ? { id, phase: t, beat } : null);
+
+    if (!id) return;
 
     if (id === 'wave') {
       this.visual.rotation.z = wave * 0.18;
