@@ -13,8 +13,37 @@
     "scale": 1,
     "rotationOffset": [0, 0, 0],
     "positionOffset": [0, 0, 0],
-    "capabilities": ["spawn-points", "coins", "switch", "proximity-trigger", "click-trigger"],
+    "capabilities": ["spawn-points", "coins", "switch", "proximity-trigger", "click-trigger", "manifest-objects"],
     "files": ["assets/props/fishbowl/scene.gltf"],
+    "objects": [
+      {
+        "id": "sync-color-pad",
+        "name": "Sync Color Pad",
+        "type": "worldObject",
+        "primitive": "box",
+        "size": [1.35, 0.18, 1.35],
+        "position": [-5.7, 0.09, 3.8],
+        "rotation": [0, 0.4, 0],
+        "color": "#e9c46a",
+        "colors": ["#e9c46a", "#2a9d8f", "#48cae4", "#e76f51"],
+        "physics": { "type": "box", "solid": true },
+        "interaction": { "action": "color-cycle", "networked": true },
+        "notes": "Manifest-authored synced object sample for future UGC world editing."
+      },
+      {
+        "id": "motion-plinth",
+        "name": "Motion Plinth",
+        "type": "worldObject",
+        "primitive": "box",
+        "size": [1.8, 0.38, 0.9],
+        "position": [1.4, 0.19, -6.25],
+        "rotation": [0, -0.15, 0],
+        "color": "#3d405b",
+        "physics": { "type": "box", "solid": true },
+        "interaction": { "action": "message", "message": "Motion Studio anchor" },
+        "notes": "Static manifest-authored workbench sample."
+      }
+    ],
     "props": [
       {
         "id": "fishbowl",

@@ -23,6 +23,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, and current rig tuning into a reusable JSON motion, paste/import motion JSON, preview it locally, and sync it over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
+- Manifest-authored world objects for static collision, click actions, VFX, and synced color-cycle game events.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
 - Synced message types for hello/join/leave/state/transform/chat/emote/interaction/gameEvent.
 
@@ -120,7 +121,7 @@ The Make tab is a lightweight in-browser motion workbench. Set a duration, choos
 - `emotes`: built-in procedural emotes plus compact JSON keyframe motion drafts for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.
-- `game`: synced switch, coins, prop inspection, proximity trigger.
+- `game`: synced switch, coins, prop inspection, proximity trigger, and manifest-authored world object actions.
 - `physics`: lightweight movement, gravity, jump, bounds, static boxes.
 - `ui`: DOM HUD with no backend dependencies.
 

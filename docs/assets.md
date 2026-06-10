@@ -65,6 +65,10 @@ Held items are runtime attachments that prefer the avatar right-hand bone, then 
 
 Transient effects are handled by `src/rendering/EffectsManager.js` and are event-driven through `fx:ring` and `fx:burst`. World events, equipment changes, emotes, and authored motions use this shared path so future marketplace actions can add visual feedback without coupling directly to Three.js scene internals.
 
+## Manifest World Objects
+
+`public/manifest/worlds.json` can now define simple `objects` in addition to glTF props. The current runtime supports `box` and `cylinder` primitives, static box collision, click interactions, UI toasts, local VFX, and networked `gameEvent` color-cycle state. This is intentionally small, but it gives future UGC worlds a data-driven path that does not require editing Three.js scene code for every simple object.
+
 ## Size Budget
 
 The default UI accepts local runtime files up to 8MB. Keep production avatar samples much smaller when possible, and prefer low-poly geometry, 256x256 textures, simple materials, and GLB/VRM.
