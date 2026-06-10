@@ -67,6 +67,10 @@ For project pages under a subpath, the Vite config uses relative `base: './'` by
 BASE_PATH=/repo-name/ npm run build
 ```
 
+## Verification
+
+See `docs/verification.md` for the latest local build, production preview, browser, and two-tab P2P smoke checks.
+
 ## Add Assets
 
 Add runtime files under:

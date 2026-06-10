@@ -1,0 +1,54 @@
+# Verification
+
+Last local verification: 2026-06-10 JST.
+
+## Commands
+
+```bash
+npm run validate:assets
+npm run build
+npm run check
+```
+
+Observed result:
+
+- asset validation: 10 avatars, 1 world, 6 emotes
+- production build: success
+- known warning: Vite chunk-size warning for the main Three.js/VRM bundle
+
+## Browser Smoke
+
+Development server:
+
+- URL: `http://127.0.0.1:5173/`
+- 10 avatar cards render
+- new BOOTH samples load: `annie-256`, `uo-170`, `friet-256`, `onebu-256`, `arona-256`
+- Rig tab reports bones/skinned meshes for the skinned samples
+- Held item select changes local state and player list
+- Render quality select updates Debug values
+- Motion JSON paste/import/play path works
+
+Production preview:
+
+- URL: `http://127.0.0.1:4173/`
+- 10 avatar cards render
+- UI version: `v0.2.0`
+- `./site.webmanifest` is linked
+- `dist/sw.js`, `dist/site.webmanifest`, and `dist/icons/nicolox-icon.svg` are emitted
+
+## P2P Smoke
+
+Chrome two-tab manual signaling was verified:
+
+1. Host tab clicked `Host offer`.
+2. Guest tab pasted host offer and clicked `Guest answer`.
+3. Host tab pasted guest answer and clicked `Apply answer`.
+4. Both tabs reached `connected`.
+5. A host chat message appeared in the guest chat log.
+
+Observed states:
+
+- host: `host / connected`
+- guest: `guest / connected`
+
+TURN is still not bundled; networks with strict NAT may require future `iceServers` configuration.
