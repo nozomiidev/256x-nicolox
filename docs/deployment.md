@@ -31,6 +31,14 @@ No secrets are required.
 
 If you change static asset names or want to force clients to refresh cached runtime files, bump `CACHE_NAME` in `public/sw.js`.
 
+Before publishing a public build, run:
+
+```bash
+npm run validate:public-release
+```
+
+This intentionally fails while private-development BOOTH samples remain bundled. Remove those samples, obtain permission, or keep the repository/private deployment restricted before enabling a public Pages release.
+
 ## Private Repository Bootstrap
 
 When GitHub CLI is available, this is the shortest private-repo path:

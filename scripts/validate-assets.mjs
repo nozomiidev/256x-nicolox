@@ -5,6 +5,7 @@ const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const MAX_RUNTIME_FILE_BYTES = 8 * 1024 * 1024;
 const AVATAR_FORMATS = new Set(['glb', 'gltf', 'vrm', 'fbx']);
+const PUBLIC_RELEASE = process.env.PUBLIC_RELEASE === '1';
 
 const errors = [];
 const warnings = [];
@@ -56,6 +57,9 @@ function validateAvatar(asset) {
   if (asset.thumbnail) validatePublicFile(asset.thumbnail, `${id}.thumbnail`, false);
   for (const file of asset.files || []) validatePublicFile(file, `${id}.files`, false);
   if (!ledgerIds.has(id)) warn(`${id} is missing from public/assets/licenses/assets.json.`);
+  if (PUBLIC_RELEASE && isPrivateDevSample(asset)) {
+    fail(`${id} is marked as a private-development sample and cannot pass PUBLIC_RELEASE=1 validation.`);
+  }
   if (!Array.isArray(asset.emotes) || asset.emotes.length < 6) warn(`${id} should expose the six baseline emotes.`);
   if (Number(asset.polycount) > 512) warn(`${id} exceeds the 512 triangle soft budget (${asset.polycount}).`);
 }
@@ -69,6 +73,14 @@ function validateWorld(world) {
     for (const file of prop.files || []) validatePublicFile(file, `${id}.${prop.id}.files`, false);
     if (prop.id && !ledgerIds.has(prop.id)) warn(`${prop.id} is missing from public/assets/licenses/assets.json.`);
   }
+}
+
+function isPrivateDevSample(asset) {
+  return (
+    asset.tags?.includes('private-dev-sample') ||
+    /private-development sample/i.test(asset.redistribution || '') ||
+    /review .*before public release/i.test(`${asset.license || ''} ${asset.notes || ''}`)
+  );
 }
 
 function validateUniqueIds(kind, items) {

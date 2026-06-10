@@ -29,6 +29,7 @@ The BOOTH samples marked as private-development samples are bundled so the curre
 5. Add an optional `rig` block with a pose `profile`, `tuning`, and `boneAliases` when the model uses non-standard bone names.
 6. Add source, generated files, permission summary, and conversion notes to `public/assets/licenses/assets.json`.
 7. Run `npm run validate:assets` before committing.
+8. Before a public production release, run `npm run validate:public-release` and remove or clear any private-development samples it reports.
 
 ## Runtime Local Import
 
