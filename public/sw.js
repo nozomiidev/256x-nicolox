@@ -1,4 +1,4 @@
-const CACHE_NAME = '256x-nicolox-v0.1.1';
+const CACHE_NAME = '256x-nicolox-v0.2.0';
 const CORE_ASSETS = [
   './',
   './site.webmanifest',
