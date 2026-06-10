@@ -10,6 +10,7 @@
 - Added pose presets and timeline frame preview to make custom motion authoring faster.
 - Added Make tab keyframe selection, in-place update, duplication, and row-level editing controls.
 - Added a 3D root/path preview overlay for authored motions with sampled trajectory, key markers, facing ticks, and timeline cursor.
+- Expanded Make tab bone-pose authoring to six-bone XYZ controls with mirror/reset helpers and richer XYZ pose presets.
 - Added a local motion library for saving, loading, and deleting authored motion drafts.
 - Added Action Macros that package motion drafts with VFX, held item changes, bubbles, local storage, and P2P replay.
 - Added held item attachments, action VFX, render quality profiles, material repair, and manifest-driven world objects.

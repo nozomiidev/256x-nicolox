@@ -540,6 +540,56 @@ textarea {
   font-size: 12px;
 }
 
+.pose-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.pose-action-row button {
+  min-height: 30px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.pose-control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.pose-control-cell {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid rgba(43, 68, 63, 0.12);
+  border-radius: 8px;
+  padding: 7px;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.pose-control-cell legend {
+  padding: 0 4px;
+  color: #263c38;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pose-control-cell label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  color: #52625e;
+  font-size: 11px;
+}
+
+.pose-control-cell input {
+  min-width: 0;
+}
+
 .rig-sliders {
   display: grid;
   gap: 8px;

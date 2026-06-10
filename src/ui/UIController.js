@@ -5,6 +5,15 @@ import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { POSE_PRESETS } from '../emotes/posePresets.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
+const POSE_CONTROL_DEFS = [
+  { key: 'head', label: 'Head', limit: 1.2, axes: ['x', 'y', 'z'] },
+  { key: 'spine', label: 'Spine', limit: 1.2, axes: ['x', 'y', 'z'] },
+  { key: 'leftUpperArm', label: 'L Arm', limit: 1.75, axes: ['x', 'y', 'z'] },
+  { key: 'rightUpperArm', label: 'R Arm', limit: 1.75, axes: ['x', 'y', 'z'] },
+  { key: 'leftUpperLeg', label: 'L Leg', limit: 1.5, axes: ['x', 'y', 'z'] },
+  { key: 'rightUpperLeg', label: 'R Leg', limit: 1.5, axes: ['x', 'y', 'z'] }
+];
+
 export class UIController {
   constructor({ root, store, bus, registry, app }) {
     this.root = root;
@@ -59,12 +68,8 @@ export class UIController {
       motionRotY: this.root.querySelector('#motion-rot-y'),
       motionRotZ: this.root.querySelector('#motion-rot-z'),
       motionScale: this.root.querySelector('#motion-scale'),
-      motionHeadY: this.root.querySelector('#motion-head-y'),
-      motionSpineZ: this.root.querySelector('#motion-spine-z'),
-      motionLeftArmX: this.root.querySelector('#motion-left-arm-x'),
-      motionRightArmX: this.root.querySelector('#motion-right-arm-x'),
-      motionLeftLegX: this.root.querySelector('#motion-left-leg-x'),
-      motionRightLegX: this.root.querySelector('#motion-right-leg-x'),
+      mirrorMotionPose: this.root.querySelector('#mirror-motion-pose'),
+      resetMotionPose: this.root.querySelector('#reset-motion-pose'),
       motionJsonInput: this.root.querySelector('#motion-json-input'),
       motionFrames: this.root.querySelector('#motion-frames'),
       motionLibrary: this.root.querySelector('#motion-library'),
@@ -89,6 +94,7 @@ export class UIController {
       mobileStick: this.root.querySelector('#move-stick'),
       mobileKnob: this.root.querySelector('#move-knob')
     };
+    this.poseInputs = this.collectPoseInputs();
     this.bind();
     this.unsubscribe = this.store.subscribe((state) => this.render(state));
   }
@@ -270,13 +276,26 @@ export class UIController {
           <div class="pose-presets">
             ${POSE_PRESETS.map((preset) => `<button type="button" data-pose-preset="${preset.id}">${preset.label}</button>`).join('')}
           </div>
-          <div class="motion-sliders">
-            <label><span>Head Y</span><input id="motion-head-y" type="range" min="-1.2" max="1.2" step="0.05" value="0" /></label>
-            <label><span>Spine Z</span><input id="motion-spine-z" type="range" min="-1.2" max="1.2" step="0.05" value="0" /></label>
-            <label><span>L Arm</span><input id="motion-left-arm-x" type="range" min="-1.75" max="1.75" step="0.05" value="0" /></label>
-            <label><span>R Arm</span><input id="motion-right-arm-x" type="range" min="-1.75" max="1.75" step="0.05" value="0" /></label>
-            <label><span>L Leg</span><input id="motion-left-leg-x" type="range" min="-1.5" max="1.5" step="0.05" value="0" /></label>
-            <label><span>R Leg</span><input id="motion-right-leg-x" type="range" min="-1.5" max="1.5" step="0.05" value="0" /></label>
+          <div class="pose-action-row">
+            <button id="mirror-motion-pose" type="button">Mirror pose</button>
+            <button id="reset-motion-pose" type="button">Reset pose</button>
+          </div>
+          <div class="pose-control-grid">
+            ${POSE_CONTROL_DEFS.map(
+              (def) => `
+                <fieldset class="pose-control-cell">
+                  <legend>${def.label}</legend>
+                  ${def.axes
+                    .map(
+                      (axis) => `
+                        <label>
+                          <span>${axis.toUpperCase()}</span>
+                          <input id="motion-pose-${def.key}-${axis}" data-pose-control="${def.key}:${axis}" type="range" min="${-def.limit}" max="${def.limit}" step="0.05" value="0" />
+                        </label>`
+                    )
+                    .join('')}
+                </fieldset>`
+            ).join('')}
           </div>
           <div class="rig-actions">
             <button id="capture-motion-frame">Capture frame</button>
@@ -425,6 +444,8 @@ export class UIController {
     this.root.querySelectorAll('[data-pose-preset]').forEach((button) => {
       button.addEventListener('click', () => this.applyPosePreset(button.dataset.posePreset));
     });
+    this.nodes.mirrorMotionPose.addEventListener('click', () => this.mirrorMotionPose());
+    this.nodes.resetMotionPose.addEventListener('click', () => this.resetMotionPose());
     this.root.querySelector('#capture-motion-frame').addEventListener('click', () => {
       const frame = this.motionFrameFromInputs();
       const motion = this.app.addMotionFrame(frame);
@@ -1041,17 +1062,83 @@ export class UIController {
   }
 
   syncPoseInputs(pose, options = {}) {
-    const pairs = [
-      [this.nodes.motionHeadY, pose.head?.y ?? 0],
-      [this.nodes.motionSpineZ, pose.spine?.z ?? 0],
-      [this.nodes.motionLeftArmX, pose.leftUpperArm?.x ?? 0],
-      [this.nodes.motionRightArmX, pose.rightUpperArm?.x ?? 0],
-      [this.nodes.motionLeftLegX, pose.leftUpperLeg?.x ?? 0],
-      [this.nodes.motionRightLegX, pose.rightUpperLeg?.x ?? 0]
-    ];
-    for (const [input, value] of pairs) {
-      if (options.force || document.activeElement !== input) input.value = this.formatMotionNumber(value);
+    this.setPoseInputs(pose, options);
+  }
+
+  collectPoseInputs() {
+    const map = new Map();
+    this.root.querySelectorAll('[data-pose-control]').forEach((input) => {
+      const [bone, axis] = input.dataset.poseControl.split(':');
+      if (!map.has(bone)) map.set(bone, {});
+      map.get(bone)[axis] = input;
+    });
+    return map;
+  }
+
+  emptyPose() {
+    return Object.fromEntries(POSE_CONTROL_DEFS.map((def) => [def.key, { x: 0, y: 0, z: 0 }]));
+  }
+
+  poseFromInputs() {
+    const pose = this.emptyPose();
+    for (const def of POSE_CONTROL_DEFS) {
+      const controls = this.poseInputs.get(def.key) || {};
+      for (const axis of def.axes) {
+        pose[def.key][axis] = Number(controls[axis]?.value) || 0;
+      }
     }
+    return pose;
+  }
+
+  setPoseInputs(pose = {}, options = {}) {
+    for (const def of POSE_CONTROL_DEFS) {
+      const controls = this.poseInputs.get(def.key) || {};
+      for (const axis of def.axes) {
+        const input = controls[axis];
+        if (!input) continue;
+        if (!options.force && document.activeElement === input) continue;
+        input.value = this.formatMotionNumber(pose?.[def.key]?.[axis] ?? 0);
+      }
+    }
+  }
+
+  mirrorMotionPose() {
+    const pose = this.poseFromInputs();
+    const mirror = (rotation = {}) => ({
+      x: Number(rotation.x) || 0,
+      y: -(Number(rotation.y) || 0),
+      z: -(Number(rotation.z) || 0)
+    });
+    this.setPoseInputs(
+      {
+        head: mirror(pose.head),
+        spine: mirror(pose.spine),
+        leftUpperArm: mirror(pose.rightUpperArm),
+        rightUpperArm: mirror(pose.leftUpperArm),
+        leftUpperLeg: mirror(pose.rightUpperLeg),
+        rightUpperLeg: mirror(pose.leftUpperLeg)
+      },
+      { force: true }
+    );
+    this.toast('Pose mirrored', 'neutral');
+  }
+
+  resetMotionPose() {
+    this.setPoseInputs(this.emptyPose(), { force: true });
+    this.toast('Pose reset', 'neutral');
+  }
+
+  poseFromPreset(preset) {
+    if (preset.pose) return preset.pose;
+    return {
+      ...this.emptyPose(),
+      head: { x: 0, y: preset.controls?.headY || 0, z: 0 },
+      spine: { x: 0, y: 0, z: preset.controls?.spineZ || 0 },
+      leftUpperArm: { x: preset.controls?.leftArmX || 0, y: 0, z: 0 },
+      rightUpperArm: { x: preset.controls?.rightArmX || 0, y: 0, z: 0 },
+      leftUpperLeg: { x: preset.controls?.leftLegX || 0, y: 0, z: 0 },
+      rightUpperLeg: { x: preset.controls?.rightLegX || 0, y: 0, z: 0 }
+    };
   }
 
   findNearestMotionFrameIndex(motion, time) {
@@ -1088,12 +1175,7 @@ export class UIController {
     set(this.nodes.motionRotY, preset.root.rotY);
     set(this.nodes.motionRotZ, preset.root.rotZ);
     set(this.nodes.motionScale, preset.root.scale);
-    set(this.nodes.motionHeadY, preset.controls.headY);
-    set(this.nodes.motionSpineZ, preset.controls.spineZ);
-    set(this.nodes.motionLeftArmX, preset.controls.leftArmX);
-    set(this.nodes.motionRightArmX, preset.controls.rightArmX);
-    set(this.nodes.motionLeftLegX, preset.controls.leftLegX);
-    set(this.nodes.motionRightLegX, preset.controls.rightLegX);
+    this.setPoseInputs(this.poseFromPreset(preset), { force: true });
     this.toast(`Pose preset: ${preset.label}`, 'neutral');
   }
 
@@ -1120,14 +1202,7 @@ export class UIController {
         rotZ: Number(this.nodes.motionRotZ.value),
         scale: Number(this.nodes.motionScale.value)
       },
-      pose: {
-        head: { x: 0, y: Number(this.nodes.motionHeadY.value), z: 0 },
-        spine: { x: 0, y: 0, z: Number(this.nodes.motionSpineZ.value) },
-        leftUpperArm: { x: Number(this.nodes.motionLeftArmX.value), y: 0, z: 0 },
-        rightUpperArm: { x: Number(this.nodes.motionRightArmX.value), y: 0, z: 0 },
-        leftUpperLeg: { x: Number(this.nodes.motionLeftLegX.value), y: 0, z: 0 },
-        rightUpperLeg: { x: Number(this.nodes.motionRightLegX.value), y: 0, z: 0 }
-      },
+      pose: this.poseFromInputs(),
       tuning: {
         armDrop: Number(this.nodes.armDrop.value),
         armX: Number(this.nodes.armX.value),
