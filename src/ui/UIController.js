@@ -426,6 +426,7 @@ export class UIController {
       ...state.assets.avatars.map((asset) => {
         const button = document.createElement('button');
         button.className = 'avatar-card';
+        button.dataset.avatarId = asset.id;
         button.toggleAttribute('aria-current', asset.id === state.localPlayer?.avatarId);
         button.addEventListener('click', () => this.app.selectAvatar(asset.id));
         const image = document.createElement('span');

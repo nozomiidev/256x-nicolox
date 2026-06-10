@@ -9,9 +9,16 @@ Runtime assets are loaded from static manifests under `public/manifest`.
 | `lowpoly-shii-professor` | default avatar | BOOTH zip | VRM | Real 256fes avatar. Used directly, with runtime scale/origin/collision/nameplate/fallback emotes. |
 | `tatsunoko-256` | avatar | BOOTH zip | VRM | Real 2022 256fes avatar. Used directly with runtime rig normalization and procedural emotes. |
 | `shiboinu-256` | mascot avatar | BOOTH zip | FBX | 256fes dog sample. FBX is loaded directly; the texture is duplicated to satisfy the internal FBX reference. |
+| `annie-256` | avatar | BOOTH zip | VRM | Real #256fes 256-poly/256-texture avatar. Used directly with mesh bounds, rig diagnostics, and motion authoring. |
+| `uo-170` | avatar | BOOTH UnityPackage | FBX | 170-poly #256fes sample. UnityPackage restored to FBX, thumbnail, and the FBX-referenced `立方体.png` texture. |
+| `friet-256` | avatar | BOOTH zip/UnityPackage | FBX | 256fes skinned FBX with 40 morphs. Texture restored and validated in browser. |
+| `onebu-256` | avatar | BOOTH zip/UnityPackage | FBX | 256fes skinned FBX. `tex_o.png` is bundled because the FBX material references that filename. |
+| `arona-256` | avatar | BOOTH zip | VRM | 256fes VRM sample. Runtime mesh-only bounds avoid VRM SpringBone collider helper-node errors. |
 | `shika-figure-241` | avatar | OBJ/PNG | GLB | Converted with `obj2gltf`; missing MTL is replaced by a flat runtime material. |
 | `shika-mesh-186` | avatar | OBJ/PNG | GLB | Converted with `obj2gltf`; used as a tiny 256fes-style body sample. |
 | `fishbowl` | prop | glTF zip | glTF | Inspectable plaza prop with 256x256 textures. |
+
+The BOOTH samples marked as private-development samples are bundled so the current workspace can exercise real 256fes community assets across VRM, FBX, UnityPackage recovery, skinning, morph targets, and texture-reference repair. Recheck and either keep them private, obtain permission, or remove/gitignore them before any public production release.
 
 ## Add An Avatar
 
@@ -36,6 +43,8 @@ The Rig tab inspects the selected local avatar and shows:
 - pose/tuning sliders for procedural animation
 
 Per-avatar tuning can be saved to localStorage, reset to the manifest default, or copied as JSON. This keeps MVP iteration fast while preserving a clean path to move good presets back into `public/manifest/avatars.json`.
+
+Runtime normalization computes avatar bounds from renderable meshes only. This avoids VRM/Unity helper nodes such as SpringBone colliders while still giving skinned meshes, static meshes, and FBX imports stable floor alignment and display height.
 
 ## Motion Authoring
 

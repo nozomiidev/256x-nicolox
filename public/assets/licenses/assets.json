@@ -47,6 +47,80 @@
       "conversionNotes": "Loaded as FBX at runtime. The shipped texture was duplicated as GORO.png because the FBX references that filename. No GLB conversion yet."
     },
     {
+      "id": "annie-256",
+      "title": "Annie 256",
+      "author": "POYOFARM / Pocobits",
+      "source": "https://booth.pm/ja/items/5791280",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["annie.vrm", "FBX/UnityPackage files in source zip"],
+      "generatedFiles": ["public/assets/avatars/annie-256/annie.vrm"],
+      "permissionSummary": "Free BOOTH download. Source page describes a #256fes 256-polygon, 256x256-texture avatar and links VN3 terms.",
+      "redistribution": "Private-development sample in this workspace; review VN3 terms before public release.",
+      "conversionNotes": "No runtime conversion required. The supplied VRM is loaded directly. Runtime normalizes scale, origin, mesh bounds, collision, rig diagnostics, and authored motion playback."
+    },
+    {
+      "id": "uo-170",
+      "title": "UO 170",
+      "author": "konsome3D",
+      "source": "https://booth.pm/ja/items/3665179",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["konsome_170avatar_uo_1.02.unitypackage"],
+      "generatedFiles": [
+        "public/assets/avatars/uo-170/uo_avatar.fbx",
+        "public/assets/avatars/uo-170/uo_thumbnail.png",
+        "public/assets/avatars/uo-170/立方体.png"
+      ],
+      "permissionSummary": "Free BOOTH download. Source page says this is a 2022 #256fes model with 170 polygons.",
+      "redistribution": "Private-development sample in this workspace; review source package terms before public release.",
+      "conversionNotes": "UnityPackage unpacked with tar. FBX, thumbnail, and the FBX-referenced texture 立方体.png were restored for static web loading."
+    },
+    {
+      "id": "friet-256",
+      "title": "Friet 256",
+      "author": "だいどころ",
+      "source": "https://booth.pm/ja/items/3775741",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["FRIET256_ver1.2.zip", "friet256.fbx", "tex.png", "Blend/PSD/Clip sources"],
+      "generatedFiles": [
+        "public/assets/avatars/friet-256/friet256.fbx",
+        "public/assets/avatars/friet-256/tex.png"
+      ],
+      "permissionSummary": "Free BOOTH download. Source page lists the avatar as a 256fes sample.",
+      "redistribution": "Private-development sample in this workspace; review source package terms before public release.",
+      "conversionNotes": "UnityPackage unpacked and FBX/PNG restored for runtime. Browser validation confirms skinned FBX loading, 256 triangles, and procedural motion support."
+    },
+    {
+      "id": "onebu-256",
+      "title": "Onebu 256",
+      "author": "だいどころ",
+      "source": "https://booth.pm/ja/items/2772871",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["3Doneb256_ver1.2.zip", "oneb256.fbx", "tex_o.png", "Blend/PSD sources"],
+      "generatedFiles": [
+        "public/assets/avatars/onebu-256/oneb256.fbx",
+        "public/assets/avatars/onebu-256/tex.png",
+        "public/assets/avatars/onebu-256/tex_o.png"
+      ],
+      "permissionSummary": "Free BOOTH download. Source page describes a 2020 256fes VRChat avatar and notes a 2025 VN3 license update.",
+      "redistribution": "Private-development sample in this workspace; review VN3/public release terms before publishing.",
+      "conversionNotes": "UnityPackage unpacked and FBX/PNG restored. tex_o.png is bundled because the FBX material references that filename."
+    },
+    {
+      "id": "arona-256",
+      "title": "Arona 256",
+      "author": "苺ラボ3D",
+      "source": "https://booth.pm/ja/items/5367812",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["256アロナちゃん.zip", "256アロナちゃん.vrm", "aronac00.png"],
+      "generatedFiles": [
+        "public/assets/avatars/arona-256/arona-256.vrm",
+        "public/assets/avatars/arona-256/aronac00.png"
+      ],
+      "permissionSummary": "Free BOOTH download. Source page lists 256fes/Fallback/Quest/VRC/VRM support; character/IP review is required.",
+      "redistribution": "Private-development sample in this workspace; review IP and redistribution terms before public release.",
+      "conversionNotes": "Supplied VRM is loaded directly. Runtime mesh-only bounds calculation avoids VRM SpringBone collider helper nodes during normalization."
+    },
+    {
       "id": "shika-figure-241",
       "title": "Basic figure 241 tris for #256fes",
       "author": "Shika Ava",

@@ -9,6 +9,11 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
   - `Lowpoly Shii Professor` VRM from BOOTH, used as the default avatar.
   - `Tatsunoko-256` VRM from BOOTH.
   - `Shiboinu 256` FBX mascot from BOOTH.
+  - `Annie 256` VRM from BOOTH.
+  - `UO 170` FBX restored from a BOOTH UnityPackage, including its referenced texture.
+  - `Friet 256` FBX restored from BOOTH UnityPackage/Blend sources.
+  - `Onebu 256` FBX restored from BOOTH UnityPackage/Blend sources, including its referenced texture.
+  - `Arona 256` VRM from BOOTH, with mesh-only bounds repair for VRM helper nodes.
   - `Basic figure 241 tris` GLB converted from OBJ.
   - `Basic mesh 186 tris` GLB converted from OBJ.
   - `Free LP Fishbowl` glTF prop.
@@ -117,6 +122,7 @@ The Make tab is a lightweight in-browser motion workbench. Set a duration, choos
 
 - WebRTC is one manual connection flow at a time. The host can be extended to create additional offers for multiple peers.
 - TURN is not bundled. Corporate/mobile NATs may fail without a configured TURN provider.
+- Several BOOTH avatars are bundled as private-development samples so the runtime can be tested against real 256fes assets. Recheck permissions, obtain author approval, or remove/gitignore them before a public production release.
 - The fishbowl glTF logs a non-fatal `KHR_materials_pbrSpecularGlossiness` warning in Three.js.
 - Chunk size is intentionally accepted for MVP; future work should code-split VRM/QR/debug panels.
 

@@ -52,14 +52,14 @@ export class PlayerAvatar {
       }
     });
 
-    const box = new THREE.Box3().setFromObject(scene);
+    const box = computeMeshBounds(scene);
     const size = box.getSize(new THREE.Vector3());
     const targetHeight = this.asset.displayHeight || WORLD_CONFIG.avatarHeight;
     const scale = size.y > 0 ? targetHeight / size.y : 1;
     scene.scale.setScalar(scale * (this.asset.scale || 1));
     scene.updateMatrixWorld(true);
 
-    const scaledBox = new THREE.Box3().setFromObject(scene);
+    const scaledBox = computeMeshBounds(scene);
     const center = scaledBox.getCenter(new THREE.Vector3());
     scene.position.x -= center.x;
     scene.position.y -= scaledBox.min.y;
@@ -212,4 +212,22 @@ export class PlayerAvatar {
       }))
     };
   }
+}
+
+function computeMeshBounds(root) {
+  root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3();
+  const meshBounds = new THREE.Box3();
+  let hasMesh = false;
+  root.traverse((object) => {
+    if (!object.isMesh || !object.geometry) return;
+    const geometry = object.geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    if (!geometry.boundingBox) return;
+    meshBounds.copy(geometry.boundingBox).applyMatrix4(object.matrixWorld);
+    bounds.union(meshBounds);
+    hasMesh = true;
+  });
+  if (hasMesh && Number.isFinite(bounds.min.x) && Number.isFinite(bounds.max.x)) return bounds;
+  return new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, WORLD_CONFIG.avatarHeight, 0.5));
 }
