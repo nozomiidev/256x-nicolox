@@ -4,10 +4,11 @@ import { WORLD_CONFIG } from '../config/constants.js';
 import { AttachmentController, normalizeHeldItemId } from './AttachmentController.js';
 import { ClipAnimationController } from './ClipAnimationController.js';
 import { ExpressionController } from './ExpressionController.js';
+import { MaterialController } from './MaterialController.js';
 import { RigController } from './RigController.js';
 
 export class PlayerAvatar {
-  constructor({ player, asset, scene, animations = [], rigPreset = null, labelLayer, isLocal = false, bus = null }) {
+  constructor({ player, asset, scene, animations = [], rigPreset = null, materialMode = 'source', labelLayer, isLocal = false, bus = null }) {
     this.player = player;
     this.asset = asset;
     this.isLocal = isLocal;
@@ -33,6 +34,7 @@ export class PlayerAvatar {
     this.emotes = new EmoteController(this.visual, this.rig, { onEvent: (event) => this.emitMotionEvent(event) });
     this.clipAnimation = new ClipAnimationController(scene, animations, asset.animation || {});
     this.installScene(scene);
+    this.materials = new MaterialController(scene, asset.materials || asset.materialProfile || {}, materialMode);
     this.setHeldItem(player.heldItemId);
     this.clipAnimation.playDefault();
   }
@@ -214,6 +216,7 @@ export class PlayerAvatar {
   dispose() {
     this.clipAnimation.dispose();
     this.attachments.dispose();
+    this.materials.dispose();
     this.root.removeFromParent();
     this.label.remove();
   }
@@ -236,6 +239,10 @@ export class PlayerAvatar {
 
   setRigTuning(patch) {
     this.rig.setTuning(patch);
+  }
+
+  setMaterialMode(mode) {
+    return this.materials.setMode(mode);
   }
 
   setRigBoneMap(patch) {
@@ -265,13 +272,15 @@ export class PlayerAvatar {
   rigSummary() {
     const animation = this.clipAnimation.summary();
     const expressions = this.expressions.summary();
+    const materials = this.materials.summary();
     return {
       assetId: this.asset.id,
       assetName: this.asset.name,
       ...this.rig.summary(),
       animation,
       animationClips: animation.clips,
-      expressions
+      expressions,
+      materials
     };
   }
 

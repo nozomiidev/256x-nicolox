@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { HELD_ITEMS } from '../avatars/AttachmentController.js';
+import { MATERIAL_MODES } from '../avatars/MaterialController.js';
 import { RIG_BONE_KEYS } from '../avatars/RigController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { BUILTIN_MOTION_IDS } from '../emotes/builtinMotions.js';
@@ -37,6 +38,14 @@ const MIRROR_POSE_PAIRS = [
 ];
 
 const RIG_BONE_LABELS = Object.fromEntries(POSE_CONTROL_DEFS.map((def) => [def.key, def.label]));
+
+const MATERIAL_MODE_LABELS = {
+  source: 'Source',
+  flat: 'Flat PBR',
+  toon: 'Toon',
+  unlit: 'Unlit',
+  clay: 'Clay'
+};
 
 const INTERPOLATION_LABELS = {
   smooth: 'Smooth',
@@ -95,6 +104,7 @@ export class UIController {
       debug: this.root.querySelector('#debug-values'),
       rigSummary: this.root.querySelector('#rig-summary'),
       rigProfile: this.root.querySelector('#rig-profile'),
+      materialMode: this.root.querySelector('#material-mode'),
       showSkeleton: this.root.querySelector('#show-skeleton'),
       saveRig: this.root.querySelector('#save-rig-preset'),
       resetRig: this.root.querySelector('#reset-rig-preset'),
@@ -248,6 +258,12 @@ export class UIController {
               <option value="relaxed">Relaxed</option>
               <option value="a-pose">A-pose</option>
               <option value="rest">Original rest</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Material mode</span>
+            <select id="material-mode">
+              ${MATERIAL_MODES.map((mode) => `<option value="${mode}">${MATERIAL_MODE_LABELS[mode] || mode}</option>`).join('')}
             </select>
           </label>
           <label class="toggle-row">
@@ -524,6 +540,10 @@ export class UIController {
     this.nodes.renderQuality.addEventListener('change', () => this.app.setRenderQuality(this.nodes.renderQuality.value));
     this.nodes.rigProfile.addEventListener('change', () => {
       this.app.setRigProfile(this.nodes.rigProfile.value);
+      this.renderRig();
+    });
+    this.nodes.materialMode.addEventListener('change', () => {
+      this.app.setMaterialMode(this.nodes.materialMode.value);
       this.renderRig();
     });
     this.nodes.showSkeleton.addEventListener('change', () => {
@@ -898,6 +918,9 @@ export class UIController {
     if (this.nodes.rigProfile.value !== summary.profile) {
       this.nodes.rigProfile.value = summary.profile || 'relaxed';
     }
+    if (this.nodes.materialMode.value !== summary.materials?.mode) {
+      this.nodes.materialMode.value = summary.materials?.mode || 'source';
+    }
     if (document.activeElement !== this.nodes.armDrop) this.nodes.armDrop.value = summary.tuning?.armDrop ?? 1;
     if (document.activeElement !== this.nodes.armX) this.nodes.armX.value = summary.tuning?.armX ?? 0.15;
     if (document.activeElement !== this.nodes.armY) this.nodes.armY.value = summary.tuning?.armY ?? 0.95;
@@ -919,6 +942,8 @@ export class UIController {
       ['Verts', summary.skinStats?.totalVertices || 0],
       ['Morphs', summary.morphTargetCount],
       ['Expr', summary.expressions?.mappedCount || 0],
+      ['Mats', summary.materials?.materialCount || 0],
+      ['Tex', summary.materials?.textureCount || 0],
       ['Clips', summary.animationClips?.length || 0],
       ['Anim', summary.animation?.activeSemantic || summary.animation?.active || 'procedural']
     ];
@@ -954,6 +979,15 @@ export class UIController {
     skinText.textContent = this.formatSkinSummary(summary);
     skin.append(skinTitle, skinText);
     wrap.append(skin);
+
+    const materialDetails = document.createElement('details');
+    materialDetails.className = 'rig-bones';
+    const materialTitle = document.createElement('summary');
+    materialTitle.textContent = 'Material inspector';
+    const materialText = document.createElement('pre');
+    materialText.textContent = this.formatMaterialSummary(summary);
+    materialDetails.append(materialTitle, materialText);
+    wrap.append(materialDetails);
 
     const expressionMap = document.createElement('details');
     expressionMap.className = 'rig-bones';
@@ -1096,6 +1130,22 @@ export class UIController {
       .join(' / ');
     const targets = expressions.targetNames?.length ? `\n\nMorph targets: ${expressions.targetNames.join(', ')}` : '';
     return mapped || targets ? `${mapped || 'No expression aliases mapped.'}${targets}` : 'No morph targets detected on this avatar.';
+  }
+
+  formatMaterialSummary(summary) {
+    const materials = summary.materials || {};
+    const types = Object.entries(materials.typeCounts || {})
+      .map(([type, count]) => `${type}:${count}`)
+      .join(', ');
+    const textures = materials.textureSizes?.length ? materials.textureSizes.join(', ') : 'none';
+    const warnings = materials.warnings?.length ? `\nwarnings: ${materials.warnings.join(' ')}` : '';
+    return [
+      `mode: ${materials.modeLabel || materials.mode || 'source'}`,
+      `materials: ${materials.materialCount || 0} / meshes: ${materials.meshCount || 0}`,
+      `textures: ${materials.textureCount || 0} (${textures})`,
+      `transparent: ${materials.transparentCount || 0} / flat: ${materials.flatCount || 0} / unlit: ${materials.unlitCount || 0}`,
+      `types: ${types || 'none'}${warnings}`
+    ].join('\n');
   }
 
   renderMotion(force = false) {

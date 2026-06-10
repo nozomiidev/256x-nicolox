@@ -19,7 +19,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
   - `Free LP Fishbowl` glTF prop.
 - Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
 - Six built-in keyframe emotes for every model: wave, clap, jump, sit, dance, point. Bone-rigged avatars use keyed head/spine/arm/leg poses; static avatars use root motion fallback.
-- Rig tab with humanoid bone mapping, manual retarget overrides, skeleton overlay, procedural bone animation tuning, gait controls for stride/knee/foot/hip/body lean, skinning/weight diagnostics, expression morph diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
+- Rig tab with humanoid bone mapping, manual retarget overrides, skeleton overlay, procedural bone animation tuning, gait controls for stride/knee/foot/hip/body lean, skinning/weight diagnostics, material mode and texture diagnostics, expression morph diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
 - Make tab for keyframe-style motion authoring: load editable versions of the six built-in emotes, start from reusable XYZ pose presets, capture root position, facing, center-of-mass bounce, scale, current rig tuning, 15-channel humanoid XYZ keyed poses, per-key interpolation curves, and per-key FX/bubble markers into a reusable JSON motion, mirror/reset poses, select/load/update/duplicate/remove keyframes, scrub a timeline preview, show 3D root/path and onion-skin pose overlays, inspect frame/channel/network budgets, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, footstep contacts, coin pickup, synced switch changes, proximity triggers, and equipment changes.
@@ -147,7 +147,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `rendering/EffectsManager`: transient low-cost VFX for actions, footstep contacts, and world events.
 - `rendering/MotionPathPreview`: low-cost sampled root trajectory and onion-skin stick-pose overlay for the in-browser motion editor.
 - `assets`: manifest registry, GLB/glTF/VRM loader, local D&D import.
-- `avatars`: player avatar instances, held item attachments, rig presets, editable humanoid retarget maps, skinning diagnostics, morph-target expression mapping, animation clip semantic mapping, and fallback procedural emotes.
+- `avatars`: player avatar instances, held item attachments, rig presets, editable humanoid retarget maps, skinning diagnostics, material mode and texture diagnostics, morph-target expression mapping, animation clip semantic mapping, and fallback procedural emotes.
 - `emotes`: built-in keyframe emote motions plus compact JSON keyframe motion drafts, FX markers, and budget diagnostics for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.

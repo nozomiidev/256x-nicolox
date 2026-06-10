@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PlayerAvatar } from './PlayerAvatar.js';
 import { RigPresetStore } from './RigPresetStore.js';
 import { WORLD_CONFIG } from '../config/constants.js';
+import { MATERIAL_MODES } from './MaterialController.js';
 
 export class AvatarManager {
   constructor({ registry, loader, renderer, physics, store, bus, labelLayer }) {
@@ -14,6 +15,7 @@ export class AvatarManager {
     this.labelLayer = labelLayer;
     this.avatars = new Map();
     this.rigPresets = new RigPresetStore();
+    this.materialModes = new Map();
   }
 
   async createLocalPlayer(player) {
@@ -26,12 +28,14 @@ export class AvatarManager {
     const asset = this.registry.getAvatar(player.avatarId);
     const loaded = await this.loader.loadModel(asset);
     const rigPreset = this.rigPresets.get(asset.id);
+    const materialMode = this.materialModes.get(asset.id) || readMaterialMode(asset.id);
     const avatar = new PlayerAvatar({
       player,
       asset,
       scene: loaded.scene,
       animations: loaded.animations || [],
       rigPreset,
+      materialMode,
       labelLayer: this.labelLayer,
       isLocal,
       bus: this.bus
@@ -171,6 +175,14 @@ export class AvatarManager {
     this.localAvatar?.setRigTuning(patch);
   }
 
+  setLocalMaterialMode(mode) {
+    if (!this.localAvatar) return 'source';
+    const next = this.localAvatar.setMaterialMode(mode);
+    this.materialModes.set(this.localAvatar.asset.id, next);
+    writeMaterialMode(this.localAvatar.asset.id, next);
+    return next;
+  }
+
   setLocalRigBoneMap(patch) {
     this.localAvatar?.setRigBoneMap(patch);
   }
@@ -212,5 +224,29 @@ export class AvatarManager {
       null,
       2
     );
+  }
+}
+
+function readMaterialMode(assetId) {
+  if (!assetId || !canUseStorage()) return 'source';
+  const mode = localStorage.getItem(materialKey(assetId));
+  return MATERIAL_MODES.includes(mode) ? mode : 'source';
+}
+
+function writeMaterialMode(assetId, mode) {
+  if (!assetId || !canUseStorage()) return;
+  if (mode === 'source') localStorage.removeItem(materialKey(assetId));
+  else localStorage.setItem(materialKey(assetId), mode);
+}
+
+function materialKey(assetId) {
+  return `256x:material-mode:${assetId}`;
+}
+
+function canUseStorage() {
+  try {
+    return typeof localStorage !== 'undefined';
+  } catch {
+    return false;
   }
 }

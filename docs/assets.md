@@ -41,6 +41,7 @@ The Rig tab inspects the selected local avatar and shows:
 
 - detected bone count and humanoid bone map
 - skinned mesh count, vertex count, texture sizes, and skin weight statistics
+- material mode, material type counts, texture sizes, transparency, flat-shading, and unlit diagnostics
 - morph target count and semantic expression mapping when a model exposes blend shapes
 - loaded animation clips when present
 - idle/walk/emote semantic mapping for embedded animation clips
@@ -55,6 +56,8 @@ Runtime normalization computes avatar bounds from renderable meshes only. This a
 `src/avatars/RigController.js` layers idle breathing, grounded locomotion, airborne bracing, emotes, and authored pose frames. The locomotion layer now drives opposite arm swing, upper/lower legs, feet, hip bounce, torso counter-sway, and head compensation from saved tuning values, so small 256fes rigs can be adjusted without editing source code.
 
 `src/avatars/PlayerAvatar.js` emits local footstep contact events while grounded movement is active. `src/rendering/EffectsManager.js` turns those events into short-lived foot decals and dust particles, and the Debug tab reports active FX and footstep decal counts so locomotion feedback can be checked without profiling tools.
+
+`src/avatars/MaterialController.js` preserves source material clones and can switch the selected avatar between Source, Flat PBR, Toon, Unlit, and Clay display modes at runtime. The Rig tab reports material count, material types, texture sizes, transparency, flat-shading, unlit count, and lightweight warnings such as oversized textures or unusually high material counts. The selected mode is stored per avatar in localStorage so 256fes samples can be inspected, normalized, or stylized without changing the source assets.
 
 `src/avatars/ClipAnimationController.js` maps embedded animation clip names to idle, walk, and the six baseline emotes. If a clip has quaternion tracks, it is allowed to drive the skeleton and the procedural rig layer stops overwriting those bones. The current bundled 256fes samples expose no usable embedded clips in Three.js, so the default visible animation path is procedural rigging plus authored bone-pose motion frames.
 

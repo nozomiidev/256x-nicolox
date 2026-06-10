@@ -677,6 +677,12 @@ export class App {
     this.avatars.setLocalRigTuning(patch);
   }
 
+  setMaterialMode(mode) {
+    const next = this.avatars.setLocalMaterialMode(mode);
+    this.bus.emit('ui:toast', { tone: 'neutral', message: `Material: ${next}` });
+    return next;
+  }
+
   setRigBoneMap(patch) {
     this.avatars.setLocalRigBoneMap(patch);
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Rig bone map updated' });
