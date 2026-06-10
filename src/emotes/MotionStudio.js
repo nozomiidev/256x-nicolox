@@ -39,6 +39,7 @@ export const MOTION_POSE_KEYS = [
 ];
 
 const DEFAULT_BONE_POSE = Object.fromEntries(MOTION_POSE_KEYS.map((key) => [key, { x: 0, y: 0, z: 0 }]));
+const POSE_EPSILON = 0.001;
 
 export class MotionStudio {
   constructor() {
@@ -89,6 +90,7 @@ export class MotionStudio {
         ...source,
         root: { ...source.root },
         pose: clonePose(source.pose),
+        poseMask: [...(source.poseMask || [])],
         tuning: { ...source.tuning },
         event: { ...source.event },
         time: nextFrameTime(motion, source.time)
@@ -251,6 +253,7 @@ export function normalizeFrame(frame = {}, duration = 2.4) {
       scale: clampNumber(frame.root?.scale, 1, 0.25, 2)
     },
     pose: normalizePose(frame.pose),
+    poseMask: normalizePoseMask(frame.poseMask, frame.pose),
     tuning: tuning(frame.tuning)
   };
 }
@@ -277,6 +280,7 @@ export function sampleMotion(motion, time) {
           profile: alpha < 0.5 ? a.profile : b.profile,
           root: lerpObject(a.root, b.root, alpha),
           pose: lerpPose(a.pose, b.pose, alpha),
+          poseMask: mergePoseMasks(a.poseMask, b.poseMask),
           tuning: lerpObject(a.tuning, b.tuning, alpha)
         },
         phase: duration ? localTime / duration : 0
@@ -296,6 +300,30 @@ function normalizePose(pose = {}) {
     };
   }
   return normalized;
+}
+
+function normalizePoseMask(mask, pose = {}) {
+  const explicit = Array.isArray(mask)
+    ? mask.map(String).filter((key) => MOTION_POSE_KEYS.includes(key))
+    : [];
+  const active = activePoseKeys(pose);
+  return [...new Set([...explicit, ...active])];
+}
+
+function activePoseKeys(pose = {}) {
+  return MOTION_POSE_KEYS.filter((key) => isPoseActive(pose?.[key]));
+}
+
+function isPoseActive(rotation = {}) {
+  return (
+    Math.abs(Number(rotation.x) || 0) > POSE_EPSILON ||
+    Math.abs(Number(rotation.y) || 0) > POSE_EPSILON ||
+    Math.abs(Number(rotation.z) || 0) > POSE_EPSILON
+  );
+}
+
+function mergePoseMasks(a = [], b = []) {
+  return [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].filter((key) => MOTION_POSE_KEYS.includes(key)))];
 }
 
 function lerpPose(a = {}, b = {}, alpha) {

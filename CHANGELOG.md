@@ -16,6 +16,7 @@
 - Reworked the six standard emotes into built-in keyframe motions with distinct root and bone poses.
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
 - Added per-motion fade in/out envelopes that blend root motion, bone poses, and rig tuning during playback.
+- Added sparse motion `poseMask` playback so authored actions no longer overwrite unkeyed idle/walk bones.
 - Added editable Motion Templates that load the six built-in emotes into the Make tab for remixing and action authoring.
 - Added pose presets and timeline frame preview to make custom motion authoring faster.
 - Added Make tab keyframe selection, in-place update, duplication, and row-level editing controls.

@@ -3,6 +3,7 @@ import { SkinWeightOverlay } from './SkinWeightOverlay.js';
 
 const TMP_EULER = new THREE.Euler();
 const TMP_QUAT = new THREE.Quaternion();
+const TMP_TARGET_QUAT = new THREE.Quaternion();
 const RIG_SCHEMA_VERSION = 1;
 
 export const DEFAULT_RIG_TUNING = {
@@ -136,7 +137,7 @@ export class RigController {
     if (locomotion?.grounded === false) this.applyAirborne(locomotion.speed || 0);
     else if (locomotion?.moving) this.applyWalk(time, locomotion.speed || 1);
     if (emote?.id) this.applyEmote(emote.id, emote.phase, emote.beat);
-    if (poseOverride?.pose) this.applyPose(poseOverride.pose, poseWeight);
+    if (poseOverride?.pose) this.applyPose(poseOverride.pose, poseWeight, poseOverride.poseMask);
     this.tuning = baseTuning;
   }
 
@@ -239,11 +240,13 @@ export class RigController {
     }
   }
 
-  applyPose(pose = {}, weight = 1) {
+  applyPose(pose = {}, weight = 1, poseMask = null) {
     const poseWeight = clamp01(weight);
-    for (const [key, rotation] of Object.entries(pose)) {
+    const entries = Array.isArray(poseMask) && poseMask.length ? poseMask.map((key) => [key, pose[key]]) : Object.entries(pose);
+    for (const [key, rotation] of entries) {
       if (!this.map[key] || !rotation) continue;
-      this.rotate(key, (rotation.x || 0) * poseWeight, (rotation.y || 0) * poseWeight, (rotation.z || 0) * poseWeight);
+      if (!poseKeyActive(rotation) && !(Array.isArray(poseMask) && poseMask.includes(key))) continue;
+      this.blendRotate(key, rotation.x || 0, rotation.y || 0, rotation.z || 0, poseWeight);
     }
   }
 
@@ -261,6 +264,15 @@ export class RigController {
     TMP_EULER.set(x, y, z, 'XYZ');
     TMP_QUAT.setFromEuler(TMP_EULER);
     bone.quaternion.multiply(TMP_QUAT);
+  }
+
+  blendRotate(key, x = 0, y = 0, z = 0, weight = 1) {
+    const bone = this.map[key];
+    if (!bone) return;
+    TMP_EULER.set(x, y, z, 'XYZ');
+    TMP_QUAT.setFromEuler(TMP_EULER);
+    TMP_TARGET_QUAT.copy(this.rest.get(bone)).multiply(TMP_QUAT);
+    bone.quaternion.slerp(TMP_TARGET_QUAT, clamp01(weight));
   }
 
   bone(key) {
@@ -653,6 +665,10 @@ function blendTuning(from, to, weight = 1) {
     blended[key] = lerp(Number.isFinite(a) ? a : fallback, Number.isFinite(b) ? b : fallback, amount);
   }
   return createTuning(blended);
+}
+
+function poseKeyActive(rotation = {}) {
+  return Math.abs(Number(rotation.x) || 0) > 0.001 || Math.abs(Number(rotation.y) || 0) > 0.001 || Math.abs(Number(rotation.z) || 0) > 0.001;
 }
 
 function lerp(a, b, amount) {

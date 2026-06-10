@@ -35,7 +35,7 @@ export function analyzeMotionBudget(motion) {
   };
   const frameCount = normalized.frames.length;
   const totalPoseChannels = frameCount * MOTION_POSE_KEYS.length * 3;
-  const activePoseChannels = normalized.frames.reduce((total, frame) => total + countActivePoseChannels(frame.pose), 0);
+  const activePoseChannels = normalized.frames.reduce((total, frame) => total + countActivePoseChannels(frame.pose, frame.poseMask), 0);
   const keyedBones = new Set();
   const interpolationModes = new Set();
   const eventEffects = new Set();
@@ -48,7 +48,7 @@ export function analyzeMotionBudget(motion) {
     }
     for (const key of MOTION_POSE_KEYS) {
       const rotation = frame.pose?.[key];
-      if (rotation && (isActive(rotation.x) || isActive(rotation.y) || isActive(rotation.z))) keyedBones.add(key);
+      if (frame.poseMask?.includes(key) || (rotation && (isActive(rotation.x) || isActive(rotation.y) || isActive(rotation.z)))) keyedBones.add(key);
     }
   });
   const motionBytes = byteLength(motionJson);
@@ -85,9 +85,13 @@ export function analyzeMotionBudget(motion) {
   };
 }
 
-function countActivePoseChannels(pose = {}) {
+function countActivePoseChannels(pose = {}, poseMask = []) {
   let count = 0;
   for (const key of MOTION_POSE_KEYS) {
+    if (poseMask?.includes(key)) {
+      count += 3;
+      continue;
+    }
     const rotation = pose?.[key] || {};
     if (isActive(rotation.x)) count += 1;
     if (isActive(rotation.y)) count += 1;

@@ -1,6 +1,6 @@
 import { byteLength, sanitizeText } from '../utils/sanitize.js';
 import { PERFORMANCE_BUDGET } from '../config/constants.js';
-import { MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES, MOTION_POSE_KEYS } from '../emotes/MotionStudio.js';
+import { DEFAULT_MOTION_TRANSITION, MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES, MOTION_POSE_KEYS } from '../emotes/MotionStudio.js';
 import { normalizeActionMacro } from '../game/ActionMacroStudio.js';
 
 const TYPES = new Set([
@@ -109,6 +109,7 @@ function cleanMotion(motion) {
     name: sanitizeText(motion.name, 48) || 'Peer motion',
     duration,
     loop: Boolean(motion.loop),
+    transition: cleanMotionTransition(motion.transition, duration),
     frames: frames.map((frame) => ({
       time: clampNumber(frame?.time, 0, 0, duration),
       profile: ['rest', 'a-pose', 'relaxed'].includes(frame?.profile) ? frame.profile : 'relaxed',
@@ -124,6 +125,7 @@ function cleanMotion(motion) {
         scale: clampNumber(frame?.root?.scale, 1, 0.25, 2)
       },
       pose: cleanPose(frame?.pose),
+      poseMask: cleanPoseMask(frame?.poseMask, frame?.pose),
       tuning: {
         armDrop: clampNumber(frame?.tuning?.armDrop, 1, -2, 2),
         armX: clampNumber(frame?.tuning?.armX, 0.15, -2, 2),
@@ -141,6 +143,13 @@ function cleanMotion(motion) {
   };
 }
 
+function cleanMotionTransition(transition = {}, duration = 1.2) {
+  return {
+    fadeIn: clampNumber(transition?.fadeIn, DEFAULT_MOTION_TRANSITION.fadeIn, 0, Math.min(2, duration)),
+    fadeOut: clampNumber(transition?.fadeOut, DEFAULT_MOTION_TRANSITION.fadeOut, 0, Math.min(2, duration))
+  };
+}
+
 function cleanPose(pose = {}) {
   return Object.fromEntries(
     MOTION_POSE_KEYS.map((key) => [
@@ -152,6 +161,15 @@ function cleanPose(pose = {}) {
       }
     ])
   );
+}
+
+function cleanPoseMask(mask = [], pose = {}) {
+  const explicit = Array.isArray(mask) ? mask.map(String).filter((key) => MOTION_POSE_KEYS.includes(key)) : [];
+  const active = MOTION_POSE_KEYS.filter((key) => {
+    const rotation = pose?.[key] || {};
+    return Math.abs(Number(rotation.x) || 0) > 0.001 || Math.abs(Number(rotation.y) || 0) > 0.001 || Math.abs(Number(rotation.z) || 0) > 0.001;
+  });
+  return [...new Set([...explicit, ...active])];
 }
 
 function cleanMotionEvent(event = {}) {

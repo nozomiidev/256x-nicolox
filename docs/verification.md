@@ -71,6 +71,7 @@ Production preview:
 - Make tab `3D path preview` toggle was verified in production preview with no console errors
 - Make tab `Onion skin poses` toggle was verified on `http://127.0.0.1:5173/?onion-skin-check-2`; Debug reported `Overlay 85 pose segments` and current-page console errors were empty
 - Make tab `Motion Templates` were verified by loading `Dance`; the draft became `Dance editable` with 5 frames, 2.35s duration, and no current-page console errors
+- Make tab sparse pose-mask playback was verified on `http://127.0.0.1:5173/?pose-mask-check`: loading the `Wave` Motion Template produced `Wave editable`, Motion Budget reported `Pose channels 24/225` and `Keyed bones: head, rightUpperArm`, and current-page console errors were empty
 - Make tab 45-channel humanoid XYZ pose controls were captured into motion JSON with 15 pose keys per frame and verified in production preview with no console errors
 - Make tab per-key curve select was verified by saving a `hold` key, exporting JSON, importing it back, and replaying with no console errors
 - Make tab frame event marker was verified by saving a `motion` FX plus bubble, replaying, exporting JSON, and checking Motion Budget event count with no console errors
