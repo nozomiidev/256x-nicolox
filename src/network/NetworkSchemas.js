@@ -1,6 +1,6 @@
 import { byteLength, sanitizeText } from '../utils/sanitize.js';
 import { PERFORMANCE_BUDGET } from '../config/constants.js';
-import { MOTION_INTERPOLATION_MODES, MOTION_POSE_KEYS } from '../emotes/MotionStudio.js';
+import { MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES, MOTION_POSE_KEYS } from '../emotes/MotionStudio.js';
 import { normalizeActionMacro } from '../game/ActionMacroStudio.js';
 
 const TYPES = new Set([
@@ -113,6 +113,7 @@ function cleanMotion(motion) {
       time: clampNumber(frame?.time, 0, 0, duration),
       profile: ['rest', 'a-pose', 'relaxed'].includes(frame?.profile) ? frame.profile : 'relaxed',
       interpolation: MOTION_INTERPOLATION_MODES.includes(frame?.interpolation) ? frame.interpolation : 'smooth',
+      event: cleanMotionEvent(frame?.event),
       root: {
         x: clampNumber(frame?.root?.x, 0, -2, 2),
         y: clampNumber(frame?.root?.y, 0, -1, 2),
@@ -146,6 +147,13 @@ function cleanPose(pose = {}) {
       }
     ])
   );
+}
+
+function cleanMotionEvent(event = {}) {
+  return {
+    effect: MOTION_EVENT_EFFECTS.includes(event?.effect) ? event.effect : 'none',
+    bubble: sanitizeText(event?.bubble || '', 96)
+  };
 }
 
 function cleanVector(value) {

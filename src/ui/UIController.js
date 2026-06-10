@@ -3,7 +3,7 @@ import { HELD_ITEMS } from '../avatars/AttachmentController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
-import { MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
+import { MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
 import { POSE_PRESETS } from '../emotes/posePresets.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
@@ -41,6 +41,17 @@ const INTERPOLATION_LABELS = {
   'ease-out': 'Ease out',
   hold: 'Hold',
   snap: 'Snap'
+};
+
+const MOTION_EVENT_LABELS = {
+  none: 'None',
+  emote: 'Emote ring',
+  motion: 'Motion burst',
+  equip: 'Equip sparkle',
+  coin: 'Coin pop',
+  switch: 'Switch flash',
+  prop: 'Prop inspect',
+  near: 'Near pulse'
 };
 
 export class UIController {
@@ -89,6 +100,8 @@ export class UIController {
       motionLoop: this.root.querySelector('#motion-loop'),
       motionTime: this.root.querySelector('#motion-time'),
       motionInterpolation: this.root.querySelector('#motion-interpolation'),
+      motionEventEffect: this.root.querySelector('#motion-event-effect'),
+      motionEventBubble: this.root.querySelector('#motion-event-bubble'),
       motionTimeline: this.root.querySelector('#motion-timeline'),
       motionPathPreview: this.root.querySelector('#motion-path-preview'),
       motionBudget: this.root.querySelector('#motion-budget'),
@@ -284,6 +297,16 @@ export class UIController {
                   (mode) => `<option value="${mode}">${INTERPOLATION_LABELS[mode] || mode}</option>`
                 ).join('')}
               </select>
+            </label>
+            <label class="field">
+              <span>Frame FX</span>
+              <select id="motion-event-effect">
+                ${MOTION_EVENT_EFFECTS.map((effect) => `<option value="${effect}">${MOTION_EVENT_LABELS[effect] || effect}</option>`).join('')}
+              </select>
+            </label>
+            <label class="field">
+              <span>Frame bubble</span>
+              <input id="motion-event-bubble" maxlength="96" autocomplete="off" placeholder="Optional marker text" />
             </label>
           </div>
           <label class="toggle-row">
@@ -936,9 +959,15 @@ export class UIController {
         const label = document.createElement('span');
         label.textContent = `${index + 1}. ${frame.time.toFixed(2)}s / ${frame.profile} / ${frame.interpolation}`;
         const values = document.createElement('small');
+        const eventLabel =
+          frame.event?.effect && frame.event.effect !== 'none'
+            ? ` fx ${frame.event.effect}`
+            : frame.event?.bubble
+              ? ' bubble'
+              : '';
         values.textContent = `root(${frame.root.x.toFixed(2)}, ${frame.root.y.toFixed(2)}, ${frame.root.z.toFixed(2)}) head ${(
           frame.pose?.head?.y || 0
-        ).toFixed(2)} arm ${((frame.pose?.leftUpperArm?.x || 0) + (frame.pose?.rightUpperArm?.x || 0)).toFixed(2)}`;
+        ).toFixed(2)} arm ${((frame.pose?.leftUpperArm?.x || 0) + (frame.pose?.rightUpperArm?.x || 0)).toFixed(2)}${eventLabel}`;
         meta.append(label, values);
         const actions = document.createElement('div');
         actions.className = 'motion-frame-actions';
@@ -998,6 +1027,7 @@ export class UIController {
     const cells = [
       ['Frames', `${budget.frameCount}/${budget.frameLimit}`, `${budget.frameDensity}/s`],
       ['Pose channels', `${budget.activePoseChannels}/${budget.totalPoseChannels}`, `${Math.round(budget.activePoseRatio * 100)}% active`],
+      ['Events', String(budget.eventCount), budget.eventEffects.length ? budget.eventEffects.join(', ') : 'no markers'],
       ['Motion JSON', this.formatBytes(budget.motionBytes), 'draft payload'],
       ['P2P action', this.formatBytes(budget.actionBytes), `${Math.round(budget.networkUsage * 100)}% of limit`]
     ];
@@ -1051,6 +1081,10 @@ export class UIController {
     set(this.nodes.motionTime, frame.time);
     set(this.nodes.motionTimeline, frame.time);
     if (this.nodes.motionInterpolation) this.nodes.motionInterpolation.value = frame.interpolation || 'smooth';
+    if (this.nodes.motionEventEffect) this.nodes.motionEventEffect.value = frame.event?.effect || 'none';
+    if (this.nodes.motionEventBubble && (options.force || document.activeElement !== this.nodes.motionEventBubble)) {
+      this.nodes.motionEventBubble.value = frame.event?.bubble || '';
+    }
     set(this.nodes.motionRootX, frame.root?.x);
     set(this.nodes.motionRootY, frame.root?.y);
     set(this.nodes.motionRootZ, frame.root?.z);
@@ -1283,6 +1317,10 @@ export class UIController {
       time: Number(this.nodes.motionTime.value),
       profile: rig?.profile || 'relaxed',
       interpolation: this.nodes.motionInterpolation?.value || 'smooth',
+      event: {
+        effect: this.nodes.motionEventEffect?.value || 'none',
+        bubble: this.nodes.motionEventBubble?.value || ''
+      },
       root: {
         x: Number(this.nodes.motionRootX.value),
         y: Number(this.nodes.motionRootY.value),

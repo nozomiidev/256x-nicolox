@@ -1,23 +1,29 @@
 import { WORLD_CONFIG } from '../config/constants.js';
 import { builtInMotionForEmote } from './builtinMotions.js';
-import { sampleMotion } from './MotionStudio.js';
+import { normalizeMotion, sampleMotion } from './MotionStudio.js';
 
 export class EmoteController {
-  constructor(visual, rig = null) {
+  constructor(visual, rig = null, { onEvent = null } = {}) {
     this.visual = visual;
     this.rig = rig;
+    this.onEvent = onEvent;
     this.active = null;
     this.time = 0;
+    this.previousTime = 0;
     this.duration = 1;
     this.clock = 0;
     this.clipDriven = false;
+    this.firedEvents = new Set();
   }
 
   play(id, duration = 1.2, motion = null) {
     this.active = id;
-    this.motion = motion || builtInMotionForEmote(id);
+    const sourceMotion = motion || builtInMotionForEmote(id);
+    this.motion = sourceMotion ? normalizeMotion(sourceMotion) : null;
     this.time = 0;
+    this.previousTime = 0;
     this.duration = motion ? duration : this.motion?.duration || duration;
+    this.firedEvents.clear();
   }
 
   setClipDriven(value) {
@@ -26,6 +32,7 @@ export class EmoteController {
 
   update(dt, locomotion = {}, { applyRig = true, rootMotionScale = 1 } = {}) {
     this.clock += dt;
+    this.previousTime = this.time;
     this.time += dt;
     const id = this.active;
     this.visual.position.set(0, 0, 0);
@@ -38,6 +45,7 @@ export class EmoteController {
     const beat = Math.abs(Math.sin(t * Math.PI * 4));
     if (applyRig) this.rig?.reset();
     if (this.motion) {
+      this.dispatchMotionEvents(id, this.previousTime, this.time);
       const sample = sampleMotion(this.motion, this.time);
       this.applyMotionFrame(sample.frame, rootMotionScale);
       if (applyRig) this.rig?.apply(this.clock, locomotion, { id, phase: sample.phase, beat }, sample.frame);
@@ -52,6 +60,7 @@ export class EmoteController {
         this.active = null;
         this.motion = null;
         this.clipDriven = false;
+        this.firedEvents.clear();
       }
       return;
     }
@@ -86,7 +95,38 @@ export class EmoteController {
       this.active = null;
       this.motion = null;
       this.clipDriven = false;
+      this.firedEvents.clear();
     }
+  }
+
+  dispatchMotionEvents(id, previousTime, currentTime) {
+    if (!this.motion?.frames?.length || !this.onEvent) return;
+    const duration = Math.max(0.001, Number(this.motion.duration) || this.duration || 1);
+    if (this.motion.loop) {
+      const startLoop = Math.floor(previousTime / duration);
+      const endLoop = Math.floor(currentTime / duration);
+      for (let loopIndex = startLoop; loopIndex <= endLoop; loopIndex += 1) {
+        const from = loopIndex === startLoop ? previousTime - loopIndex * duration : 0;
+        const to = loopIndex === endLoop ? currentTime - loopIndex * duration : duration;
+        this.dispatchFrameEventsInRange(id, loopIndex, from, to);
+      }
+      return;
+    }
+    this.dispatchFrameEventsInRange(id, 0, previousTime, currentTime);
+  }
+
+  dispatchFrameEventsInRange(id, loopIndex, from, to) {
+    this.motion.frames.forEach((frame, index) => {
+      const event = frame.event || {};
+      const hasEvent = event.effect !== 'none' || event.bubble;
+      if (!hasEvent) return;
+      const time = Number(frame.time) || 0;
+      if (time < from || time > to) return;
+      const key = `${loopIndex}:${index}:${time.toFixed(3)}`;
+      if (this.firedEvents.has(key)) return;
+      this.firedEvents.add(key);
+      this.onEvent({ id, event, frame, time, loopIndex });
+    });
   }
 
   applyAccentMotion(id, t, beat, scale = 1) {

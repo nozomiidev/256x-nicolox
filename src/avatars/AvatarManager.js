@@ -33,7 +33,8 @@ export class AvatarManager {
       animations: loaded.animations || [],
       rigPreset,
       labelLayer: this.labelLayer,
-      isLocal
+      isLocal,
+      bus: this.bus
     });
     avatar.snapTransform({
       position: player.position || [0, 0, 0],

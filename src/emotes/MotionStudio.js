@@ -2,6 +2,7 @@ const STORAGE_KEY = '256x:motion-draft';
 const LIBRARY_KEY = '256x:motion-library';
 const MOTION_VERSION = 1;
 export const MOTION_INTERPOLATION_MODES = ['smooth', 'linear', 'ease-in', 'ease-out', 'hold', 'snap'];
+export const MOTION_EVENT_EFFECTS = ['none', 'emote', 'motion', 'equip', 'coin', 'switch', 'prop', 'near'];
 
 export const DEFAULT_ROOT_POSE = {
   x: 0,
@@ -77,6 +78,7 @@ export class MotionStudio {
         root: { ...source.root },
         pose: clonePose(source.pose),
         tuning: { ...source.tuning },
+        event: { ...source.event },
         time: nextFrameTime(motion, source.time)
       },
       motion.duration
@@ -173,6 +175,7 @@ export function createDefaultMotion() {
         time: 0,
         profile: 'relaxed',
         interpolation: 'smooth',
+        event: { effect: 'none', bubble: '' },
         root: { ...DEFAULT_ROOT_POSE },
         pose: clonePose(DEFAULT_BONE_POSE),
         tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
@@ -181,6 +184,7 @@ export function createDefaultMotion() {
         time: 1.2,
         profile: 'relaxed',
         interpolation: 'ease-out',
+        event: { effect: 'motion', bubble: '' },
         root: { ...DEFAULT_ROOT_POSE, y: 0.18, rotY: 0.55, rotZ: 0.18, scale: 1.04 },
         pose: {
           ...clonePose(DEFAULT_BONE_POSE),
@@ -195,6 +199,7 @@ export function createDefaultMotion() {
         time: 2.4,
         profile: 'relaxed',
         interpolation: 'smooth',
+        event: { effect: 'none', bubble: '' },
         root: { ...DEFAULT_ROOT_POSE },
         pose: clonePose(DEFAULT_BONE_POSE),
         tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
@@ -223,6 +228,7 @@ export function normalizeFrame(frame = {}, duration = 2.4) {
     time: clampNumber(frame.time, 0, 0, duration),
     profile: ['rest', 'a-pose', 'relaxed'].includes(frame.profile) ? frame.profile : 'relaxed',
     interpolation: normalizeInterpolation(frame.interpolation),
+    event: normalizeFrameEvent(frame.event),
     root: {
       x: clampNumber(frame.root?.x, 0, -2, 2),
       y: clampNumber(frame.root?.y, 0, -1, 2),
@@ -328,6 +334,17 @@ function interpolateAlpha(t, mode = 'smooth') {
 
 function normalizeInterpolation(mode) {
   return MOTION_INTERPOLATION_MODES.includes(mode) ? mode : 'smooth';
+}
+
+function normalizeFrameEvent(event = {}) {
+  return {
+    effect: MOTION_EVENT_EFFECTS.includes(event?.effect) ? event.effect : 'none',
+    bubble: cleanText(event?.bubble, 96)
+  };
+}
+
+function cleanText(value, max = 96) {
+  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
 function modulo(value, duration) {

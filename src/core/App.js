@@ -29,6 +29,7 @@ export class App {
     this.uiRoot = uiRoot;
     this.labelLayer = labelLayer;
     this.bus = new EventBus();
+    this.bus.on('avatar:motion-event', (event) => this.handleAvatarMotionEvent(event));
     this.store = new StateStore();
     this.registry = new AssetRegistry({ store: this.store, bus: this.bus });
     this.renderer = new Renderer({ canvas, bus: this.bus, store: this.store });
@@ -665,10 +666,17 @@ export class App {
   }
 
   emitPlayerEffect(playerId, kind) {
+    if (!kind || kind === 'none') return;
     const object = this.avatars?.objectForPlayer(playerId);
     if (!object) return;
     const position = object.position.clone();
     this.bus.emit('fx:ring', { kind, position });
     if (kind !== 'emote') this.bus.emit('fx:burst', { kind, position, count: 7 });
+  }
+
+  handleAvatarMotionEvent({ playerId, event }) {
+    if (!playerId || !event) return;
+    if (event.bubble) this.avatars?.showBubble(playerId, event.bubble);
+    if (event.effect && event.effect !== 'none') this.emitPlayerEffect(playerId, event.effect);
   }
 }

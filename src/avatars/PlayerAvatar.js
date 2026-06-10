@@ -6,10 +6,11 @@ import { ClipAnimationController } from './ClipAnimationController.js';
 import { RigController } from './RigController.js';
 
 export class PlayerAvatar {
-  constructor({ player, asset, scene, animations = [], rigPreset = null, labelLayer, isLocal = false }) {
+  constructor({ player, asset, scene, animations = [], rigPreset = null, labelLayer, isLocal = false, bus = null }) {
     this.player = player;
     this.asset = asset;
     this.isLocal = isLocal;
+    this.bus = bus;
     this.root = new THREE.Group();
     this.root.name = `Player:${player.id}`;
     this.visual = new THREE.Group();
@@ -26,7 +27,7 @@ export class PlayerAvatar {
     this.locomotion = { moving: false, grounded: true, speed: 0 };
     this.rig = new RigController(scene, asset.rig || {}, rigPreset);
     this.attachments = new AttachmentController({ visual: this.visual, rig: this.rig });
-    this.emotes = new EmoteController(this.visual, this.rig);
+    this.emotes = new EmoteController(this.visual, this.rig, { onEvent: (event) => this.emitMotionEvent(event) });
     this.clipAnimation = new ClipAnimationController(scene, animations, asset.animation || {});
     this.installScene(scene);
     this.setHeldItem(player.heldItemId);
@@ -118,6 +119,15 @@ export class PlayerAvatar {
     const clipDriven = !motion && this.clipAnimation.playEmote(id, duration);
     this.emotes.play(id, duration, motion);
     this.emotes.setClipDriven(clipDriven);
+  }
+
+  emitMotionEvent(event) {
+    this.bus?.emit('avatar:motion-event', {
+      ...event,
+      playerId: this.player.id,
+      position: this.root.position.toArray(),
+      playerName: this.player.name
+    });
   }
 
   setLocomotion(speed = 0, grounded = true) {
