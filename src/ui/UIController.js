@@ -123,6 +123,7 @@ export class UIController {
       motionEventEffect: this.root.querySelector('#motion-event-effect'),
       motionEventBubble: this.root.querySelector('#motion-event-bubble'),
       motionTimeline: this.root.querySelector('#motion-timeline'),
+      motionDopesheet: this.root.querySelector('#motion-dopesheet'),
       motionPathPreview: this.root.querySelector('#motion-path-preview'),
       motionOnionSkin: this.root.querySelector('#motion-onion-skin'),
       motionBudget: this.root.querySelector('#motion-budget'),
@@ -396,6 +397,7 @@ export class UIController {
             <span>Timeline preview</span>
             <input id="motion-timeline" type="range" min="0" max="2.4" step="0.05" value="0" />
           </label>
+          <div id="motion-dopesheet" class="motion-dopesheet" aria-label="Motion dope sheet"></div>
           <label class="toggle-row">
             <input id="motion-path-preview" type="checkbox" />
             <span>3D path preview</span>
@@ -642,6 +644,7 @@ export class UIController {
     });
     this.nodes.motionTimeline.addEventListener('input', () => {
       this.nodes.motionTime.value = Number(this.nodes.motionTimeline.value).toFixed(2);
+      this.updateMotionDopesheetCursor(Number(this.nodes.motionTimeline.value), this.app.getMotionDraft?.()?.duration);
       this.app.refreshMotionPathPreview(Number(this.nodes.motionTimeline.value));
     });
     this.nodes.motionPathPreview.addEventListener('change', () => {
@@ -1429,9 +1432,63 @@ export class UIController {
         return row;
       })
     );
+    this.renderMotionDopesheet(motion);
     this.renderMotionBudget(motion);
     this.app.refreshMotionPathPreview(Number(this.nodes.motionTimeline.value));
     this.renderMotionLibrary(force);
+  }
+
+  renderMotionDopesheet(motion) {
+    if (!this.nodes.motionDopesheet) return;
+    const duration = Math.max(0.001, Number(motion.duration) || 1);
+    const track = document.createElement('div');
+    track.className = 'motion-dopesheet-track';
+    const cursor = document.createElement('span');
+    cursor.className = 'motion-dopesheet-cursor';
+    track.append(cursor);
+
+    motion.frames.forEach((frame, index) => {
+      const button = document.createElement('button');
+      const maskCount = frame.poseMask?.length || 0;
+      const hasEvent = Boolean((frame.event?.effect && frame.event.effect !== 'none') || frame.event?.bubble);
+      const percent = Math.max(0, Math.min(100, ((Number(frame.time) || 0) / duration) * 100));
+      button.type = 'button';
+      button.className = 'motion-dopesheet-key';
+      button.classList.toggle('is-selected', index === this.selectedMotionFrameIndex);
+      button.classList.toggle('has-event', hasEvent);
+      button.classList.toggle('has-mask', maskCount > 0);
+      button.style.left = `${Math.max(3.5, Math.min(96.5, percent))}%`;
+      button.style.setProperty('--mask-density', String(Math.max(0.22, Math.min(1, maskCount / POSE_CONTROL_DEFS.length))));
+      button.title = `Key ${index + 1}: ${frame.time.toFixed(2)}s / ${frame.interpolation} / ${maskCount} bones${
+        hasEvent ? ' / event' : ''
+      }`;
+      const label = document.createElement('span');
+      label.textContent = String(index + 1);
+      button.append(label);
+      button.addEventListener('click', () => this.loadMotionFrameIntoInputs(index, motion));
+      track.append(button);
+    });
+
+    const meta = document.createElement('div');
+    meta.className = 'motion-dopesheet-meta';
+    meta.setAttribute('aria-label', `0.00 seconds, ${motion.frames.length} keys, ${duration.toFixed(2)} seconds duration`);
+    const start = document.createElement('span');
+    start.textContent = '0.00s';
+    const summary = document.createElement('strong');
+    summary.textContent = `${motion.frames.length} keys`;
+    const end = document.createElement('span');
+    end.textContent = `${duration.toFixed(2)}s`;
+    meta.append(start, summary, end);
+    this.nodes.motionDopesheet.replaceChildren(track, meta);
+    this.updateMotionDopesheetCursor(Number(this.nodes.motionTimeline.value), duration);
+  }
+
+  updateMotionDopesheetCursor(time = 0, duration = 1) {
+    const cursor = this.nodes.motionDopesheet?.querySelector('.motion-dopesheet-cursor');
+    if (!cursor) return;
+    const safeDuration = Math.max(0.001, Number(duration) || 1);
+    const percent = Math.max(0, Math.min(100, ((Number(time) || 0) / safeDuration) * 100));
+    cursor.style.left = `${percent}%`;
   }
 
   renderMotionBudget(motion) {

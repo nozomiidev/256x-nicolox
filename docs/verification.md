@@ -71,6 +71,7 @@ Production preview:
 - Make tab pose presets and `Preview timeline frame` were verified with no console errors
 - Make tab `3D path preview` toggle was verified in production preview with no console errors
 - Make tab `Onion skin poses` toggle was verified on `http://127.0.0.1:5173/?onion-skin-check-2`; Debug reported `Overlay 85 pose segments` and current-page console errors were empty
+- Make tab dope-sheet key timeline was verified on `http://127.0.0.1:5173/?dopesheet-check`: it rendered 5 key markers with edge keys clamped at `3.5%` and `96.5%`, clicking key 2 selected it, updated `motion-time` to `0.35`, moved the cursor to `24.1379%`, and current-page console errors were empty
 - Make tab `Motion Templates` were verified by loading `Dance`; the draft became `Dance editable` with 5 frames, 2.35s duration, and no current-page console errors
 - Make tab sparse pose-mask playback was verified on `http://127.0.0.1:5173/?pose-mask-check`: loading the `Wave` Motion Template produced `Wave editable`, Motion Budget reported `Pose channels 24/225` and `Keyed bones: head, rightUpperArm`, and current-page console errors were empty
 - Make tab explicit Pose Mask UI was verified on `http://127.0.0.1:5173/?pose-mask-ui-check`: 15 humanoid mask checkboxes rendered, `Mask all` checked all 15, `Clear mask` cleared all, `Mask changed` inferred `Head` and `R Upper Arm` from the current wave pose, and current-page console errors were empty

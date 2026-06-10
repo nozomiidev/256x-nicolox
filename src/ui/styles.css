@@ -737,6 +737,99 @@ textarea {
   margin: 0;
 }
 
+.motion-dopesheet {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 12px;
+  border: 1px solid rgba(43, 68, 63, 0.12);
+  border-radius: 8px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.44);
+}
+
+.motion-dopesheet-track {
+  position: relative;
+  height: 48px;
+  border-radius: 7px;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(43, 68, 63, 0.16) 1px, transparent 1px) 0 0 / 20% 100%,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(225, 236, 230, 0.78));
+}
+
+.motion-dopesheet-cursor {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  z-index: 3;
+  width: 2px;
+  border-radius: 999px;
+  background: #e76f51;
+  box-shadow: 0 0 0 2px rgba(231, 111, 81, 0.16);
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+
+.motion-dopesheet-key {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: calc(18px + 16px * var(--mask-density, 0.4));
+  min-height: 18px;
+  min-width: 26px;
+  border: 1px solid rgba(43, 68, 63, 0.22);
+  border-radius: 7px;
+  padding: 0;
+  background: #f8fbf8;
+  color: #263c38;
+  font-size: 11px;
+  font-weight: 800;
+  transform: translate(-50%, -50%);
+}
+
+.motion-dopesheet-key.has-mask {
+  background: #dff4e8;
+}
+
+.motion-dopesheet-key.has-event::after {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: #f4a261;
+  content: '';
+}
+
+.motion-dopesheet-key.is-selected {
+  border-color: #17211f;
+  background: #17211f;
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(23, 33, 31, 0.18);
+}
+
+.motion-dopesheet-meta {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  color: #52625e;
+  font-size: 11px;
+}
+
+.motion-dopesheet-meta strong {
+  color: #263c38;
+  font-size: 12px;
+}
+
+.motion-dopesheet-meta span:last-child {
+  text-align: right;
+}
+
 .motion-sliders,
 .motion-frames,
 .motion-library {
