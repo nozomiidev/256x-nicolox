@@ -54,6 +54,8 @@ Runtime normalization computes avatar bounds from renderable meshes only. This a
 
 `src/avatars/RigController.js` layers idle breathing, grounded locomotion, airborne bracing, emotes, and authored pose frames. The locomotion layer now drives opposite arm swing, upper/lower legs, feet, hip bounce, torso counter-sway, and head compensation from saved tuning values, so small 256fes rigs can be adjusted without editing source code.
 
+`src/avatars/PlayerAvatar.js` emits local footstep contact events while grounded movement is active. `src/rendering/EffectsManager.js` turns those events into short-lived foot decals and dust particles, and the Debug tab reports active FX and footstep decal counts so locomotion feedback can be checked without profiling tools.
+
 `src/avatars/ClipAnimationController.js` maps embedded animation clip names to idle, walk, and the six baseline emotes. If a clip has quaternion tracks, it is allowed to drive the skeleton and the procedural rig layer stops overwriting those bones. The current bundled 256fes samples expose no usable embedded clips in Three.js, so the default visible animation path is procedural rigging plus authored bone-pose motion frames.
 
 `src/avatars/ExpressionController.js` maps VRM/FBX/glTF morph target names to semantic expressions such as blink, joy, surprise, anger, sorrow, mouth A, and mouth O. Chat bubbles trigger lightweight mouth motion, standard emotes drive matching reaction expressions, and models without morph targets safely no-op while still showing their detected status in the Rig tab.

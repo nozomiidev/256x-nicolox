@@ -6,6 +6,7 @@
 - Added runtime rig inspection, skinning diagnostics, saved rig presets, and skeleton overlay support.
 - Added editable Rig tab retarget maps so mixed VRM/FBX/GLB avatars can override humanoid slot to runtime bone bindings.
 - Added richer procedural gait tuning for stride, knee lift, foot roll, hip bounce, body lean, and airborne bracing.
+- Added grounded footstep contact events with short-lived foot decals, dust particles, and Debug FX counters.
 - Added embedded animation clip semantic mapping so future GLB/glTF/FBX clips can drive bones without procedural rig overwrite.
 - Added morph-target expression animation for blink, chat mouth motion, and emote reactions on compatible VRM/FBX/glTF avatars.
 - Reworked the six standard emotes into built-in keyframe motions with distinct root and bone poses.

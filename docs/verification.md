@@ -32,6 +32,7 @@ Development server:
 - Rig tab Retarget Map shows 15 humanoid slots, can set a manual runtime bone override, and reset back to automatic mapping
 - Rig tab Expression morph map was verified on `http://127.0.0.1:5173/?expression-check`: Lowpoly Shii Professor mapped blink/angry/sorrow targets, Friet 256 mapped joy/mouthA/mouthO and listed 40 morph targets, chat send worked, and current-page console errors were empty
 - Rig tab gait controls were verified on `http://127.0.0.1:5173/?gait-check-2`: Stride, Knee lift, Hip bounce, and Body lean sliders updated DOM values, Rig summary moved to an edited preset, Copy JSON showed `Rig JSON copied`, and fresh console errors after the action were empty
+- Footstep contact VFX was verified on mobile viewport `http://127.0.0.1:5173/?footstep-mobile-check`: virtual stick drag produced Debug `Footsteps 0/10` after decals faded, with fresh console errors empty
 - Held item select changes local state and player list
 - All six standard emote buttons run built-in keyframe motions without console errors
 - Render quality select updates Debug values

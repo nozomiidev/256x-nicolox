@@ -31,6 +31,7 @@ export class App {
     this.labelLayer = labelLayer;
     this.bus = new EventBus();
     this.bus.on('avatar:motion-event', (event) => this.handleAvatarMotionEvent(event));
+    this.bus.on('avatar:footstep', (event) => this.handleAvatarFootstep(event));
     this.store = new StateStore();
     this.registry = new AssetRegistry({ store: this.store, bus: this.bus });
     this.renderer = new Renderer({ canvas, bus: this.bus, store: this.store });
@@ -295,6 +296,7 @@ export class App {
     }
     if (!this.debugGate(now)) return;
     const frame = this.renderer.frameInfo();
+    const effects = this.effects.summary();
     this.store.set((state) => ({
       ...state,
       debug: {
@@ -302,6 +304,8 @@ export class App {
         triangles: frame.triangles,
         drawCalls: frame.drawCalls,
         quality: frame.quality,
+        effects: effects.active,
+        footsteps: `${effects.footsteps}/${effects.totalFootsteps}`,
         peers: state.peers.size,
         surface: this.localBody?.groundedSurface || (this.localBody?.grounded ? 'floor' : 'air'),
         motionOverlay: this.motionPathPreview?.summary?.().label || 'hidden'
@@ -724,5 +728,15 @@ export class App {
     if (!playerId || !event) return;
     if (event.bubble) this.avatars?.showBubble(playerId, event.bubble);
     if (event.effect && event.effect !== 'none') this.emitPlayerEffect(playerId, event.effect);
+  }
+
+  handleAvatarFootstep(event) {
+    if (!event?.position) return;
+    this.bus.emit('fx:footstep', {
+      position: event.position,
+      rotationY: event.rotationY || 0,
+      side: event.side,
+      speed: event.speed || 0
+    });
   }
 }

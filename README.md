@@ -22,7 +22,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Rig tab with humanoid bone mapping, manual retarget overrides, skeleton overlay, procedural bone animation tuning, gait controls for stride/knee/foot/hip/body lean, skinning/weight diagnostics, expression morph diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
 - Make tab for keyframe-style motion authoring: load editable versions of the six built-in emotes, start from reusable XYZ pose presets, capture root position, facing, center-of-mass bounce, scale, current rig tuning, 15-channel humanoid XYZ keyed poses, per-key interpolation curves, and per-key FX/bubble markers into a reusable JSON motion, mirror/reset poses, select/load/update/duplicate/remove keyframes, scrub a timeline preview, show 3D root/path and onion-skin pose overlays, inspect frame/channel/network budgets, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
-- Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
+- Lightweight VFX for emotes, authored motions, footstep contacts, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Morph-target expression animation for avatars that expose compatible targets: automatic blink, chat mouth motion, and emote-driven joy/surprise/anger reactions.
 - Action Macro workflow that packages the current motion draft with VFX, held item changes, and optional overhead bubble text, then saves/runs/deletes it locally and syncs execution over P2P.
 - Manifest-authored world objects for walkable static collision, click actions, VFX, and synced color-cycle game events.
@@ -144,7 +144,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 `src/core/App.js` wires small replaceable managers:
 
 - `rendering`: Three.js scene, camera, labels, interaction raycasts.
-- `rendering/EffectsManager`: transient low-cost VFX for actions and world events.
+- `rendering/EffectsManager`: transient low-cost VFX for actions, footstep contacts, and world events.
 - `rendering/MotionPathPreview`: low-cost sampled root trajectory and onion-skin stick-pose overlay for the in-browser motion editor.
 - `assets`: manifest registry, GLB/glTF/VRM loader, local D&D import.
 - `avatars`: player avatar instances, held item attachments, rig presets, editable humanoid retarget maps, skinning diagnostics, morph-target expression mapping, animation clip semantic mapping, and fallback procedural emotes.

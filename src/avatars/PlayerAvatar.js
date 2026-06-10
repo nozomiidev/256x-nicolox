@@ -26,6 +26,7 @@ export class PlayerAvatar {
     this.label = this.createLabel();
     this.bubbleTimer = 0;
     this.locomotion = { moving: false, grounded: true, speed: 0 };
+    this.footsteps = { phase: 0, lastAt: 0, active: false, nextSide: 'right' };
     this.rig = new RigController(scene, asset.rig || {}, rigPreset);
     this.expressions = new ExpressionController(scene, asset.expressions || asset.expression || {});
     this.attachments = new AttachmentController({ visual: this.visual, rig: this.rig });
@@ -155,8 +156,45 @@ export class PlayerAvatar {
       time: this.emotes.time,
       duration: this.emotes.duration
     });
+    this.updateFootsteps(dt);
     this.attachments.update(dt);
     this.updateLabel(dt, camera);
+  }
+
+  updateFootsteps(dt) {
+    if (!this.bus || !this.locomotion.grounded || !this.locomotion.moving || this.locomotion.speed <= 0.08) {
+      this.footsteps.phase = 0;
+      this.footsteps.active = false;
+      return;
+    }
+    const speed = Math.min(1.6, Math.max(0.25, this.locomotion.speed));
+    if (!this.footsteps.active) {
+      this.footsteps.active = true;
+      this.footsteps.phase = 0.52;
+      this.emitFootstep(this.footsteps.nextSide, speed);
+      return;
+    }
+    const previous = this.footsteps.phase;
+    this.footsteps.phase = (this.footsteps.phase + dt * (1.7 + speed * 2.15)) % 1;
+    if (previous <= 0.5 && this.footsteps.phase > 0.5) this.emitFootstep('right', speed);
+    if (this.footsteps.phase < previous) this.emitFootstep('left', speed);
+  }
+
+  emitFootstep(side, speed) {
+    const now = performance.now();
+    if (now - this.footsteps.lastAt < 90) return;
+    this.footsteps.lastAt = now;
+    this.footsteps.nextSide = side === 'left' ? 'right' : 'left';
+    const lateral = side === 'left' ? -0.16 : 0.16;
+    const offset = new THREE.Vector3(lateral, 0.02, 0.08).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.root.rotation.y);
+    this.bus.emit('avatar:footstep', {
+      playerId: this.player.id,
+      playerName: this.player.name,
+      side,
+      speed,
+      rotationY: this.root.rotation.y,
+      position: this.root.position.clone().add(offset).toArray()
+    });
   }
 
   updateLabel(dt, camera) {

@@ -7,7 +7,8 @@ const COLOR_BY_KIND = {
   motion: '#e76f51',
   prop: '#b8f2e6',
   equip: '#ffd166',
-  near: '#90be6d'
+  near: '#90be6d',
+  footstep: '#d8c7a5'
 };
 
 export class EffectsManager {
@@ -15,11 +16,14 @@ export class EffectsManager {
     this.renderer = renderer;
     this.scene = renderer.scene;
     this.effects = [];
+    this.stats = { bursts: 0, rings: 0, footsteps: 0 };
     bus.on('fx:burst', (event) => this.burst(event));
     bus.on('fx:ring', (event) => this.ring(event));
+    bus.on('fx:footstep', (event) => this.footstep(event));
   }
 
   burst({ position = [0, 0, 0], kind = 'emote', count = 9, color } = {}) {
+    this.stats.bursts += 1;
     const origin = toVector(position).add(new THREE.Vector3(0, 0.28, 0));
     const material = new THREE.MeshStandardMaterial({
       color: color || COLOR_BY_KIND[kind] || COLOR_BY_KIND.emote,
@@ -48,6 +52,7 @@ export class EffectsManager {
   }
 
   ring({ position = [0, 0, 0], kind = 'emote', color } = {}) {
+    this.stats.rings += 1;
     const mesh = new THREE.Mesh(
       new THREE.TorusGeometry(0.26, 0.012, 6, 36),
       new THREE.MeshBasicMaterial({
@@ -63,6 +68,35 @@ export class EffectsManager {
     this.effects.push({ object: mesh, age: 0, life: 0.95, kind: 'ring' });
   }
 
+  footstep({ position = [0, 0, 0], rotationY = 0, side = 'left', speed = 1, color } = {}) {
+    this.stats.footsteps += 1;
+    const tint = color || COLOR_BY_KIND.footstep;
+    const mesh = new THREE.Mesh(
+      new THREE.CircleGeometry(0.11, 12),
+      new THREE.MeshBasicMaterial({
+        color: tint,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false
+      })
+    );
+    mesh.position.copy(toVector(position));
+    mesh.position.y += 0.012;
+    mesh.rotation.set(-Math.PI / 2, 0, -rotationY + (side === 'left' ? -0.08 : 0.08));
+    mesh.scale.set(0.54, 1 + Math.min(0.6, speed * 0.18), 1);
+    this.scene.add(mesh);
+    this.effects.push({ object: mesh, age: 0, life: 0.62, kind: 'footstep' });
+
+    if (speed > 0.45) {
+      this.burst({
+        position: mesh.position,
+        kind: 'footstep',
+        count: Math.min(5, 2 + Math.round(speed * 2)),
+        color: tint
+      });
+    }
+  }
+
   update(dt) {
     for (let i = this.effects.length - 1; i >= 0; i -= 1) {
       const effect = this.effects[i];
@@ -72,9 +106,12 @@ export class EffectsManager {
         effect.velocity.y -= 1.5 * dt;
         effect.object.position.addScaledVector(effect.velocity, dt);
         effect.object.scale.setScalar(1 - t * 0.65);
-      } else {
+      } else if (effect.kind === 'ring') {
         const scale = 1 + t * 2.2;
         effect.object.scale.set(scale, scale, scale);
+      } else if (effect.kind === 'footstep') {
+        effect.object.scale.x *= 1 + dt * 0.18;
+        effect.object.scale.y *= 1 + dt * 0.08;
       }
       const materials = Array.isArray(effect.object.material) ? effect.object.material : [effect.object.material];
       materials.forEach((material) => {
@@ -85,6 +122,15 @@ export class EffectsManager {
         this.effects.splice(i, 1);
       }
     }
+  }
+
+  summary() {
+    return {
+      active: this.effects.length,
+      footsteps: this.effects.filter((effect) => effect.kind === 'footstep').length,
+      particles: this.effects.filter((effect) => effect.kind === 'particle').length,
+      totalFootsteps: this.stats.footsteps
+    };
   }
 }
 
