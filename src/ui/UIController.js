@@ -18,6 +18,7 @@ export class UIController {
     this.lastMotionHash = '';
     this.lastMotionLibraryHash = '';
     this.lastActionLibraryHash = '';
+    this.selectedMotionFrameIndex = 0;
     this.toastTimer = null;
     this.unsubscribe = null;
     this.bus.on('ui:toast', (toast) => this.toast(toast.message, toast.tone));
@@ -71,6 +72,8 @@ export class UIController {
       actionEffect: this.root.querySelector('#action-effect'),
       actionHeldItem: this.root.querySelector('#action-held-item'),
       actionLibrary: this.root.querySelector('#action-library'),
+      updateMotionFrame: this.root.querySelector('#update-motion-frame'),
+      duplicateMotionFrame: this.root.querySelector('#duplicate-motion-frame'),
       heldItem: this.root.querySelector('#held-item'),
       renderQuality: this.root.querySelector('#render-quality'),
       armDrop: this.root.querySelector('#rig-arm-drop'),
@@ -272,6 +275,8 @@ export class UIController {
           </div>
           <div class="rig-actions">
             <button id="capture-motion-frame">Capture frame</button>
+            <button id="update-motion-frame">Update key</button>
+            <button id="duplicate-motion-frame">Duplicate key</button>
             <button id="play-motion">Play motion</button>
             <button id="copy-motion-json">Copy JSON</button>
           </div>
@@ -412,7 +417,23 @@ export class UIController {
       button.addEventListener('click', () => this.applyPosePreset(button.dataset.posePreset));
     });
     this.root.querySelector('#capture-motion-frame').addEventListener('click', () => {
-      this.app.addMotionFrame(this.motionFrameFromInputs());
+      const frame = this.motionFrameFromInputs();
+      const motion = this.app.addMotionFrame(frame);
+      this.selectedMotionFrameIndex = this.findNearestMotionFrameIndex(motion, frame.time);
+      this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, motion, { render: false, toast: false });
+      this.renderMotion(true);
+    });
+    this.nodes.updateMotionFrame.addEventListener('click', () => {
+      const frame = this.motionFrameFromInputs();
+      const motion = this.app.updateMotionFrame(this.selectedMotionFrameIndex, frame);
+      this.selectedMotionFrameIndex = this.findNearestMotionFrameIndex(motion, frame.time);
+      this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, motion, { render: false, toast: false });
+      this.renderMotion(true);
+    });
+    this.nodes.duplicateMotionFrame.addEventListener('click', () => {
+      const result = this.app.duplicateMotionFrame(this.selectedMotionFrameIndex);
+      this.selectedMotionFrameIndex = result.index ?? this.selectedMotionFrameIndex;
+      this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, result.motion, { render: false, toast: false });
       this.renderMotion(true);
     });
     this.root.querySelector('#play-motion').addEventListener('click', () => this.app.playMotionDraft());
@@ -819,31 +840,114 @@ export class UIController {
       this.nodes.motionTimeline.value = Math.min(Number(this.nodes.motionTimeline.value) || 0, motion.duration || 12);
     }
     this.nodes.motionLoop.checked = Boolean(motion.loop);
-    const editFrame = motion.frames[motion.frames.length - 1] || motion.frames[0];
-    if (editFrame?.pose) this.syncPoseInputs(editFrame.pose);
+    this.selectedMotionFrameIndex = Math.max(0, Math.min(this.selectedMotionFrameIndex, motion.frames.length - 1));
+    const editFrame = motion.frames[this.selectedMotionFrameIndex] || motion.frames[0];
+    if (editFrame && (force || !this.isMotionEditorFieldActive())) this.syncFrameInputs(editFrame, { force });
     this.nodes.motionFrames.replaceChildren(
       ...motion.frames.map((frame, index) => {
         const row = document.createElement('div');
         row.className = 'motion-frame-row';
+        row.classList.toggle('is-selected', index === this.selectedMotionFrameIndex);
+        row.title = index === this.selectedMotionFrameIndex ? 'Selected keyframe' : 'Load this keyframe into the editor';
+        row.addEventListener('click', (event) => {
+          if (event.target.closest('button')) return;
+          this.loadMotionFrameIntoInputs(index, motion);
+        });
+        const meta = document.createElement('div');
+        meta.className = 'motion-frame-meta';
         const label = document.createElement('span');
         label.textContent = `${index + 1}. ${frame.time.toFixed(2)}s / ${frame.profile}`;
         const values = document.createElement('small');
         values.textContent = `root(${frame.root.x.toFixed(2)}, ${frame.root.y.toFixed(2)}, ${frame.root.z.toFixed(2)}) head ${(
           frame.pose?.head?.y || 0
         ).toFixed(2)} arm ${((frame.pose?.leftUpperArm?.x || 0) + (frame.pose?.rightUpperArm?.x || 0)).toFixed(2)}`;
+        meta.append(label, values);
+        const actions = document.createElement('div');
+        actions.className = 'motion-frame-actions';
+        const load = document.createElement('button');
+        load.type = 'button';
+        load.textContent = 'Load';
+        load.addEventListener('click', () => this.loadMotionFrameIntoInputs(index, motion));
+        const update = document.createElement('button');
+        update.type = 'button';
+        update.textContent = 'Update';
+        update.addEventListener('click', () => {
+          this.selectedMotionFrameIndex = index;
+          const nextFrame = this.motionFrameFromInputs();
+          const nextMotion = this.app.updateMotionFrame(index, nextFrame);
+          this.selectedMotionFrameIndex = this.findNearestMotionFrameIndex(nextMotion, nextFrame.time);
+          this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, nextMotion, { render: false, toast: false });
+          this.renderMotion(true);
+        });
+        const duplicate = document.createElement('button');
+        duplicate.type = 'button';
+        duplicate.textContent = 'Dupe';
+        duplicate.addEventListener('click', () => {
+          const result = this.app.duplicateMotionFrame(index);
+          this.selectedMotionFrameIndex = result.index ?? index;
+          this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, result.motion, { render: false, toast: false });
+          this.renderMotion(true);
+        });
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.textContent = 'Remove';
         remove.disabled = motion.frames.length <= 1;
         remove.addEventListener('click', () => {
-          this.app.removeMotionFrame(index);
+          const nextMotion = this.app.removeMotionFrame(index);
+          if (index === this.selectedMotionFrameIndex) {
+            this.selectedMotionFrameIndex = Math.min(index, nextMotion.frames.length - 1);
+          } else if (index < this.selectedMotionFrameIndex) {
+            this.selectedMotionFrameIndex -= 1;
+          }
+          this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, nextMotion, { render: false, toast: false });
           this.renderMotion(true);
         });
-        row.append(label, values, remove);
+        actions.append(load, update, duplicate, remove);
+        row.append(meta, actions);
         return row;
       })
     );
     this.renderMotionLibrary(force);
+  }
+
+  isMotionEditorFieldActive() {
+    const active = document.activeElement;
+    return Boolean(active?.closest?.('[data-panel="make"]') && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName));
+  }
+
+  loadMotionFrameIntoInputs(index, motion = this.app.getMotionDraft?.(), options = {}) {
+    const frame = motion?.frames?.[index];
+    if (!frame) return;
+    this.selectedMotionFrameIndex = Math.max(0, Math.min(index, motion.frames.length - 1));
+    this.syncFrameInputs(frame, { force: true });
+    if (options.toast !== false) this.toast(`Key ${this.selectedMotionFrameIndex + 1} loaded`, 'neutral');
+    if (options.render !== false) this.renderMotion(true);
+  }
+
+  syncFrameInputs(frame, options = {}) {
+    const set = (input, value) => {
+      if (!input) return;
+      if (!options.force && document.activeElement === input) return;
+      input.value = this.formatMotionNumber(value);
+    };
+    set(this.nodes.motionTime, frame.time);
+    set(this.nodes.motionTimeline, frame.time);
+    set(this.nodes.motionRootX, frame.root?.x);
+    set(this.nodes.motionRootY, frame.root?.y);
+    set(this.nodes.motionRootZ, frame.root?.z);
+    set(this.nodes.motionRotX, frame.root?.rotX);
+    set(this.nodes.motionRotY, frame.root?.rotY);
+    set(this.nodes.motionRotZ, frame.root?.rotZ);
+    set(this.nodes.motionScale, frame.root?.scale ?? 1);
+    if (this.nodes.rigProfile && frame.profile) this.nodes.rigProfile.value = frame.profile;
+    this.syncPoseInputs(frame.pose, options);
+    const tuning = frame.tuning || {};
+    set(this.nodes.armDrop, tuning.armDrop);
+    set(this.nodes.armX, tuning.armX);
+    set(this.nodes.armY, tuning.armY);
+    set(this.nodes.armZ, tuning.armZ);
+    set(this.nodes.walkSwing, tuning.walkSwing);
+    set(this.nodes.idleAmount, tuning.idle);
   }
 
   renderActionMacros(force = false) {
@@ -923,7 +1027,7 @@ export class UIController {
     );
   }
 
-  syncPoseInputs(pose) {
+  syncPoseInputs(pose, options = {}) {
     const pairs = [
       [this.nodes.motionHeadY, pose.head?.y ?? 0],
       [this.nodes.motionSpineZ, pose.spine?.z ?? 0],
@@ -933,8 +1037,28 @@ export class UIController {
       [this.nodes.motionRightLegX, pose.rightUpperLeg?.x ?? 0]
     ];
     for (const [input, value] of pairs) {
-      if (document.activeElement !== input) input.value = value;
+      if (options.force || document.activeElement !== input) input.value = this.formatMotionNumber(value);
     }
+  }
+
+  findNearestMotionFrameIndex(motion, time) {
+    if (!motion?.frames?.length) return 0;
+    let bestIndex = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    motion.frames.forEach((frame, index) => {
+      const distance = Math.abs(frame.time - time);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = index;
+      }
+    });
+    return bestIndex;
+  }
+
+  formatMotionNumber(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '0';
+    return number.toFixed(2).replace(/\.?0+$/, '');
   }
 
   applyPosePreset(id) {

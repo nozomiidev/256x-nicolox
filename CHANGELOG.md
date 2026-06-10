@@ -8,6 +8,7 @@
 - Reworked the six standard emotes into built-in keyframe motions with distinct root and bone poses.
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
 - Added pose presets and timeline frame preview to make custom motion authoring faster.
+- Added Make tab keyframe selection, in-place update, duplication, and row-level editing controls.
 - Added a local motion library for saving, loading, and deleting authored motion drafts.
 - Added Action Macros that package motion drafts with VFX, held item changes, bubbles, local storage, and P2P replay.
 - Added held item attachments, action VFX, render quality profiles, material repair, and manifest-driven world objects.

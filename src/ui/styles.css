@@ -591,8 +591,30 @@ textarea {
   background: rgba(255, 255, 255, 0.55);
 }
 
+.motion-frame-row {
+  grid-template-columns: minmax(0, 1fr) minmax(132px, 0.62fr);
+  cursor: pointer;
+}
+
+.motion-frame-row.is-selected {
+  outline: 1px solid rgba(39, 132, 114, 0.55);
+  background: rgba(219, 251, 241, 0.82);
+}
+
 .motion-library-row {
   grid-template-columns: minmax(0, 1fr) 58px 64px;
+}
+
+.motion-frame-meta {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.motion-frame-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .motion-frame-row span,
@@ -609,6 +631,7 @@ textarea {
 
 .motion-frame-row button,
 .motion-library-row button {
+  padding: 0 5px;
   min-height: 30px;
   font-size: 12px;
 }

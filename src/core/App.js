@@ -475,6 +475,21 @@ export class App {
     return motion;
   }
 
+  updateMotionFrame(index, frame) {
+    const motion = this.motionStudio.updateFrame(index, frame);
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Motion frame updated' });
+    return motion;
+  }
+
+  duplicateMotionFrame(index) {
+    const result = this.motionStudio.duplicateFrame(index);
+    this.bus.emit('ui:toast', {
+      tone: result.added ? 'good' : 'neutral',
+      message: result.added ? 'Motion frame duplicated' : 'Motion frame limit reached'
+    });
+    return result;
+  }
+
   removeMotionFrame(index) {
     return this.motionStudio.removeFrame(index);
   }

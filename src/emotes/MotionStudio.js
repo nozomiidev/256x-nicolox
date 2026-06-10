@@ -40,6 +40,38 @@ export class MotionStudio {
     return this.getMotion();
   }
 
+  updateFrame(index, frame) {
+    const motion = this.getMotion();
+    if (!motion.frames[index]) return motion;
+    motion.frames[index] = normalizeFrame(frame, motion.duration);
+    motion.frames.sort((a, b) => a.time - b.time);
+    this.motion = normalizeMotion(motion);
+    this.save();
+    return this.getMotion();
+  }
+
+  duplicateFrame(index) {
+    const motion = this.getMotion();
+    const source = motion.frames[index];
+    if (!source || motion.frames.length >= 16) return { motion, index, added: false };
+    const copy = normalizeFrame(
+      {
+        ...source,
+        root: { ...source.root },
+        pose: clonePose(source.pose),
+        tuning: { ...source.tuning },
+        time: nextFrameTime(motion, source.time)
+      },
+      motion.duration
+    );
+    motion.frames.push(copy);
+    motion.frames.sort((a, b) => a.time - b.time);
+    this.motion = normalizeMotion(motion);
+    this.save();
+    const next = this.getMotion();
+    return { motion: next, index: findFrameIndex(next.frames, copy), added: true };
+  }
+
   removeFrame(index) {
     const motion = this.getMotion();
     if (motion.frames.length <= 1) return motion;
@@ -270,6 +302,28 @@ function clampNumber(value, fallback, min, max) {
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
   return Math.max(min, Math.min(max, number));
+}
+
+function nextFrameTime(motion, sourceTime) {
+  const duration = clampNumber(motion.duration, 2.4, 0.25, 12);
+  const occupied = new Set((motion.frames || []).map((frame) => frame.time.toFixed(2)));
+  for (let step = 0.1; step <= duration; step += 0.1) {
+    const forward = Math.min(duration, sourceTime + step);
+    if (!occupied.has(forward.toFixed(2))) return forward;
+    const backward = Math.max(0, sourceTime - step);
+    if (!occupied.has(backward.toFixed(2))) return backward;
+  }
+  return sourceTime;
+}
+
+function findFrameIndex(frames, frame) {
+  const index = frames.findIndex(
+    (candidate) =>
+      Math.abs(candidate.time - frame.time) < 0.001 &&
+      Math.abs((candidate.root?.x || 0) - (frame.root?.x || 0)) < 0.001 &&
+      Math.abs((candidate.root?.y || 0) - (frame.root?.y || 0)) < 0.001
+  );
+  return index >= 0 ? index : Math.max(0, frames.length - 1);
 }
 
 function cleanId(value) {
