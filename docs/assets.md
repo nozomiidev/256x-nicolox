@@ -48,6 +48,7 @@ The Rig tab inspects the selected local avatar and shows:
 - a Clip workbench that can Preview, Loop, or return embedded clips to Auto idle/walk control
 - skeleton and mapped local-axis overlays for visual debugging
 - a skinned-mesh heatmap overlay for max skin-weight strength, weak weights, and zero-weight vertices
+- a lightweight foot-contact stabilizer that keeps grounded renderable meshes from visually dipping below the floor during root and pose motion
 - pose/tuning sliders for procedural animation, including stride, knee lift, foot roll, hip bounce, and body lean
 - an editable retarget map that binds normalized humanoid slots to actual runtime bone names
 
@@ -56,6 +57,8 @@ Per-avatar tuning and manual bone maps can be saved to localStorage, reset to th
 Runtime normalization computes avatar bounds from renderable meshes only. This avoids VRM/Unity helper nodes such as SpringBone colliders while still giving skinned meshes, static meshes, and FBX imports stable floor alignment and display height.
 
 `src/avatars/RigController.js` layers idle breathing, grounded locomotion, airborne bracing, emotes, and authored pose frames. The locomotion layer now drives opposite arm swing, upper/lower legs, feet, hip bounce, torso counter-sway, and head compensation from saved tuning values, so small 256fes rigs can be adjusted without editing source code.
+
+`src/avatars/FootContactStabilizer.js` runs after emote/root motion and samples renderable mesh bounds in world space. While the avatar is grounded, it applies a damped upward visual correction only when the mesh lower bound would sink below the current floor plane; authored jumps, bounces, and airborne frames are left to the physics/emote layers. The Rig tab reports the current correction, mesh lower bound, and measured height so problematic scale/origin/motion combinations can be diagnosed without opening Blender.
 
 The Rig tab can also render local XYZ axes on the mapped humanoid bones. These helpers are attached to the actual runtime bones, capped to the 15 normalized slots, hidden from avatar bounds, and disposed with the avatar so they are useful for retargeting and Blender/Unity-style orientation debugging without becoming part of the asset payload.
 

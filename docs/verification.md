@@ -36,6 +36,7 @@ Development server:
 - Rig tab Material mode was verified on `http://127.0.0.1:5173/?material-check`: selecting `Clay` updated the Rig summary, Material inspector reported `mode: Clay`, Mats/Tex chips rendered, the toast showed `Material: clay`, desktop and mobile screenshot pixel checks were nonblank, and fresh console errors were empty
 - Rig tab Clip workbench was verified on `http://127.0.0.1:5173/?clip-workbench-check`: the workbench rendered, the no-embedded-clips fallback message was visible for the current sample, the screenshot pixel check was nonblank, and fresh console errors were empty
 - Rig tab Skin weight overlay was verified on `http://127.0.0.1:5173/?skin-weight-check`: `Show skin weights` rendered, enabling it reported one active weight overlay and `1 overlay meshes / 768 vertices / zero 0 / weak 0 / avg max 1`, the screenshot pixel check was nonblank, and fresh console errors were empty
+- Rig tab foot-contact stabilization was verified on `http://127.0.0.1:5173/?foot-contact-check`: Rig summary reported `Foot contact grounded / correction +0.000m / mesh minY 0.000 / height 1.45m`, and current-page console errors were empty
 - Footstep contact VFX was verified on mobile viewport `http://127.0.0.1:5173/?footstep-mobile-check`: virtual stick drag produced Debug `Footsteps 0/10` after decals faded, with fresh console errors empty
 - Held item select changes local state and player list
 - All six standard emote buttons run built-in keyframe motions without console errors

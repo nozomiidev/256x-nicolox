@@ -147,7 +147,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `rendering/EffectsManager`: transient low-cost VFX for actions, footstep contacts, and world events.
 - `rendering/MotionPathPreview`: low-cost sampled root trajectory and onion-skin stick-pose overlay for the in-browser motion editor.
 - `assets`: manifest registry, GLB/glTF/VRM loader, local D&D import.
-- `avatars`: player avatar instances, held item attachments, rig presets, editable humanoid retarget maps, skeleton/local-axis rig overlays, 3D skin-weight heatmaps, skinning diagnostics, material mode and texture diagnostics, morph-target expression mapping, animation clip semantic mapping, manual embedded-clip preview, and fallback procedural emotes.
+- `avatars`: player avatar instances, held item attachments, rig presets, editable humanoid retarget maps, skeleton/local-axis rig overlays, 3D skin-weight heatmaps, foot-contact stabilization, skinning diagnostics, material mode and texture diagnostics, morph-target expression mapping, animation clip semantic mapping, manual embedded-clip preview, and fallback procedural emotes.
 - `emotes`: built-in keyframe emote motions plus compact JSON keyframe motion drafts, FX markers, and budget diagnostics for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.

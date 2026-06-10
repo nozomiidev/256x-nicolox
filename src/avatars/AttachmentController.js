@@ -30,6 +30,7 @@ export class AttachmentController {
     this.itemId = next;
     if (next === 'none') return this.itemId;
     this.object = createHeldObject(next);
+    markAttachmentOutOfBounds(this.object);
     const anchor = this.rig.bone('rightHand') || this.rig.bone('leftHand') || this.rig.bone('spine') || this.visual;
     anchor.add(this.object);
     if (anchor === this.visual) {
@@ -128,4 +129,10 @@ function createBrush() {
   bristles.position.x = 0.21;
   group.add(handle, bristles);
   return group;
+}
+
+function markAttachmentOutOfBounds(object) {
+  object.traverse((child) => {
+    child.userData.ignoreBounds = true;
+  });
 }

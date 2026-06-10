@@ -4,6 +4,7 @@ import { WORLD_CONFIG } from '../config/constants.js';
 import { AttachmentController, normalizeHeldItemId } from './AttachmentController.js';
 import { ClipAnimationController } from './ClipAnimationController.js';
 import { ExpressionController } from './ExpressionController.js';
+import { FootContactStabilizer } from './FootContactStabilizer.js';
 import { MaterialController } from './MaterialController.js';
 import { RigController } from './RigController.js';
 
@@ -34,6 +35,7 @@ export class PlayerAvatar {
     this.emotes = new EmoteController(this.visual, this.rig, { onEvent: (event) => this.emitMotionEvent(event) });
     this.clipAnimation = new ClipAnimationController(scene, animations, asset.animation || {});
     this.installScene(scene);
+    this.footContact = new FootContactStabilizer({ root: this.root, visual: this.visual, scene });
     this.materials = new MaterialController(scene, asset.materials || asset.materialProfile || {}, materialMode);
     this.setHeldItem(player.heldItemId);
     this.clipAnimation.playDefault();
@@ -153,6 +155,7 @@ export class PlayerAvatar {
       applyRig: !clipState.controlsRig,
       rootMotionScale: clipState.controlsRig ? 0.45 : 1
     });
+    this.footContact.update(dt, this.locomotion);
     this.expressions.update(dt, {
       emoteId: this.emotes.active,
       time: this.emotes.time,
@@ -293,7 +296,8 @@ export class PlayerAvatar {
       animation,
       animationClips: animation.clips,
       expressions,
-      materials
+      materials,
+      footContact: this.footContact.summary()
     };
   }
 

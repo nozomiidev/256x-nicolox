@@ -1062,6 +1062,15 @@ export class UIController {
     axes.append(axesTitle, axesText);
     wrap.append(axes);
 
+    const footContact = document.createElement('div');
+    footContact.className = 'rig-list';
+    const footContactTitle = document.createElement('strong');
+    footContactTitle.textContent = 'Foot contact';
+    const footContactText = document.createElement('span');
+    footContactText.textContent = this.formatFootContactSummary(summary);
+    footContact.append(footContactTitle, footContactText);
+    wrap.append(footContact);
+
     const skinOverlay = document.createElement('div');
     skinOverlay.className = 'rig-list';
     const skinOverlayTitle = document.createElement('strong');
@@ -1281,6 +1290,14 @@ export class UIController {
     if (!overlay.requested) return 'Hidden; enable Show skin weights to inspect vertex influence strength.';
     if (!overlay.visible) return 'No skinned mesh with skinWeight attributes is available for heatmap display.';
     return `${overlay.helperCount} overlay meshes / ${overlay.vertices || 0} vertices / zero ${overlay.zeroWeightVertices || 0} / weak ${overlay.weakWeightVertices || 0} / avg max ${overlay.averageMaxWeight || 0}`;
+  }
+
+  formatFootContactSummary(summary) {
+    const contact = summary.footContact || {};
+    if (!contact.sampled) return 'Waiting for renderable mesh bounds.';
+    const state = contact.grounded ? 'grounded' : 'airborne';
+    const correction = `${contact.offset >= 0 ? '+' : ''}${Number(contact.offset || 0).toFixed(3)}m`;
+    return `${state} / correction ${correction} / mesh minY ${Number(contact.minY || 0).toFixed(3)} / height ${Number(contact.meshHeight || 0).toFixed(2)}m`;
   }
 
   formatBoneMap(summary) {

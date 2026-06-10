@@ -6,6 +6,7 @@
 - Added runtime rig inspection, skinning diagnostics, saved rig presets, and skeleton overlay support.
 - Added mapped local XYZ rig-axis overlays for runtime bone orientation debugging.
 - Added a 3D skin-weight heatmap overlay for inspecting skinned mesh vertex influence strength.
+- Added lightweight grounded foot-contact stabilization and Rig tab correction diagnostics.
 - Added editable Rig tab retarget maps so mixed VRM/FBX/GLB avatars can override humanoid slot to runtime bone bindings.
 - Added richer procedural gait tuning for stride, knee lift, foot roll, hip bounce, body lean, and airborne bracing.
 - Added grounded footstep contact events with short-lived foot decals, dust particles, and Debug FX counters.
