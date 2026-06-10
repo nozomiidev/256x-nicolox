@@ -150,6 +150,10 @@ export class MotionStudio {
     return loadMotionLibrary();
   }
 
+  getFromLibrary(id) {
+    return loadMotionLibrary().find((item) => item.id === id) || null;
+  }
+
   saveToLibrary(name = '') {
     const motion = normalizeMotion({
       ...this.getMotion(),
@@ -163,7 +167,7 @@ export class MotionStudio {
   }
 
   loadFromLibrary(id) {
-    const motion = loadMotionLibrary().find((item) => item.id === id);
+    const motion = this.getFromLibrary(id);
     if (!motion) return this.getMotion();
     const previous = this.captureHistory();
     this.motion = normalizeMotion(motion);

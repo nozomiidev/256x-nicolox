@@ -1799,13 +1799,21 @@ export class UIController {
     this.nodes.motionLibrary.replaceChildren(
       ...library.map((motion) => {
         const row = document.createElement('div');
-        row.className = 'motion-library-row';
+        row.className = 'motion-library-row has-motion-actions';
         const meta = document.createElement('span');
         meta.textContent = `${motion.name} / ${motion.frames.length} frames / ${motion.duration}s`;
         const play = document.createElement('button');
         play.type = 'button';
-        play.textContent = 'Load';
-        play.addEventListener('click', () => {
+        play.textContent = 'Play';
+        play.addEventListener('click', () => this.app.playMotionFromLibrary?.(motion.id));
+        const macro = document.createElement('button');
+        macro.type = 'button';
+        macro.textContent = 'Macro';
+        macro.addEventListener('click', () => this.prepareActionMacroFromMotion(motion.id));
+        const load = document.createElement('button');
+        load.type = 'button';
+        load.textContent = 'Load';
+        load.addEventListener('click', () => {
           this.app.loadMotionFromLibrary(motion.id);
           this.renderMotion(true);
         });
@@ -1816,10 +1824,23 @@ export class UIController {
           this.app.deleteMotionFromLibrary(motion.id);
           this.renderMotion(true);
         });
-        row.append(meta, play, remove);
+        row.append(meta, play, macro, load, remove);
         return row;
       })
     );
+  }
+
+  prepareActionMacroFromMotion(id) {
+    const motion = this.app.loadMotionFromLibrary?.(id);
+    if (!motion) return;
+    this.selectedMotionFrameIndex = 0;
+    this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false });
+    this.nodes.actionName.value = motion.name || 'Action macro';
+    this.nodes.actionEffect.value = 'motion';
+    this.nodes.actionHeldItem.value = this.store.get().localPlayer?.heldItemId || 'none';
+    this.renderMotion(true);
+    this.renderActionMacros(true);
+    this.toast('Motion ready for macro', 'good');
   }
 
   formatBytes(bytes) {

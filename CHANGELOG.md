@@ -32,6 +32,7 @@
 - Expanded Make tab bone-pose authoring to 15 humanoid XYZ channels with mirror/reset helpers and richer XYZ pose presets.
 - Added Motion Budget diagnostics for frame density, active pose channels, JSON size, and P2P action payload cost.
 - Added a local motion library for saving, loading, and deleting authored motion drafts.
+- Added Motion Library Play and Macro actions so saved motions can be replayed or turned into Action Macro drafts.
 - Added Action Macros that package motion drafts with VFX, held item changes, bubbles, local storage, and P2P replay.
 - Added held item attachments, action VFX, render quality profiles, material repair, and manifest-driven world objects.
 - Added walkable static-box physics, side push-out, landing feedback, and Debug surface reporting.

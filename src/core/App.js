@@ -606,6 +606,20 @@ export class App {
     return motion;
   }
 
+  playMotionFromLibrary(id) {
+    const motion = this.motionStudio.getFromLibrary(id);
+    if (!motion) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Motion unavailable' });
+      return null;
+    }
+    const local = this.store.get().localPlayer;
+    this.avatars.playEmote(local.id, 'motion', motion.duration, motion);
+    this.network.send('emote', { id: 'motion', duration: motion.duration, motion });
+    this.emitLocalEffect('motion');
+    this.bus.emit('ui:toast', { tone: 'good', message: `Motion: ${motion.name}` });
+    return motion;
+  }
+
   deleteMotionFromLibrary(id) {
     const library = this.motionStudio.deleteFromLibrary(id);
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Motion deleted' });
