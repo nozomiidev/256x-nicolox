@@ -31,6 +31,24 @@ No secrets are required.
 
 If you change static asset names or want to force clients to refresh cached runtime files, bump `CACHE_NAME` in `public/sw.js`.
 
+## Private Repository Bootstrap
+
+When GitHub CLI is available, this is the shortest private-repo path:
+
+```bash
+gh auth login
+gh repo create nozomiidev/256x-nicolox --private --source . --remote origin --push
+```
+
+If you create the repository in the GitHub web UI instead:
+
+```bash
+git remote add origin https://github.com/nozomiidev/256x-nicolox.git
+git push -u origin codex/256x-nicolox-productization
+```
+
+After reviewing third-party asset redistribution terms, merge or push the desired branch to `main` and enable Pages from GitHub Actions.
+
 ## Subpath Builds
 
 The default Vite base is `./`, so `dist/` works under most GitHub Pages project paths. If you want an explicit subpath:
