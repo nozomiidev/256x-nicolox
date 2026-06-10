@@ -158,6 +158,10 @@ export class AvatarManager {
     return this.localAvatar?.root || null;
   }
 
+  objectForPlayer(playerId) {
+    return this.avatars.get(playerId)?.root || null;
+  }
+
   setLocalRigProfile(profile) {
     this.localAvatar?.setRigProfile(profile);
   }

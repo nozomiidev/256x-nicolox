@@ -64,6 +64,10 @@ The Make tab stores a compact local motion draft under `localStorage`. A motion 
 
 Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. Motion JSON can be copied out or pasted back into the Make tab; imports are normalized to the same duration, frame, root, profile, and tuning limits before playback. The local motion library stores up to 12 drafts in localStorage so actions can be iterated, loaded, deleted, and later promoted into packaged emotes. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.
 
+## Action Macros
+
+Action Macros package the current motion draft with an effect kind, held item choice, and optional overhead bubble. The UI can run a draft immediately, save it to localStorage, run a saved macro, or delete it. Execution uses the same avatar/emote path as authored motions and sends a sanitized `action` network message so peers can replay the motion, held item change, bubble, and VFX without needing a backend.
+
 ## Format Repair
 
 `scripts/repair-gltf-pbr.mjs` converts glTF materials that still rely on `KHR_materials_pbrSpecularGlossiness` into standard `pbrMetallicRoughness`. Run it with:

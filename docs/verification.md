@@ -34,6 +34,7 @@ Development server:
 - Motion JSON paste/import/play path works
 - Bone pose keyframes can be captured from the Make tab and replayed as authored motion
 - Motion library save/load/delete path works in the Make tab
+- Action Macro draft run, save, and delete paths work in the Make tab
 - fishbowl glTF repair introduced no new post-reload console warnings
 
 Production preview:

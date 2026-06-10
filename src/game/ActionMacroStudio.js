@@ -1,0 +1,100 @@
+import { normalizeHeldItemId } from '../avatars/AttachmentController.js';
+import { normalizeMotion } from '../emotes/MotionStudio.js';
+import { sanitizeText } from '../utils/sanitize.js';
+
+const STORAGE_KEY = '256x:action-macros';
+const ACTION_VERSION = 1;
+const EFFECTS = new Set(['emote', 'motion', 'equip', 'coin', 'switch', 'prop', 'near']);
+const EMOTES = new Set(['wave', 'clap', 'jump', 'sit', 'dance', 'point', 'motion']);
+
+export class ActionMacroStudio {
+  list() {
+    return loadMacros();
+  }
+
+  save(action) {
+    const macro = normalizeActionMacro(action);
+    const library = loadMacros().filter((item) => item.id !== macro.id);
+    library.unshift({ ...macro, savedAt: Date.now() });
+    saveMacros(library.slice(0, 16));
+    return loadMacros();
+  }
+
+  delete(id) {
+    const library = loadMacros().filter((item) => item.id !== id);
+    saveMacros(library);
+    return loadMacros();
+  }
+
+  get(id) {
+    return loadMacros().find((item) => item.id === id) || null;
+  }
+}
+
+export function createActionMacroDraft({ name, motion, emoteId = 'motion', effect = 'motion', heldItemId = 'none', bubble = '' }) {
+  const normalizedMotion = motion ? normalizeMotion(motion) : null;
+  return normalizeActionMacro({
+    id: `action-${Date.now().toString(36)}`,
+    name,
+    emoteId,
+    duration: normalizedMotion?.duration || 1.35,
+    motion: normalizedMotion,
+    effect,
+    heldItemId,
+    bubble
+  });
+}
+
+export function normalizeActionMacro(action = {}) {
+  const emoteId = EMOTES.has(action.emoteId) ? action.emoteId : action.motion ? 'motion' : 'wave';
+  const motion = action.motion ? normalizeMotion(action.motion) : null;
+  return {
+    version: ACTION_VERSION,
+    id: cleanId(action.id || `action-${Date.now().toString(36)}`),
+    name: sanitizeText(action.name || 'Action macro', 48) || 'Action macro',
+    emoteId,
+    duration: clampNumber(action.duration, motion?.duration || 1.35, 0.25, 12),
+    motion,
+    effect: EFFECTS.has(action.effect) ? action.effect : emoteId === 'motion' ? 'motion' : 'emote',
+    heldItemId: normalizeHeldItemId(action.heldItemId || 'none'),
+    bubble: sanitizeText(action.bubble || '', 96),
+    savedAt: Number(action.savedAt) || 0
+  };
+}
+
+function loadMacros() {
+  if (!canUseStorage()) return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((macro) => normalizeActionMacro(macro))
+      .sort((a, b) => b.savedAt - a.savedAt)
+      .slice(0, 16);
+  } catch {
+    return [];
+  }
+}
+
+function saveMacros(macros) {
+  if (!canUseStorage()) return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(macros.map((macro) => normalizeActionMacro(macro))));
+}
+
+function cleanId(value) {
+  return String(value || 'action').replace(/[^a-z0-9_-]/gi, '-').slice(0, 64) || 'action';
+}
+
+function clampNumber(value, fallback, min, max) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(min, Math.min(max, number));
+}
+
+function canUseStorage() {
+  try {
+    return typeof localStorage !== 'undefined';
+  } catch {
+    return false;
+  }
+}

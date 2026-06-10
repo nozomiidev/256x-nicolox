@@ -7,6 +7,7 @@
 - Added embedded animation clip semantic mapping so future GLB/glTF/FBX clips can drive bones without procedural rig overwrite.
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
 - Added a local motion library for saving, loading, and deleting authored motion drafts.
+- Added Action Macros that package motion drafts with VFX, held item changes, bubbles, local storage, and P2P replay.
 - Added held item attachments, action VFX, render quality profiles, material repair, and manifest-driven world objects.
 - Added a glTF SpecGloss-to-standard-PBR repair workflow and converted the bundled fishbowl prop.
 - Added asset validation, PWA metadata, Service Worker static caching, vendor chunk splitting, and verification docs.

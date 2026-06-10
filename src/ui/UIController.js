@@ -16,6 +16,7 @@ export class UIController {
     this.lastRigAssetId = '';
     this.lastMotionHash = '';
     this.lastMotionLibraryHash = '';
+    this.lastActionLibraryHash = '';
     this.toastTimer = null;
     this.unsubscribe = null;
     this.bus.on('ui:toast', (toast) => this.toast(toast.message, toast.tone));
@@ -63,6 +64,11 @@ export class UIController {
       motionJsonInput: this.root.querySelector('#motion-json-input'),
       motionFrames: this.root.querySelector('#motion-frames'),
       motionLibrary: this.root.querySelector('#motion-library'),
+      actionName: this.root.querySelector('#action-name'),
+      actionBubble: this.root.querySelector('#action-bubble'),
+      actionEffect: this.root.querySelector('#action-effect'),
+      actionHeldItem: this.root.querySelector('#action-held-item'),
+      actionLibrary: this.root.querySelector('#action-library'),
       heldItem: this.root.querySelector('#held-item'),
       renderQuality: this.root.querySelector('#render-quality'),
       armDrop: this.root.querySelector('#rig-arm-drop'),
@@ -271,6 +277,43 @@ export class UIController {
             <span>local</span>
           </div>
           <div id="motion-library" class="motion-library"></div>
+          <div class="section-head">
+            <strong>Action Macro</strong>
+            <span>motion + fx</span>
+          </div>
+          <label class="field">
+            <span>Action name</span>
+            <input id="action-name" maxlength="48" autocomplete="off" placeholder="Festival wave" />
+          </label>
+          <label class="field">
+            <span>Bubble</span>
+            <input id="action-bubble" maxlength="96" autocomplete="off" placeholder="Optional overhead text" />
+          </label>
+          <div class="motion-grid">
+            <label class="field">
+              <span>Effect</span>
+              <select id="action-effect">
+                <option value="motion">Motion burst</option>
+                <option value="emote">Emote ring</option>
+                <option value="equip">Equip sparkle</option>
+                <option value="coin">Coin pop</option>
+                <option value="switch">Switch flash</option>
+                <option value="prop">Prop inspect</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Held item</span>
+              <select id="action-held-item">
+                ${HELD_ITEMS.map((item) => `<option value="${item.id}">${item.label}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <div class="rig-actions">
+            <button id="run-action-draft">Run draft</button>
+            <button id="save-action-macro">Save macro</button>
+            <button id="reset-action-fields">Clear</button>
+          </div>
+          <div id="action-library" class="motion-library"></div>
           <div id="motion-frames" class="motion-frames"></div>
         </div>
 
@@ -368,6 +411,21 @@ export class UIController {
         this.app.importMotionDraft(this.nodes.motionJsonInput.value);
         this.renderMotion(true);
       });
+    });
+    this.root.querySelector('#run-action-draft').addEventListener('click', () => {
+      this.app.runActionMacroDraft(this.actionMacroFromInputs());
+      this.renderActionMacros(true);
+    });
+    this.root.querySelector('#save-action-macro').addEventListener('click', () => {
+      this.app.saveActionMacroDraft(this.actionMacroFromInputs());
+      this.renderActionMacros(true);
+    });
+    this.root.querySelector('#reset-action-fields').addEventListener('click', () => {
+      this.nodes.actionName.value = '';
+      this.nodes.actionBubble.value = '';
+      this.nodes.actionEffect.value = 'motion';
+      this.nodes.actionHeldItem.value = this.store.get().localPlayer?.heldItemId || 'none';
+      this.renderActionMacros(true);
     });
     this.root.querySelector('#copy-signal').addEventListener('click', () => this.copySignal());
     this.root.querySelector('#clear-signal').addEventListener('click', () => {
@@ -480,6 +538,7 @@ export class UIController {
     this.renderNetwork(state);
     this.renderRig();
     this.renderMotion();
+    this.renderActionMacros();
     this.renderDebug(state);
   }
 
@@ -764,6 +823,45 @@ export class UIController {
     this.renderMotionLibrary(force);
   }
 
+  renderActionMacros(force = false) {
+    const library = this.app.listActionMacros?.() || [];
+    const hash = library.map((macro) => `${macro.id}:${macro.name}:${macro.savedAt}`).join('|');
+    if (!force && hash === this.lastActionLibraryHash) return;
+    this.lastActionLibraryHash = hash;
+    if (!this.nodes.actionLibrary) return;
+    if (document.activeElement !== this.nodes.actionHeldItem) {
+      this.nodes.actionHeldItem.value = this.store.get().localPlayer?.heldItemId || 'none';
+    }
+    if (!library.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-note';
+      empty.textContent = 'Saved action macros appear here.';
+      this.nodes.actionLibrary.replaceChildren(empty);
+      return;
+    }
+    this.nodes.actionLibrary.replaceChildren(
+      ...library.map((macro) => {
+        const row = document.createElement('div');
+        row.className = 'motion-library-row';
+        const meta = document.createElement('span');
+        meta.textContent = `${macro.name} / ${macro.effect} / ${macro.heldItemId}`;
+        const run = document.createElement('button');
+        run.type = 'button';
+        run.textContent = 'Run';
+        run.addEventListener('click', () => this.app.runSavedActionMacro(macro.id));
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', () => {
+          this.app.deleteActionMacro(macro.id);
+          this.renderActionMacros(true);
+        });
+        row.append(meta, run, remove);
+        return row;
+      })
+    );
+  }
+
   renderMotionLibrary(force = false) {
     const library = this.app.listMotionLibrary?.() || [];
     const hash = library.map((motion) => `${motion.id}:${motion.name}:${motion.savedAt}`).join('|');
@@ -855,6 +953,16 @@ export class UIController {
         walkSwing: Number(this.nodes.walkSwing.value),
         idle: Number(this.nodes.idleAmount.value)
       }
+    };
+  }
+
+  actionMacroFromInputs() {
+    return {
+      name: this.nodes.actionName.value || this.nodes.motionName.value || 'Action macro',
+      bubble: this.nodes.actionBubble.value,
+      effect: this.nodes.actionEffect.value,
+      heldItemId: this.nodes.actionHeldItem.value,
+      emoteId: 'motion'
     };
   }
 

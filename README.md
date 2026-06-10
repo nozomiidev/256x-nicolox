@@ -23,9 +23,10 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, current rig tuning, and keyed bone poses into a reusable JSON motion, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
+- Action Macro workflow that packages the current motion draft with VFX, held item changes, and optional overhead bubble text, then saves/runs/deletes it locally and syncs execution over P2P.
 - Manifest-authored world objects for static collision, click actions, VFX, and synced color-cycle game events.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
-- Synced message types for hello/join/leave/state/transform/chat/emote/interaction/gameEvent/ping/pong, with RTT shown in Debug.
+- Synced message types for hello/join/leave/state/transform/chat/emote/action/interaction/gameEvent/ping/pong, with RTT shown in Debug.
 - PWA manifest and production Service Worker for static-core caching after first load.
 
 ## Run Locally
@@ -123,6 +124,8 @@ The Make tab is a lightweight in-browser motion workbench. Set a duration, choos
 
 When a future GLB/glTF/FBX asset includes animation clips, `ClipAnimationController` maps clip names to idle/walk/wave/clap/jump/sit/dance/point semantics and lets those clips drive bones without being overwritten by the procedural rig layer. Current bundled samples have no usable embedded clips, so procedural rigging and keyed bone poses are the active animation path.
 
+The Action Macro section turns the current motion draft into a reusable action package: motion, effect kind, optional held item, and optional overhead bubble. Running a macro executes it locally and sends a sanitized `action` message to connected peers; saving keeps up to 16 local macros in localStorage for iteration.
+
 ## Asset Repair Workflows
 
 Some community assets need format cleanup before they behave cleanly in current Three.js. `npm run assets:repair-gltf-pbr` converts the bundled fishbowl prop from the legacy `KHR_materials_pbrSpecularGlossiness` material extension to standard glTF `pbrMetallicRoughness`.
@@ -138,7 +141,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `emotes`: built-in procedural emotes plus compact JSON keyframe motion drafts for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.
-- `game`: synced switch, coins, prop inspection, proximity trigger, and manifest-authored world object actions.
+- `game`: synced switch, coins, prop inspection, proximity trigger, local Action Macro storage, and manifest-authored world object actions.
 - `physics`: lightweight movement, gravity, jump, bounds, static boxes.
 - `ui`: DOM HUD with no backend dependencies.
 

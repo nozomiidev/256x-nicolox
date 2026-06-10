@@ -1,5 +1,6 @@
 import { byteLength, sanitizeText } from '../utils/sanitize.js';
 import { PERFORMANCE_BUDGET } from '../config/constants.js';
+import { normalizeActionMacro } from '../game/ActionMacroStudio.js';
 
 const TYPES = new Set([
   'hello',
@@ -10,6 +11,7 @@ const TYPES = new Set([
   'chat',
   'bubble',
   'emote',
+  'action',
   'interaction',
   'gameEvent',
   'ping',
@@ -76,6 +78,12 @@ function cleanPayload(type, payload = {}) {
       duration: finiteNumber(payload.duration, 1.2),
       motion: cleanMotion(payload.motion)
     };
+  }
+  if (type === 'action') {
+    return normalizeActionMacro({
+      ...payload,
+      motion: cleanMotion(payload.motion)
+    });
   }
   if (type === 'interaction' || type === 'gameEvent') {
     return {

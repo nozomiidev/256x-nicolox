@@ -7,6 +7,7 @@ import { ChatManager } from '../chat/ChatManager.js';
 import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
 import { MotionStudio } from '../emotes/MotionStudio.js';
+import { ActionMacroStudio, createActionMacroDraft, normalizeActionMacro } from '../game/ActionMacroStudio.js';
 import { WorldInteractions } from '../game/WorldInteractions.js';
 import { NetworkAdapter } from '../network/NetworkAdapter.js';
 import { WebRTCSignalingAdapter } from '../network/WebRTCSignalingAdapter.js';
@@ -37,6 +38,7 @@ export class App {
     this.rtc = new WebRTCSignalingAdapter({ bus: this.bus, store: this.store });
     this.network = new NetworkAdapter({ rtc: this.rtc, bus: this.bus, store: this.store });
     this.motionStudio = new MotionStudio();
+    this.actionMacros = new ActionMacroStudio();
     this.keys = new Set();
     this.touchMove = new THREE.Vector2();
     this.jumpQueued = false;
@@ -177,6 +179,10 @@ export class App {
     }
     if (message.type === 'emote') {
       this.avatars.playEmote(message.from, message.payload.id, message.payload.duration, message.payload.motion);
+      return;
+    }
+    if (message.type === 'action') {
+      this.runActionMacro(message.payload, { playerId: message.from, announce: false });
       return;
     }
     if (message.type === 'leave') {
@@ -354,6 +360,65 @@ export class App {
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion playback started' });
   }
 
+  saveActionMacroDraft(options = {}) {
+    const local = this.store.get().localPlayer;
+    const macro = createActionMacroDraft({
+      ...options,
+      motion: this.motionStudio.getMotion(),
+      heldItemId: options.heldItemId || local.heldItemId || 'none'
+    });
+    const library = this.actionMacros.save(macro);
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Action macro saved' });
+    return library;
+  }
+
+  runActionMacroDraft(options = {}) {
+    const local = this.store.get().localPlayer;
+    const macro = createActionMacroDraft({
+      ...options,
+      motion: this.motionStudio.getMotion(),
+      heldItemId: options.heldItemId || local.heldItemId || 'none'
+    });
+    return this.runActionMacro(macro);
+  }
+
+  listActionMacros() {
+    return this.actionMacros.list();
+  }
+
+  deleteActionMacro(id) {
+    const library = this.actionMacros.delete(id);
+    this.bus.emit('ui:toast', { tone: 'neutral', message: 'Action macro deleted' });
+    return library;
+  }
+
+  runSavedActionMacro(id) {
+    const macro = this.actionMacros.get(id);
+    if (!macro) return null;
+    this.runActionMacro(macro);
+    return macro;
+  }
+
+  runActionMacro(action, { playerId = this.store.get().localPlayer.id, announce = true } = {}) {
+    const macro = normalizeActionMacro(action);
+    const localId = this.store.get().localPlayer.id;
+    const isLocal = playerId === localId;
+    if (macro.heldItemId !== 'none') {
+      if (isLocal) this.setHeldItem(macro.heldItemId);
+      else {
+        this.avatars.setHeldItem(playerId, macro.heldItemId);
+        this.updatePeer(playerId, { id: playerId, heldItemId: macro.heldItemId, lastSeen: Date.now() });
+      }
+    }
+    if (macro.bubble) this.avatars.showBubble(playerId, macro.bubble);
+    this.avatars.playEmote(playerId, macro.emoteId, macro.duration, macro.motion);
+    this.emitPlayerEffect(playerId, macro.effect);
+    if (isLocal && macro.emoteId === 'jump') this.queueJump();
+    if (announce) this.network.send('action', macro);
+    if (isLocal) this.bus.emit('ui:toast', { tone: 'good', message: `Action: ${macro.name}` });
+    return macro;
+  }
+
   setHeldItem(itemId) {
     const heldItemId = normalizeHeldItemId(itemId);
     localStorage.setItem('256x:held-item', heldItemId);
@@ -502,7 +567,11 @@ export class App {
   }
 
   emitLocalEffect(kind) {
-    const object = this.avatars?.localObject();
+    this.emitPlayerEffect(this.store.get().localPlayer.id, kind);
+  }
+
+  emitPlayerEffect(playerId, kind) {
+    const object = this.avatars?.objectForPlayer(playerId);
     if (!object) return;
     const position = object.position.clone();
     this.bus.emit('fx:ring', { kind, position });
