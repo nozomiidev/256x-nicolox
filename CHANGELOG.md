@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.2.0 - 2026-06-10
+
+- Expanded bundled 256fes avatar samples to 10 entries across VRM, FBX, and GLB.
+- Added runtime rig inspection, skinning diagnostics, saved rig presets, and skeleton overlay support.
+- Added Make tab keyframe motion authoring, JSON export/import, and P2P motion playback.
+- Added held item attachments, action VFX, render quality profiles, material repair, and manifest-driven world objects.
+- Added asset validation, PWA metadata, Service Worker static caching, vendor chunk splitting, and verification docs.
+- Verified Chrome two-tab manual WebRTC signaling, chat sync, and ping/pong RTT diagnostics.
+
+Third-party BOOTH assets marked as private-development samples must be reviewed or removed before a public production release.

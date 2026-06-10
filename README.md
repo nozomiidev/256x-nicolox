@@ -71,6 +71,10 @@ BASE_PATH=/repo-name/ npm run build
 
 See `docs/verification.md` for the latest local build, production preview, browser, and two-tab P2P smoke checks.
 
+## Changelog
+
+See `CHANGELOG.md` for the v0.2.0 release notes.
+
 ## Add Assets
 
 Add runtime files under:
