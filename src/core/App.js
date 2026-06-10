@@ -259,8 +259,15 @@ export class App {
       (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) +
       this.touchMove.x;
     const move = forward.multiplyScalar(z).add(right.multiplyScalar(x));
+    const wasGrounded = this.localBody.grounded;
     this.physics.stepPlayer(this.localBody, { move, jump: this.jumpQueued }, dt);
     this.jumpQueued = false;
+    if (!wasGrounded && this.localBody.grounded && this.localBody.lastLanding?.speed > 1.2) {
+      this.bus.emit('fx:ring', {
+        kind: 'motion',
+        position: this.localBody.position
+      });
+    }
     this.avatars.setLocalFromBody(this.localBody, move);
   }
 
@@ -293,7 +300,8 @@ export class App {
         triangles: frame.triangles,
         drawCalls: frame.drawCalls,
         quality: frame.quality,
-        peers: state.peers.size
+        peers: state.peers.size,
+        surface: this.localBody?.groundedSurface || (this.localBody?.grounded ? 'floor' : 'air')
       }
     }));
   }

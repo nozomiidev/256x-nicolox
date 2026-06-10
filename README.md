@@ -4,7 +4,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 
 ## What Works
 
-- 3D plaza with camera follow, WASD/arrow movement, jump, bounds, simple collision, touch controls, and click interactions.
+- 3D plaza with camera follow, WASD/arrow movement, jump, bounds, walkable static-box collision, landing feedback, touch controls, and click interactions.
 - Real bundled 256fes/low-poly assets:
   - `Lowpoly Shii Professor` VRM from BOOTH, used as the default avatar.
   - `Tatsunoko-256` VRM from BOOTH.
@@ -24,7 +24,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Action Macro workflow that packages the current motion draft with VFX, held item changes, and optional overhead bubble text, then saves/runs/deletes it locally and syncs execution over P2P.
-- Manifest-authored world objects for static collision, click actions, VFX, and synced color-cycle game events.
+- Manifest-authored world objects for walkable static collision, click actions, VFX, and synced color-cycle game events.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
 - Synced message types for hello/join/leave/state/transform/chat/emote/action/interaction/gameEvent/ping/pong, with RTT shown in Debug.
 - PWA manifest and production Service Worker for static-core caching after first load.
@@ -143,7 +143,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.
 - `game`: synced switch, coins, prop inspection, proximity trigger, local Action Macro storage, and manifest-authored world object actions.
-- `physics`: lightweight movement, gravity, jump, bounds, static boxes.
+- `physics`: lightweight movement, gravity, jump, bounds, static boxes with walkable top surfaces and side push-out.
 - `ui`: DOM HUD with no backend dependencies.
 
 ## Known Constraints

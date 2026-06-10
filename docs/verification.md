@@ -32,6 +32,8 @@ Development server:
 - Held item select changes local state and player list
 - All six standard emote buttons run built-in keyframe motions without console errors
 - Render quality select updates Debug values
+- Debug reports local physics surface as floor, air, or a named static box
+- Static box physics supports walkable tops, side push-out, and falling off platforms
 - Motion JSON paste/import/play path works
 - Bone pose keyframes can be captured from the Make tab and replayed as authored motion
 - Make tab exposes 45 XYZ controls for hips, spine, head, arms, hands, legs, and feet
@@ -52,6 +54,7 @@ Production preview:
 - UI version: `v0.2.0`
 - `./site.webmanifest` is linked
 - `dist/sw.js`, `dist/site.webmanifest`, and `dist/icons/nicolox-icon.svg` are emitted
+- Production preview Debug tab showed the new Surface field with no console errors
 - Make tab pose presets and `Preview timeline frame` were verified with no console errors
 - Make tab `3D path preview` toggle was verified in production preview with no console errors
 - Make tab 45-channel humanoid XYZ pose controls were captured into motion JSON with 15 pose keys per frame and verified in production preview with no console errors

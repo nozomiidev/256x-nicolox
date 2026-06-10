@@ -16,6 +16,7 @@
 - Added a local motion library for saving, loading, and deleting authored motion drafts.
 - Added Action Macros that package motion drafts with VFX, held item changes, bubbles, local storage, and P2P replay.
 - Added held item attachments, action VFX, render quality profiles, material repair, and manifest-driven world objects.
+- Added walkable static-box physics, side push-out, landing feedback, and Debug surface reporting.
 - Added a glTF SpecGloss-to-standard-PBR repair workflow and converted the bundled fishbowl prop.
 - Added asset validation, PWA metadata, Service Worker static caching, vendor chunk splitting, and verification docs.
 - Verified Chrome two-tab manual WebRTC signaling, chat sync, and ping/pong RTT diagnostics.

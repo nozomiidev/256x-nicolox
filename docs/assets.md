@@ -93,7 +93,7 @@ Transient effects are handled by `src/rendering/EffectsManager.js` and are event
 
 ## Manifest World Objects
 
-`public/manifest/worlds.json` can now define simple `objects` in addition to glTF props. The current runtime supports `box` and `cylinder` primitives, static box collision, click interactions, UI toasts, local VFX, and networked `gameEvent` color-cycle state. This is intentionally small, but it gives future UGC worlds a data-driven path that does not require editing Three.js scene code for every simple object.
+`public/manifest/worlds.json` can now define simple `objects` in addition to glTF props. The current runtime supports `box` and `cylinder` primitives, walkable static-box collision, side push-out, click interactions, UI toasts, local VFX, and networked `gameEvent` color-cycle state. Physics boxes expose a grounded surface tag in Debug, so future UGC tooling can validate whether a platform, pad, prop, or obstacle is being treated as floor, air, or a named surface without editing Three.js scene code.
 
 ## Size Budget
 

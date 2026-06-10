@@ -761,6 +761,7 @@ export class UIController {
       ['Peers', debug.peers],
       ['RTT', state.network.latencyMs == null ? '-' : `${state.network.latencyMs} ms`],
       ['Render', debug.quality || state.settings?.renderQuality || 'balanced'],
+      ['Surface', debug.surface || 'floor'],
       ['Assets', state.assets.avatars.length]
     ];
     this.nodes.debug.replaceChildren(
