@@ -109,6 +109,7 @@ export class UIController {
       motionEventBubble: this.root.querySelector('#motion-event-bubble'),
       motionTimeline: this.root.querySelector('#motion-timeline'),
       motionPathPreview: this.root.querySelector('#motion-path-preview'),
+      motionOnionSkin: this.root.querySelector('#motion-onion-skin'),
       motionBudget: this.root.querySelector('#motion-budget'),
       motionRootX: this.root.querySelector('#motion-root-x'),
       motionRootY: this.root.querySelector('#motion-root-y'),
@@ -332,6 +333,10 @@ export class UIController {
             <input id="motion-path-preview" type="checkbox" />
             <span>3D path preview</span>
           </label>
+          <label class="toggle-row">
+            <input id="motion-onion-skin" type="checkbox" />
+            <span>Onion skin poses</span>
+          </label>
           <button id="preview-motion-frame" class="wide-button">Preview timeline frame</button>
           <div class="motion-sliders">
             <label><span>Root X</span><input id="motion-root-x" type="range" min="-2" max="2" step="0.05" value="0" /></label>
@@ -526,6 +531,9 @@ export class UIController {
     this.nodes.motionPathPreview.addEventListener('change', () => {
       this.app.setMotionPathPreview(this.nodes.motionPathPreview.checked);
     });
+    this.nodes.motionOnionSkin.addEventListener('change', () => {
+      this.app.setMotionOnionSkin(this.nodes.motionOnionSkin.checked);
+    });
     this.root.querySelector('#preview-motion-frame').addEventListener('click', () => {
       this.app.previewMotionAt(Number(this.nodes.motionTimeline.value));
     });
@@ -692,6 +700,9 @@ export class UIController {
     if (document.activeElement !== this.nodes.motionPathPreview) {
       this.nodes.motionPathPreview.checked = Boolean(state.settings?.motionPathPreview);
     }
+    if (document.activeElement !== this.nodes.motionOnionSkin) {
+      this.nodes.motionOnionSkin.checked = Boolean(state.settings?.motionOnionSkin);
+    }
     this.renderAvatars(state);
     this.renderAssetStatus(state);
     this.renderPlayers(state);
@@ -806,6 +817,7 @@ export class UIController {
       ['RTT', state.network.latencyMs == null ? '-' : `${state.network.latencyMs} ms`],
       ['Render', debug.quality || state.settings?.renderQuality || 'balanced'],
       ['Surface', debug.surface || 'floor'],
+      ['Overlay', debug.motionOverlay || 'hidden'],
       ['Assets', state.assets.avatars.length]
     ];
     this.nodes.debug.replaceChildren(

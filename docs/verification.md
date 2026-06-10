@@ -44,6 +44,7 @@ Development server:
 - Make tab frame FX/bubble markers are saved in motion JSON and fire during playback
 - Motion keys can be selected, loaded into controls, updated, duplicated, and removed from the Make tab
 - `3D path preview` shows sampled root path, key markers, and cursor around the local avatar
+- `Onion skin poses` shows keyframe and timeline-sample stick-pose ghosts around the local avatar
 - Motion Budget reports frame count, active pose channels, JSON size, P2P action size, and warning states
 - Motion library save/load/delete path works in the Make tab
 - Action Macro draft run, save, and delete paths work in the Make tab
@@ -59,6 +60,7 @@ Production preview:
 - Production preview Debug tab showed the new Surface field with no console errors
 - Make tab pose presets and `Preview timeline frame` were verified with no console errors
 - Make tab `3D path preview` toggle was verified in production preview with no console errors
+- Make tab `Onion skin poses` toggle was verified on `http://127.0.0.1:5173/?onion-skin-check-2`; Debug reported `Overlay 85 pose segments` and current-page console errors were empty
 - Make tab 45-channel humanoid XYZ pose controls were captured into motion JSON with 15 pose keys per frame and verified in production preview with no console errors
 - Make tab per-key curve select was verified by saving a `hold` key, exporting JSON, importing it back, and replaying with no console errors
 - Make tab frame event marker was verified by saving a `motion` FX plus bubble, replaying, exporting JSON, and checking Motion Budget event count with no console errors

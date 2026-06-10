@@ -31,7 +31,8 @@ export class StateStore {
       },
       settings: {
         renderQuality: 'balanced',
-        motionPathPreview: false
+        motionPathPreview: false,
+        motionOnionSkin: false
       },
       ...initialState
     };

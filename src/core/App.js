@@ -302,7 +302,8 @@ export class App {
         drawCalls: frame.drawCalls,
         quality: frame.quality,
         peers: state.peers.size,
-        surface: this.localBody?.groundedSurface || (this.localBody?.grounded ? 'floor' : 'air')
+        surface: this.localBody?.groundedSurface || (this.localBody?.grounded ? 'floor' : 'air'),
+        motionOverlay: this.motionPathPreview?.summary?.().label || 'hidden'
       }
     }));
   }
@@ -472,17 +473,25 @@ export class App {
   setMotionPathPreview(enabled) {
     const motionPathPreview = Boolean(enabled);
     localStorage.setItem('256x:motion-path-preview', motionPathPreview ? 'true' : 'false');
-    this.motionPathPreview?.setVisible(motionPathPreview);
     this.store.set((state) => ({ ...state, settings: { ...state.settings, motionPathPreview } }));
-    if (motionPathPreview) this.refreshMotionPathPreview();
+    this.refreshMotionPathPreview();
     this.bus.emit('ui:toast', { tone: 'neutral', message: motionPathPreview ? 'Motion path visible' : 'Motion path hidden' });
+  }
+
+  setMotionOnionSkin(enabled) {
+    const motionOnionSkin = Boolean(enabled);
+    localStorage.setItem('256x:motion-onion-skin', motionOnionSkin ? 'true' : 'false');
+    this.store.set((state) => ({ ...state, settings: { ...state.settings, motionOnionSkin } }));
+    this.refreshMotionPathPreview();
+    this.bus.emit('ui:toast', { tone: 'neutral', message: motionOnionSkin ? 'Onion skin visible' : 'Onion skin hidden' });
   }
 
   applyStoredSettings() {
     const renderQuality = this.renderer.setQualityProfile(localStorage.getItem('256x:render-quality') || 'balanced');
     const motionPathPreview = localStorage.getItem('256x:motion-path-preview') === 'true';
-    this.motionPathPreview?.setVisible(motionPathPreview);
-    this.store.set((state) => ({ ...state, settings: { ...state.settings, renderQuality, motionPathPreview } }));
+    const motionOnionSkin = localStorage.getItem('256x:motion-onion-skin') === 'true';
+    this.motionPathPreview?.setVisible(motionPathPreview || motionOnionSkin);
+    this.store.set((state) => ({ ...state, settings: { ...state.settings, renderQuality, motionPathPreview, motionOnionSkin } }));
   }
 
   getMotionDraft() {
@@ -569,7 +578,10 @@ export class App {
 
   refreshMotionPathPreview(time = this.motionPathPreviewTime || 0) {
     this.motionPathPreviewTime = Number(time) || 0;
-    const enabled = Boolean(this.store.get().settings?.motionPathPreview);
+    const settings = this.store.get().settings || {};
+    const showPath = Boolean(settings.motionPathPreview);
+    const showPoseGhosts = Boolean(settings.motionOnionSkin);
+    const enabled = showPath || showPoseGhosts;
     this.motionPathPreview?.setVisible(enabled);
     if (!enabled || !this.motionPathPreview || !this.avatars) return;
     const motion = this.motionStudio.getMotion();
@@ -580,8 +592,18 @@ export class App {
       return this.motionPathPoint(sampleMotion(motion, sampleTime).frame);
     });
     const keyframes = motion.frames.map((frame) => this.motionPathPoint(frame));
-    const cursor = this.motionPathPoint(sampleMotion(motion, this.motionPathPreviewTime).frame);
-    this.motionPathPreview.update({ samples, keyframes, cursor, anchor: this.avatars.localObject() });
+    const cursorFrame = sampleMotion(motion, this.motionPathPreviewTime).frame;
+    const cursor = this.motionPathPoint(cursorFrame);
+    this.motionPathPreview.update({
+      samples,
+      keyframes,
+      cursor,
+      poseFrames: motion.frames,
+      cursorFrame,
+      showPath,
+      showPoseGhosts,
+      anchor: this.avatars.localObject()
+    });
   }
 
   motionPathPoint(frame = {}) {
