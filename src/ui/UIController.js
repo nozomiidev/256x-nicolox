@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { HELD_ITEMS } from '../avatars/AttachmentController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
+import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
 import { POSE_PRESETS } from '../emotes/posePresets.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
@@ -79,6 +80,7 @@ export class UIController {
       motionTime: this.root.querySelector('#motion-time'),
       motionTimeline: this.root.querySelector('#motion-timeline'),
       motionPathPreview: this.root.querySelector('#motion-path-preview'),
+      motionBudget: this.root.querySelector('#motion-budget'),
       motionRootX: this.root.querySelector('#motion-root-x'),
       motionRootY: this.root.querySelector('#motion-root-y'),
       motionRootZ: this.root.querySelector('#motion-root-z'),
@@ -322,6 +324,11 @@ export class UIController {
             <button id="play-motion">Play motion</button>
             <button id="copy-motion-json">Copy JSON</button>
           </div>
+          <div class="section-head">
+            <strong>Motion Budget</strong>
+            <span>P2P / UGC</span>
+          </div>
+          <div id="motion-budget" class="motion-budget"></div>
           <button id="save-motion-library" class="wide-button">Save motion to library</button>
           <button id="reset-motion" class="wide-button">Reset motion draft</button>
           <label class="field">
@@ -958,8 +965,47 @@ export class UIController {
         return row;
       })
     );
+    this.renderMotionBudget(motion);
     this.app.refreshMotionPathPreview(Number(this.nodes.motionTimeline.value));
     this.renderMotionLibrary(force);
+  }
+
+  renderMotionBudget(motion) {
+    if (!this.nodes.motionBudget) return;
+    const budget = analyzeMotionBudget(motion);
+    const grid = document.createElement('div');
+    grid.className = 'debug-grid motion-budget-grid';
+    const cells = [
+      ['Frames', `${budget.frameCount}/${budget.frameLimit}`, `${budget.frameDensity}/s`],
+      ['Pose channels', `${budget.activePoseChannels}/${budget.totalPoseChannels}`, `${Math.round(budget.activePoseRatio * 100)}% active`],
+      ['Motion JSON', this.formatBytes(budget.motionBytes), 'draft payload'],
+      ['P2P action', this.formatBytes(budget.actionBytes), `${Math.round(budget.networkUsage * 100)}% of limit`]
+    ];
+    cells.forEach(([label, value, note]) => {
+      const cell = document.createElement('div');
+      const labelNode = document.createElement('span');
+      labelNode.textContent = label;
+      const valueNode = document.createElement('strong');
+      valueNode.textContent = value;
+      const noteNode = document.createElement('span');
+      noteNode.textContent = note;
+      cell.append(labelNode, valueNode, noteNode);
+      grid.append(cell);
+    });
+
+    const keyed = document.createElement('p');
+    keyed.className = 'motion-budget-note';
+    keyed.textContent = budget.keyedBones.length
+      ? `Keyed bones: ${budget.keyedBones.join(', ')}`
+      : 'No keyed bones yet; root motion will still play on static models.';
+
+    const warnings = budget.warnings.map((warning) => {
+      const item = document.createElement('p');
+      item.className = 'motion-budget-warning';
+      item.textContent = warning;
+      return item;
+    });
+    this.nodes.motionBudget.replaceChildren(grid, keyed, ...warnings);
   }
 
   isMotionEditorFieldActive() {
@@ -1077,6 +1123,12 @@ export class UIController {
         return row;
       })
     );
+  }
+
+  formatBytes(bytes) {
+    if (!Number.isFinite(bytes)) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    return `${(bytes / 1024).toFixed(1)} KB`;
   }
 
   syncPoseInputs(pose, options = {}) {

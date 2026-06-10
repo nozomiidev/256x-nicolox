@@ -629,6 +629,45 @@ textarea {
   margin: 10px 0 12px;
 }
 
+.motion-budget {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.motion-budget-grid {
+  gap: 6px;
+}
+
+.motion-budget-grid div {
+  min-height: 64px;
+  padding: 8px;
+}
+
+.motion-budget-grid strong {
+  font-size: 16px;
+  line-height: 1.15;
+}
+
+.motion-budget-note,
+.motion-budget-warning {
+  margin: 0;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.motion-budget-note {
+  background: rgba(255, 255, 255, 0.48);
+  color: #52625e;
+}
+
+.motion-budget-warning {
+  background: rgba(255, 225, 214, 0.76);
+  color: #713725;
+}
+
 .motion-frame-row,
 .motion-library-row {
   display: grid;
