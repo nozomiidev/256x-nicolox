@@ -3,6 +3,7 @@ import { HELD_ITEMS } from '../avatars/AttachmentController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
+import { MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
 import { POSE_PRESETS } from '../emotes/posePresets.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
@@ -32,6 +33,15 @@ const MIRROR_POSE_PAIRS = [
   ['leftLowerLeg', 'rightLowerLeg'],
   ['leftFoot', 'rightFoot']
 ];
+
+const INTERPOLATION_LABELS = {
+  smooth: 'Smooth',
+  linear: 'Linear',
+  'ease-in': 'Ease in',
+  'ease-out': 'Ease out',
+  hold: 'Hold',
+  snap: 'Snap'
+};
 
 export class UIController {
   constructor({ root, store, bus, registry, app }) {
@@ -78,6 +88,7 @@ export class UIController {
       motionDuration: this.root.querySelector('#motion-duration'),
       motionLoop: this.root.querySelector('#motion-loop'),
       motionTime: this.root.querySelector('#motion-time'),
+      motionInterpolation: this.root.querySelector('#motion-interpolation'),
       motionTimeline: this.root.querySelector('#motion-timeline'),
       motionPathPreview: this.root.querySelector('#motion-path-preview'),
       motionBudget: this.root.querySelector('#motion-budget'),
@@ -265,6 +276,14 @@ export class UIController {
             <label class="field">
               <span>Frame time</span>
               <input id="motion-time" type="number" min="0" max="12" step="0.05" />
+            </label>
+            <label class="field">
+              <span>Curve</span>
+              <select id="motion-interpolation">
+                ${MOTION_INTERPOLATION_MODES.map(
+                  (mode) => `<option value="${mode}">${INTERPOLATION_LABELS[mode] || mode}</option>`
+                ).join('')}
+              </select>
             </label>
           </div>
           <label class="toggle-row">
@@ -914,7 +933,7 @@ export class UIController {
         const meta = document.createElement('div');
         meta.className = 'motion-frame-meta';
         const label = document.createElement('span');
-        label.textContent = `${index + 1}. ${frame.time.toFixed(2)}s / ${frame.profile}`;
+        label.textContent = `${index + 1}. ${frame.time.toFixed(2)}s / ${frame.profile} / ${frame.interpolation}`;
         const values = document.createElement('small');
         values.textContent = `root(${frame.root.x.toFixed(2)}, ${frame.root.y.toFixed(2)}, ${frame.root.z.toFixed(2)}) head ${(
           frame.pose?.head?.y || 0
@@ -996,8 +1015,8 @@ export class UIController {
     const keyed = document.createElement('p');
     keyed.className = 'motion-budget-note';
     keyed.textContent = budget.keyedBones.length
-      ? `Keyed bones: ${budget.keyedBones.join(', ')}`
-      : 'No keyed bones yet; root motion will still play on static models.';
+      ? `Keyed bones: ${budget.keyedBones.join(', ')} / Curves: ${budget.interpolationModes.join(', ')}`
+      : `No keyed bones yet; root motion will still play on static models. Curves: ${budget.interpolationModes.join(', ')}`;
 
     const warnings = budget.warnings.map((warning) => {
       const item = document.createElement('p');
@@ -1030,6 +1049,7 @@ export class UIController {
     };
     set(this.nodes.motionTime, frame.time);
     set(this.nodes.motionTimeline, frame.time);
+    if (this.nodes.motionInterpolation) this.nodes.motionInterpolation.value = frame.interpolation || 'smooth';
     set(this.nodes.motionRootX, frame.root?.x);
     set(this.nodes.motionRootY, frame.root?.y);
     set(this.nodes.motionRootZ, frame.root?.z);
@@ -1261,6 +1281,7 @@ export class UIController {
     return {
       time: Number(this.nodes.motionTime.value),
       profile: rig?.profile || 'relaxed',
+      interpolation: this.nodes.motionInterpolation?.value || 'smooth',
       root: {
         x: Number(this.nodes.motionRootX.value),
         y: Number(this.nodes.motionRootY.value),

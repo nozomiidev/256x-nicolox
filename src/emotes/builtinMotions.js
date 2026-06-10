@@ -19,25 +19,25 @@ export function builtInMotionForEmote(id) {
 const MOTIONS = {
   wave: () =>
     motion('builtin-wave', 'Built-in Wave', 1.45, [
-      frame(0, root(), pose({ rightUpperArm: { x: -0.95, y: -0.35, z: -0.55 }, head: { y: 0.16 } })),
-      frame(0.35, root({ y: 0.04, rotZ: -0.08 }), pose({ rightUpperArm: { x: -1.22, y: -0.15, z: -0.82 }, head: { y: 0.24 } })),
-      frame(0.72, root({ y: 0.02, rotZ: 0.08 }), pose({ rightUpperArm: { x: -0.92, y: -0.55, z: -0.22 }, head: { y: 0.12 } })),
-      frame(1.1, root({ y: 0.03, rotZ: -0.08 }), pose({ rightUpperArm: { x: -1.18, y: -0.12, z: -0.86 }, head: { y: 0.24 } })),
+      frame(0, root(), pose({ rightUpperArm: { x: -0.95, y: -0.35, z: -0.55 }, head: { y: 0.16 } }), 'ease-out'),
+      frame(0.35, root({ y: 0.04, rotZ: -0.08 }), pose({ rightUpperArm: { x: -1.22, y: -0.15, z: -0.82 }, head: { y: 0.24 } }), 'linear'),
+      frame(0.72, root({ y: 0.02, rotZ: 0.08 }), pose({ rightUpperArm: { x: -0.92, y: -0.55, z: -0.22 }, head: { y: 0.12 } }), 'linear'),
+      frame(1.1, root({ y: 0.03, rotZ: -0.08 }), pose({ rightUpperArm: { x: -1.18, y: -0.12, z: -0.86 }, head: { y: 0.24 } }), 'ease-in'),
       frame(1.45, root(), pose())
     ]),
   clap: () =>
     motion('builtin-clap', 'Built-in Clap', 1.2, [
-      frame(0, root({ scale: 0.98 }), pose({ leftUpperArm: { x: -0.35, y: 0.35, z: 0.35 }, rightUpperArm: { x: -0.35, y: -0.35, z: -0.35 } })),
-      frame(0.25, root({ y: 0.04, scale: 1.04 }), pose({ leftUpperArm: { x: -0.92, y: -0.18, z: 0.82 }, rightUpperArm: { x: -0.92, y: 0.18, z: -0.82 }, spine: { z: 0.04 } })),
-      frame(0.5, root({ scale: 0.98 }), pose({ leftUpperArm: { x: -0.42, y: 0.38, z: 0.42 }, rightUpperArm: { x: -0.42, y: -0.38, z: -0.42 } })),
-      frame(0.75, root({ y: 0.04, scale: 1.04 }), pose({ leftUpperArm: { x: -0.92, y: -0.18, z: 0.82 }, rightUpperArm: { x: -0.92, y: 0.18, z: -0.82 }, spine: { z: -0.04 } })),
+      frame(0, root({ scale: 0.98 }), pose({ leftUpperArm: { x: -0.35, y: 0.35, z: 0.35 }, rightUpperArm: { x: -0.35, y: -0.35, z: -0.35 } }), 'snap'),
+      frame(0.25, root({ y: 0.04, scale: 1.04 }), pose({ leftUpperArm: { x: -0.92, y: -0.18, z: 0.82 }, rightUpperArm: { x: -0.92, y: 0.18, z: -0.82 }, spine: { z: 0.04 } }), 'snap'),
+      frame(0.5, root({ scale: 0.98 }), pose({ leftUpperArm: { x: -0.42, y: 0.38, z: 0.42 }, rightUpperArm: { x: -0.42, y: -0.38, z: -0.42 } }), 'snap'),
+      frame(0.75, root({ y: 0.04, scale: 1.04 }), pose({ leftUpperArm: { x: -0.92, y: -0.18, z: 0.82 }, rightUpperArm: { x: -0.92, y: 0.18, z: -0.82 }, spine: { z: -0.04 } }), 'ease-in'),
       frame(1.2, root(), pose())
     ]),
   jump: () =>
     motion('builtin-jump', 'Built-in Jump', 0.95, [
-      frame(0, root({ y: -0.08, scale: 0.96 }), pose({ leftUpperLeg: { x: 0.38 }, rightUpperLeg: { x: 0.38 }, leftUpperArm: { x: 0.35, z: 0.38 }, rightUpperArm: { x: 0.35, z: -0.38 } })),
-      frame(0.38, root({ y: 0.62, scale: 1.05, rotZ: 0.06 }), pose({ leftUpperLeg: { x: -0.18 }, rightUpperLeg: { x: -0.18 }, leftUpperArm: { x: -1.1, z: 0.65 }, rightUpperArm: { x: -1.1, z: -0.65 }, spine: { x: -0.14 } })),
-      frame(0.68, root({ y: 0.16, scale: 1.01, rotZ: -0.04 }), pose({ leftUpperLeg: { x: 0.12 }, rightUpperLeg: { x: 0.12 }, leftUpperArm: { x: -0.28, z: 0.3 }, rightUpperArm: { x: -0.28, z: -0.3 } })),
+      frame(0, root({ y: -0.08, scale: 0.96 }), pose({ leftUpperLeg: { x: 0.38 }, rightUpperLeg: { x: 0.38 }, leftUpperArm: { x: 0.35, z: 0.38 }, rightUpperArm: { x: 0.35, z: -0.38 } }), 'ease-out'),
+      frame(0.38, root({ y: 0.62, scale: 1.05, rotZ: 0.06 }), pose({ leftUpperLeg: { x: -0.18 }, rightUpperLeg: { x: -0.18 }, leftUpperArm: { x: -1.1, z: 0.65 }, rightUpperArm: { x: -1.1, z: -0.65 }, spine: { x: -0.14 } }), 'ease-in'),
+      frame(0.68, root({ y: 0.16, scale: 1.01, rotZ: -0.04 }), pose({ leftUpperLeg: { x: 0.12 }, rightUpperLeg: { x: 0.12 }, leftUpperArm: { x: -0.28, z: 0.3 }, rightUpperArm: { x: -0.28, z: -0.3 } }), 'smooth'),
       frame(0.95, root(), pose())
     ]),
   sit: () =>
@@ -75,10 +75,11 @@ function motion(id, name, duration, frames) {
   };
 }
 
-function frame(time, rootPose, bonePose) {
+function frame(time, rootPose, bonePose, interpolation = 'smooth') {
   return {
     time,
     profile: 'relaxed',
+    interpolation,
     root: rootPose,
     pose: bonePose,
     tuning: BASE_TUNING

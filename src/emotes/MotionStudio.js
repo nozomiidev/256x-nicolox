@@ -1,6 +1,7 @@
 const STORAGE_KEY = '256x:motion-draft';
 const LIBRARY_KEY = '256x:motion-library';
 const MOTION_VERSION = 1;
+export const MOTION_INTERPOLATION_MODES = ['smooth', 'linear', 'ease-in', 'ease-out', 'hold', 'snap'];
 
 export const DEFAULT_ROOT_POSE = {
   x: 0,
@@ -171,6 +172,7 @@ export function createDefaultMotion() {
       {
         time: 0,
         profile: 'relaxed',
+        interpolation: 'smooth',
         root: { ...DEFAULT_ROOT_POSE },
         pose: clonePose(DEFAULT_BONE_POSE),
         tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
@@ -178,6 +180,7 @@ export function createDefaultMotion() {
       {
         time: 1.2,
         profile: 'relaxed',
+        interpolation: 'ease-out',
         root: { ...DEFAULT_ROOT_POSE, y: 0.18, rotY: 0.55, rotZ: 0.18, scale: 1.04 },
         pose: {
           ...clonePose(DEFAULT_BONE_POSE),
@@ -191,6 +194,7 @@ export function createDefaultMotion() {
       {
         time: 2.4,
         profile: 'relaxed',
+        interpolation: 'smooth',
         root: { ...DEFAULT_ROOT_POSE },
         pose: clonePose(DEFAULT_BONE_POSE),
         tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
@@ -218,6 +222,7 @@ export function normalizeFrame(frame = {}, duration = 2.4) {
   return {
     time: clampNumber(frame.time, 0, 0, duration),
     profile: ['rest', 'a-pose', 'relaxed'].includes(frame.profile) ? frame.profile : 'relaxed',
+    interpolation: normalizeInterpolation(frame.interpolation),
     root: {
       x: clampNumber(frame.root?.x, 0, -2, 2),
       y: clampNumber(frame.root?.y, 0, -1, 2),
@@ -253,7 +258,8 @@ export function sampleMotion(motion, time) {
     const b = frames[i + 1];
     if (localTime >= a.time && localTime <= b.time) {
       const span = Math.max(0.001, b.time - a.time);
-      const alpha = smooth((localTime - a.time) / span);
+      const rawAlpha = (localTime - a.time) / span;
+      const alpha = interpolateAlpha(rawAlpha, a.interpolation);
       return {
         frame: {
           time: localTime,
@@ -308,6 +314,20 @@ function lerp(a, b, alpha) {
 function smooth(t) {
   const x = Math.max(0, Math.min(1, t));
   return x * x * (3 - 2 * x);
+}
+
+function interpolateAlpha(t, mode = 'smooth') {
+  const x = Math.max(0, Math.min(1, t));
+  if (mode === 'linear') return x;
+  if (mode === 'ease-in') return x * x;
+  if (mode === 'ease-out') return 1 - (1 - x) * (1 - x);
+  if (mode === 'hold') return x >= 0.999 ? 1 : 0;
+  if (mode === 'snap') return x < 0.5 ? 0 : 1;
+  return smooth(x);
+}
+
+function normalizeInterpolation(mode) {
+  return MOTION_INTERPOLATION_MODES.includes(mode) ? mode : 'smooth';
 }
 
 function modulo(value, duration) {

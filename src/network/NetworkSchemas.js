@@ -1,5 +1,6 @@
 import { byteLength, sanitizeText } from '../utils/sanitize.js';
 import { PERFORMANCE_BUDGET } from '../config/constants.js';
+import { MOTION_INTERPOLATION_MODES, MOTION_POSE_KEYS } from '../emotes/MotionStudio.js';
 import { normalizeActionMacro } from '../game/ActionMacroStudio.js';
 
 const TYPES = new Set([
@@ -17,24 +18,6 @@ const TYPES = new Set([
   'ping',
   'pong'
 ]);
-
-const MOTION_POSE_KEYS = [
-  'hips',
-  'spine',
-  'head',
-  'leftUpperArm',
-  'leftLowerArm',
-  'leftHand',
-  'rightUpperArm',
-  'rightLowerArm',
-  'rightHand',
-  'leftUpperLeg',
-  'leftLowerLeg',
-  'leftFoot',
-  'rightUpperLeg',
-  'rightLowerLeg',
-  'rightFoot'
-];
 
 export function createMessage(type, from, payload = {}) {
   return {
@@ -129,6 +112,7 @@ function cleanMotion(motion) {
     frames: frames.map((frame) => ({
       time: clampNumber(frame?.time, 0, 0, duration),
       profile: ['rest', 'a-pose', 'relaxed'].includes(frame?.profile) ? frame.profile : 'relaxed',
+      interpolation: MOTION_INTERPOLATION_MODES.includes(frame?.interpolation) ? frame.interpolation : 'smooth',
       root: {
         x: clampNumber(frame?.root?.x, 0, -2, 2),
         y: clampNumber(frame?.root?.y, 0, -1, 2),

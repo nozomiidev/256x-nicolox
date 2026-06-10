@@ -37,7 +37,9 @@ export function analyzeMotionBudget(motion) {
   const totalPoseChannels = frameCount * MOTION_POSE_KEYS.length * 3;
   const activePoseChannels = normalized.frames.reduce((total, frame) => total + countActivePoseChannels(frame.pose), 0);
   const keyedBones = new Set();
+  const interpolationModes = new Set();
   normalized.frames.forEach((frame) => {
+    interpolationModes.add(frame.interpolation || 'smooth');
     for (const key of MOTION_POSE_KEYS) {
       const rotation = frame.pose?.[key];
       if (rotation && (isActive(rotation.x) || isActive(rotation.y) || isActive(rotation.z))) keyedBones.add(key);
@@ -64,6 +66,7 @@ export function analyzeMotionBudget(motion) {
     activePoseChannels,
     activePoseRatio: totalPoseChannels ? activePoseChannels / totalPoseChannels : 0,
     keyedBones: [...keyedBones],
+    interpolationModes: [...interpolationModes],
     motionBytes,
     emoteBytes,
     actionBytes,

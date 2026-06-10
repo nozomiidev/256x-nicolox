@@ -9,6 +9,7 @@
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
 - Added pose presets and timeline frame preview to make custom motion authoring faster.
 - Added Make tab keyframe selection, in-place update, duplication, and row-level editing controls.
+- Added per-key motion interpolation curves for smooth, linear, ease-in, ease-out, hold, and snap timing.
 - Added a 3D root/path preview overlay for authored motions with sampled trajectory, key markers, facing ticks, and timeline cursor.
 - Expanded Make tab bone-pose authoring to 15 humanoid XYZ channels with mirror/reset helpers and richer XYZ pose presets.
 - Added Motion Budget diagnostics for frame density, active pose channels, JSON size, and P2P action payload cost.

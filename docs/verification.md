@@ -37,6 +37,7 @@ Development server:
 - Make tab exposes 45 XYZ controls for hips, spine, head, arms, hands, legs, and feet
 - Make tab pose mirror and reset helpers update the keyed pose controls
 - Pose preset buttons and timeline frame preview work in the Make tab
+- Make tab curve select stores per-key interpolation modes and exported/imported motion JSON keeps them
 - Motion keys can be selected, loaded into controls, updated, duplicated, and removed from the Make tab
 - `3D path preview` shows sampled root path, key markers, and cursor around the local avatar
 - Motion Budget reports frame count, active pose channels, JSON size, P2P action size, and warning states
@@ -54,6 +55,7 @@ Production preview:
 - Make tab pose presets and `Preview timeline frame` were verified with no console errors
 - Make tab `3D path preview` toggle was verified in production preview with no console errors
 - Make tab 45-channel humanoid XYZ pose controls were captured into motion JSON with 15 pose keys per frame and verified in production preview with no console errors
+- Make tab per-key curve select was verified by saving a `hold` key, exporting JSON, importing it back, and replaying with no console errors
 - Make tab Motion Budget panel was verified in production preview and updated after pose/keyframe edits with no console errors
 
 ## P2P Smoke
