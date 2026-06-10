@@ -135,6 +135,10 @@ export class UIController {
       motionScale: this.root.querySelector('#motion-scale'),
       mirrorMotionPose: this.root.querySelector('#mirror-motion-pose'),
       resetMotionPose: this.root.querySelector('#reset-motion-pose'),
+      poseMaskGrid: this.root.querySelector('#pose-mask-grid'),
+      poseMaskFromValues: this.root.querySelector('#pose-mask-from-values'),
+      poseMaskAll: this.root.querySelector('#pose-mask-all'),
+      poseMaskClear: this.root.querySelector('#pose-mask-clear'),
       motionJsonInput: this.root.querySelector('#motion-json-input'),
       motionFrames: this.root.querySelector('#motion-frames'),
       motionLibrary: this.root.querySelector('#motion-library'),
@@ -165,6 +169,7 @@ export class UIController {
       mobileKnob: this.root.querySelector('#move-knob')
     };
     this.poseInputs = this.collectPoseInputs();
+    this.poseMaskInputs = this.collectPoseMaskInputs();
     this.bind();
     this.unsubscribe = this.store.subscribe((state) => this.render(state));
   }
@@ -427,6 +432,24 @@ export class UIController {
             <button id="mirror-motion-pose" type="button">Mirror pose</button>
             <button id="reset-motion-pose" type="button">Reset pose</button>
           </div>
+          <div class="section-head compact-head">
+            <strong>Pose Mask</strong>
+            <span>keyed bones</span>
+          </div>
+          <div class="pose-mask-tools">
+            <button id="pose-mask-from-values" type="button">Mask changed</button>
+            <button id="pose-mask-all" type="button">Mask all</button>
+            <button id="pose-mask-clear" type="button">Clear mask</button>
+          </div>
+          <div id="pose-mask-grid" class="pose-mask-grid">
+            ${POSE_CONTROL_DEFS.map(
+              (def) => `
+                <label>
+                  <input data-pose-mask="${def.key}" type="checkbox" />
+                  <span>${def.label}</span>
+                </label>`
+            ).join('')}
+          </div>
           <div class="pose-control-grid">
             ${POSE_CONTROL_DEFS.map(
               (def) => `
@@ -638,6 +661,25 @@ export class UIController {
     });
     this.nodes.mirrorMotionPose.addEventListener('click', () => this.mirrorMotionPose());
     this.nodes.resetMotionPose.addEventListener('click', () => this.resetMotionPose());
+    this.nodes.poseMaskFromValues.addEventListener('click', () => {
+      this.setPoseMaskInputs(this.activePoseKeys(this.poseFromInputs()), { force: true });
+      this.toast('Pose mask updated', 'neutral');
+    });
+    this.nodes.poseMaskAll.addEventListener('click', () => {
+      this.setPoseMaskInputs(POSE_CONTROL_DEFS.map((def) => def.key), { force: true });
+      this.toast('Pose mask all bones', 'neutral');
+    });
+    this.nodes.poseMaskClear.addEventListener('click', () => {
+      this.setPoseMaskInputs([], { force: true });
+      this.toast('Pose mask cleared', 'neutral');
+    });
+    this.root.querySelectorAll('[data-pose-control]').forEach((input) => {
+      input.addEventListener('input', () => {
+        const bone = input.dataset.poseControl?.split(':')?.[0];
+        if (!bone || !this.poseMaskInputs?.has(bone)) return;
+        if (Math.abs(Number(input.value) || 0) > 0.001) this.poseMaskInputs.get(bone).checked = true;
+      });
+    });
     this.root.querySelector('#capture-motion-frame').addEventListener('click', () => {
       const frame = this.motionFrameFromInputs();
       const motion = this.app.addMotionFrame(frame);
@@ -1319,7 +1361,9 @@ export class UIController {
             : frame.event?.bubble
               ? ' bubble'
               : '';
-        values.textContent = `root(${frame.root.x.toFixed(2)}, ${frame.root.y.toFixed(2)}, ${frame.root.z.toFixed(2)}) head ${(
+        values.textContent = `root(${frame.root.x.toFixed(2)}, ${frame.root.y.toFixed(2)}, ${frame.root.z.toFixed(2)}) mask ${
+          frame.poseMask?.length || 0
+        } head ${(
           frame.pose?.head?.y || 0
         ).toFixed(2)} arm ${((frame.pose?.leftUpperArm?.x || 0) + (frame.pose?.rightUpperArm?.x || 0)).toFixed(2)}${eventLabel}`;
         meta.append(label, values);
@@ -1448,7 +1492,7 @@ export class UIController {
     set(this.nodes.motionRotZ, frame.root?.rotZ);
     set(this.nodes.motionScale, frame.root?.scale ?? 1);
     if (this.nodes.rigProfile && frame.profile) this.nodes.rigProfile.value = frame.profile;
-    this.syncPoseInputs(frame.pose, options);
+    this.syncPoseInputs(frame.pose, frame.poseMask, options);
     const tuning = frame.tuning || {};
     set(this.nodes.armDrop, tuning.armDrop);
     set(this.nodes.armX, tuning.armX);
@@ -1546,8 +1590,9 @@ export class UIController {
     return `${(bytes / 1024).toFixed(1)} KB`;
   }
 
-  syncPoseInputs(pose, options = {}) {
+  syncPoseInputs(pose, poseMask = [], options = {}) {
     this.setPoseInputs(pose, options);
+    this.setPoseMaskInputs(poseMask, options);
   }
 
   collectPoseInputs() {
@@ -1556,6 +1601,14 @@ export class UIController {
       const [bone, axis] = input.dataset.poseControl.split(':');
       if (!map.has(bone)) map.set(bone, {});
       map.get(bone)[axis] = input;
+    });
+    return map;
+  }
+
+  collectPoseMaskInputs() {
+    const map = new Map();
+    this.root.querySelectorAll('[data-pose-mask]').forEach((input) => {
+      map.set(input.dataset.poseMask, input);
     });
     return map;
   }
@@ -1575,6 +1628,21 @@ export class UIController {
     return pose;
   }
 
+  poseMaskFromInputs(pose = this.poseFromInputs()) {
+    return [...new Set([...this.checkedPoseMaskKeys(), ...this.activePoseKeys(pose)])];
+  }
+
+  checkedPoseMaskKeys() {
+    return POSE_CONTROL_DEFS.filter((def) => this.poseMaskInputs?.get(def.key)?.checked).map((def) => def.key);
+  }
+
+  activePoseKeys(pose = {}) {
+    return POSE_CONTROL_DEFS.filter((def) => {
+      const rotation = pose?.[def.key] || {};
+      return def.axes.some((axis) => Math.abs(Number(rotation[axis]) || 0) > 0.001);
+    }).map((def) => def.key);
+  }
+
   setPoseInputs(pose = {}, options = {}) {
     for (const def of POSE_CONTROL_DEFS) {
       const controls = this.poseInputs.get(def.key) || {};
@@ -1584,6 +1652,16 @@ export class UIController {
         if (!options.force && document.activeElement === input) continue;
         input.value = this.formatMotionNumber(pose?.[def.key]?.[axis] ?? 0);
       }
+    }
+  }
+
+  setPoseMaskInputs(mask = [], options = {}) {
+    const keys = new Set(Array.isArray(mask) ? mask : []);
+    for (const def of POSE_CONTROL_DEFS) {
+      const input = this.poseMaskInputs?.get(def.key);
+      if (!input) continue;
+      if (!options.force && document.activeElement === input) continue;
+      input.checked = keys.has(def.key);
     }
   }
 
@@ -1603,11 +1681,13 @@ export class UIController {
       mirrored[right] = mirror(pose[left]);
     }
     this.setPoseInputs(mirrored, { force: true });
+    this.setPoseMaskInputs(this.activePoseKeys(mirrored), { force: true });
     this.toast('Pose mirrored', 'neutral');
   }
 
   resetMotionPose() {
     this.setPoseInputs(this.emptyPose(), { force: true });
+    this.setPoseMaskInputs([], { force: true });
     this.toast('Pose reset', 'neutral');
   }
 
@@ -1658,7 +1738,9 @@ export class UIController {
     set(this.nodes.motionRotY, preset.root.rotY);
     set(this.nodes.motionRotZ, preset.root.rotZ);
     set(this.nodes.motionScale, preset.root.scale);
-    this.setPoseInputs(this.poseFromPreset(preset), { force: true });
+    const pose = this.poseFromPreset(preset);
+    this.setPoseInputs(pose, { force: true });
+    this.setPoseMaskInputs(this.activePoseKeys(pose), { force: true });
     this.toast(`Pose preset: ${preset.label}`, 'neutral');
   }
 
@@ -1685,6 +1767,7 @@ export class UIController {
   motionFrameFromInputs() {
     this.updateMotionDraft();
     const rig = this.app.getRigSummary?.();
+    const pose = this.poseFromInputs();
     return {
       time: Number(this.nodes.motionTime.value),
       profile: rig?.profile || 'relaxed',
@@ -1702,7 +1785,8 @@ export class UIController {
         rotZ: Number(this.nodes.motionRotZ.value),
         scale: Number(this.nodes.motionScale.value)
       },
-      pose: this.poseFromInputs(),
+      pose,
+      poseMask: this.poseMaskFromInputs(pose),
       tuning: {
         armDrop: Number(this.nodes.armDrop.value),
         armX: Number(this.nodes.armX.value),

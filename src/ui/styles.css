@@ -563,6 +563,55 @@ textarea {
   font-size: 12px;
 }
 
+.pose-mask-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.pose-mask-tools button {
+  min-height: 30px;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.pose-mask-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.pose-mask-grid label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid rgba(43, 68, 63, 0.1);
+  border-radius: 8px;
+  padding: 6px 7px;
+  background: rgba(255, 255, 255, 0.4);
+  color: #40504c;
+  font-size: 11px;
+}
+
+.pose-mask-grid input {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.pose-mask-grid span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .pose-control-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
