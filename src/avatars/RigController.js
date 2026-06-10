@@ -123,14 +123,18 @@ export class RigController {
     if (!this.available) return;
     const profile = normalizeProfile(poseOverride?.profile || this.profile);
     const baseTuning = this.tuning;
-    if (poseOverride?.tuning) this.tuning = createTuning(this.tuning, poseOverride.tuning);
+    const poseWeight = clamp01(poseOverride?.weight ?? 1);
+    if (poseOverride?.tuning) {
+      const targetTuning = createTuning(this.tuning, poseOverride.tuning);
+      this.tuning = blendTuning(baseTuning, targetTuning, poseWeight);
+    }
     if (profile === 'relaxed') this.applyReadableRestPose();
     if (profile === 'a-pose') this.applyAPose();
     this.applyIdle(time);
     if (locomotion?.grounded === false) this.applyAirborne(locomotion.speed || 0);
     else if (locomotion?.moving) this.applyWalk(time, locomotion.speed || 1);
     if (emote?.id) this.applyEmote(emote.id, emote.phase, emote.beat);
-    if (poseOverride?.pose) this.applyPose(poseOverride.pose);
+    if (poseOverride?.pose) this.applyPose(poseOverride.pose, poseWeight);
     this.tuning = baseTuning;
   }
 
@@ -233,10 +237,11 @@ export class RigController {
     }
   }
 
-  applyPose(pose = {}) {
+  applyPose(pose = {}, weight = 1) {
+    const poseWeight = clamp01(weight);
     for (const [key, rotation] of Object.entries(pose)) {
       if (!this.map[key] || !rotation) continue;
-      this.rotate(key, rotation.x || 0, rotation.y || 0, rotation.z || 0);
+      this.rotate(key, (rotation.x || 0) * poseWeight, (rotation.y || 0) * poseWeight, (rotation.z || 0) * poseWeight);
     }
   }
 
@@ -630,6 +635,22 @@ function createTuning(...patches) {
   return tuning;
 }
 
+function blendTuning(from, to, weight = 1) {
+  const amount = clamp01(weight);
+  const blended = {};
+  for (const key of Object.keys(DEFAULT_RIG_TUNING)) {
+    const a = Number(from?.[key]);
+    const b = Number(to?.[key]);
+    const fallback = DEFAULT_RIG_TUNING[key];
+    blended[key] = lerp(Number.isFinite(a) ? a : fallback, Number.isFinite(b) ? b : fallback, amount);
+  }
+  return createTuning(blended);
+}
+
+function lerp(a, b, amount) {
+  return a + (b - a) * amount;
+}
+
 export function normalizeBoneMap(map = {}) {
   const normalized = {};
   for (const key of RIG_BONE_KEYS) {
@@ -637,6 +658,12 @@ export function normalizeBoneMap(map = {}) {
     if (value) normalized[key] = value.slice(0, 96);
   }
   return normalized;
+}
+
+function clamp01(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 1;
+  return Math.max(0, Math.min(1, number));
 }
 
 function clampNumber(value, fallback, min, max) {

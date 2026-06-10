@@ -64,6 +64,7 @@ export function analyzeMotionBudget(motion) {
   if (activePoseChannels === 0) warnings.push('No active bone channels.');
   return {
     duration: normalized.duration,
+    transition: { ...normalized.transition },
     frameCount,
     frameLimit: 16,
     frameDensity,

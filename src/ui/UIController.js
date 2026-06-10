@@ -6,7 +6,7 @@ import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { BUILTIN_MOTION_IDS } from '../emotes/builtinMotions.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
-import { MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
+import { DEFAULT_MOTION_TRANSITION, MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
 import { POSE_PRESETS } from '../emotes/posePresets.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
@@ -114,6 +114,8 @@ export class UIController {
       rigBoneMap: this.root.querySelector('#rig-bone-map'),
       motionName: this.root.querySelector('#motion-name'),
       motionDuration: this.root.querySelector('#motion-duration'),
+      motionFadeIn: this.root.querySelector('#motion-fade-in'),
+      motionFadeOut: this.root.querySelector('#motion-fade-out'),
       motionLoop: this.root.querySelector('#motion-loop'),
       motionTime: this.root.querySelector('#motion-time'),
       motionInterpolation: this.root.querySelector('#motion-interpolation'),
@@ -344,6 +346,14 @@ export class UIController {
             <label class="field">
               <span>Duration</span>
               <input id="motion-duration" type="number" min="0.25" max="12" step="0.05" />
+            </label>
+            <label class="field">
+              <span>Fade in</span>
+              <input id="motion-fade-in" type="number" min="0" max="2" step="0.05" />
+            </label>
+            <label class="field">
+              <span>Fade out</span>
+              <input id="motion-fade-out" type="number" min="0" max="2" step="0.05" />
             </label>
             <label class="field">
               <span>Frame time</span>
@@ -592,7 +602,7 @@ export class UIController {
     ].forEach((input) => {
       input.addEventListener('input', () => this.applyRigTuning());
     });
-    [this.nodes.motionName, this.nodes.motionDuration, this.nodes.motionLoop].forEach((input) => {
+    [this.nodes.motionName, this.nodes.motionDuration, this.nodes.motionFadeIn, this.nodes.motionFadeOut, this.nodes.motionLoop].forEach((input) => {
       input.addEventListener('input', () => {
         this.updateMotionDraft();
         this.renderMotion();
@@ -1181,6 +1191,12 @@ export class UIController {
     this.lastMotionHash = hash;
     if (document.activeElement !== this.nodes.motionName) this.nodes.motionName.value = motion.name || '';
     if (document.activeElement !== this.nodes.motionDuration) this.nodes.motionDuration.value = motion.duration || 2.4;
+    if (document.activeElement !== this.nodes.motionFadeIn) {
+      this.nodes.motionFadeIn.value = motion.transition?.fadeIn ?? DEFAULT_MOTION_TRANSITION.fadeIn;
+    }
+    if (document.activeElement !== this.nodes.motionFadeOut) {
+      this.nodes.motionFadeOut.value = motion.transition?.fadeOut ?? DEFAULT_MOTION_TRANSITION.fadeOut;
+    }
     if (document.activeElement !== this.nodes.motionTime) this.nodes.motionTime.max = motion.duration || 12;
     if (document.activeElement !== this.nodes.motionTimeline) {
       this.nodes.motionTimeline.max = motion.duration || 12;
@@ -1274,6 +1290,7 @@ export class UIController {
       ['Frames', `${budget.frameCount}/${budget.frameLimit}`, `${budget.frameDensity}/s`],
       ['Pose channels', `${budget.activePoseChannels}/${budget.totalPoseChannels}`, `${Math.round(budget.activePoseRatio * 100)}% active`],
       ['Events', String(budget.eventCount), budget.eventEffects.length ? budget.eventEffects.join(', ') : 'no markers'],
+      ['Fade', `${budget.transition.fadeIn}s / ${budget.transition.fadeOut}s`, 'in / out envelope'],
       ['Motion JSON', this.formatBytes(budget.motionBytes), 'draft payload'],
       ['P2P action', this.formatBytes(budget.actionBytes), `${Math.round(budget.networkUsage * 100)}% of limit`]
     ];
@@ -1565,7 +1582,11 @@ export class UIController {
     this.app.updateMotionDraft?.({
       name: this.nodes.motionName.value,
       duration: Number(this.nodes.motionDuration.value),
-      loop: this.nodes.motionLoop.checked
+      loop: this.nodes.motionLoop.checked,
+      transition: {
+        fadeIn: Number(this.nodes.motionFadeIn.value),
+        fadeOut: Number(this.nodes.motionFadeOut.value)
+      }
     });
   }
 

@@ -47,8 +47,10 @@ export class EmoteController {
     if (this.motion) {
       this.dispatchMotionEvents(id, this.previousTime, this.time);
       const sample = sampleMotion(this.motion, this.time);
-      this.applyMotionFrame(sample.frame, rootMotionScale);
-      if (applyRig) this.rig?.apply(this.clock, locomotion, { id, phase: sample.phase, beat }, sample.frame);
+      const weight = motionWeight(this.motion, this.time);
+      const weightedFrame = { ...sample.frame, weight };
+      this.applyMotionFrame(weightedFrame, rootMotionScale * weight);
+      if (applyRig) this.rig?.apply(this.clock, locomotion, { id, phase: sample.phase, beat }, weightedFrame);
     } else {
       if (applyRig) this.rig?.apply(this.clock, locomotion, id ? { id, phase: t, beat } : null);
     }
@@ -149,4 +151,20 @@ export class EmoteController {
     const scale = root.scale || 1;
     this.visual.scale.multiplyScalar(1 + (scale - 1) * scaleFactor);
   }
+}
+
+function motionWeight(motion, time) {
+  const duration = Math.max(0.001, Number(motion?.duration) || 1);
+  const fadeIn = Math.max(0, Math.min(duration, Number(motion?.transition?.fadeIn) || 0));
+  const fadeOut = Math.max(0, Math.min(duration, Number(motion?.transition?.fadeOut) || 0));
+  const localTime = motion?.loop ? ((time % duration) + duration) % duration : Math.min(duration, Math.max(0, time));
+  const inWeight = fadeIn > 0 ? smooth01(localTime / fadeIn) : 1;
+  const outTime = duration - localTime;
+  const outWeight = !motion?.loop && fadeOut > 0 ? smooth01(outTime / fadeOut) : 1;
+  return Math.max(0, Math.min(1, Math.min(inWeight, outWeight)));
+}
+
+function smooth01(value) {
+  const x = Math.max(0, Math.min(1, value));
+  return x * x * (3 - 2 * x);
 }

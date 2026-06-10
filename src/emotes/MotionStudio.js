@@ -5,6 +5,10 @@ const LIBRARY_KEY = '256x:motion-library';
 const MOTION_VERSION = 1;
 export const MOTION_INTERPOLATION_MODES = ['smooth', 'linear', 'ease-in', 'ease-out', 'hold', 'snap'];
 export const MOTION_EVENT_EFFECTS = ['none', 'emote', 'motion', 'equip', 'coin', 'switch', 'prop', 'near'];
+export const DEFAULT_MOTION_TRANSITION = {
+  fadeIn: 0.12,
+  fadeOut: 0.18
+};
 
 export const DEFAULT_ROOT_POSE = {
   x: 0,
@@ -176,6 +180,7 @@ export function createDefaultMotion() {
     name: 'Local keyframe motion',
     duration: 2.4,
     loop: false,
+    transition: { ...DEFAULT_MOTION_TRANSITION },
     frames: [
       {
         time: 0,
@@ -225,6 +230,7 @@ export function normalizeMotion(motion = {}) {
     name: String(motion.name || 'Local keyframe motion').slice(0, 48),
     duration,
     loop: Boolean(motion.loop),
+    transition: normalizeTransition(motion.transition),
     frames: normalizedFrames.slice(0, 16)
   };
 }
@@ -333,6 +339,13 @@ function interpolateAlpha(t, mode = 'smooth') {
 
 function normalizeInterpolation(mode) {
   return MOTION_INTERPOLATION_MODES.includes(mode) ? mode : 'smooth';
+}
+
+function normalizeTransition(transition = {}) {
+  return {
+    fadeIn: clampNumber(transition.fadeIn, DEFAULT_MOTION_TRANSITION.fadeIn, 0, 2),
+    fadeOut: clampNumber(transition.fadeOut, DEFAULT_MOTION_TRANSITION.fadeOut, 0, 2)
+  };
 }
 
 function normalizeFrameEvent(event = {}) {
