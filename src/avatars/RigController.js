@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SkinWeightOverlay } from './SkinWeightOverlay.js';
 
 const TMP_EULER = new THREE.Euler();
 const TMP_QUAT = new THREE.Quaternion();
@@ -69,6 +70,7 @@ export class RigController {
     this.axisVisible = false;
     this.axisVersionKey = '';
     this.skinStats = inspectSkin(scene);
+    this.skinWeightOverlay = new SkinWeightOverlay(scene);
   }
 
   mapBones() {
@@ -386,7 +388,12 @@ export class RigController {
     this.axisVersionKey = '';
   }
 
+  toggleSkinWeights(visible) {
+    return this.skinWeightOverlay.setVisible(visible);
+  }
+
   dispose() {
+    this.skinWeightOverlay.dispose();
     this.clearAxisHelpers();
     if (this.skeletonHelper) {
       this.skeletonHelper.removeFromParent();
@@ -432,6 +439,7 @@ export class RigController {
         helperCount: this.axisHelpers.length,
         slots: this.axisHelpers.map((helper) => helper.userData.rigAxisSlot)
       },
+      skinWeightOverlay: this.skinWeightOverlay.summary(),
       animationReady: this.available && this.skinStats.skinnedMeshCount > 0,
       missingCoreBones,
       mapped,
@@ -528,7 +536,7 @@ function inspectSkin(root) {
   let influenceSamples = 0;
   let influenceTotal = 0;
   root.traverse((object) => {
-    if (!object.isMesh) return;
+    if (!object.isMesh || object.userData?.ignoreBounds) return;
     stats.meshCount += 1;
     const geometry = object.geometry;
     const vertices = geometry?.getAttribute('position')?.count || 0;

@@ -107,6 +107,7 @@ export class UIController {
       materialMode: this.root.querySelector('#material-mode'),
       showSkeleton: this.root.querySelector('#show-skeleton'),
       showRigAxes: this.root.querySelector('#show-rig-axes'),
+      showSkinWeights: this.root.querySelector('#show-skin-weights'),
       saveRig: this.root.querySelector('#save-rig-preset'),
       resetRig: this.root.querySelector('#reset-rig-preset'),
       copyRig: this.root.querySelector('#copy-rig-preset'),
@@ -276,6 +277,10 @@ export class UIController {
           <label class="toggle-row">
             <input id="show-rig-axes" type="checkbox" />
             <span>Show rig axes</span>
+          </label>
+          <label class="toggle-row">
+            <input id="show-skin-weights" type="checkbox" />
+            <span>Show skin weights</span>
           </label>
           <div class="rig-actions">
             <button id="save-rig-preset">Save preset</button>
@@ -566,6 +571,10 @@ export class UIController {
     });
     this.nodes.showRigAxes.addEventListener('change', () => {
       this.app.toggleRigAxes(this.nodes.showRigAxes.checked);
+      this.renderRig();
+    });
+    this.nodes.showSkinWeights.addEventListener('change', () => {
+      this.app.toggleSkinWeights(this.nodes.showSkinWeights.checked);
       this.renderRig();
     });
     this.nodes.saveRig.addEventListener('click', () => {
@@ -934,9 +943,13 @@ export class UIController {
       this.lastRigAssetId = summary.assetId;
       if (this.nodes.showSkeleton.checked) this.app.toggleSkeleton(true);
       if (this.nodes.showRigAxes.checked) this.app.toggleRigAxes(true);
+      if (this.nodes.showSkinWeights.checked) this.app.toggleSkinWeights(true);
     }
     if (document.activeElement !== this.nodes.showRigAxes) {
       this.nodes.showRigAxes.checked = Boolean(summary.axisOverlay?.visible);
+    }
+    if (document.activeElement !== this.nodes.showSkinWeights) {
+      this.nodes.showSkinWeights.checked = Boolean(summary.skinWeightOverlay?.requested);
     }
     if (this.nodes.rigProfile.value !== summary.profile) {
       this.nodes.rigProfile.value = summary.profile || 'relaxed';
@@ -968,6 +981,7 @@ export class UIController {
       ['Mats', summary.materials?.materialCount || 0],
       ['Tex', summary.materials?.textureCount || 0],
       ['Axes', summary.axisOverlay?.visible ? summary.axisOverlay.helperCount : 'off'],
+      ['Weights', summary.skinWeightOverlay?.visible ? summary.skinWeightOverlay.helperCount : 'off'],
       ['Clips', summary.animationClips?.length || 0],
       ['Anim', summary.animation?.activeSemantic || summary.animation?.active || 'procedural']
     ];
@@ -1005,6 +1019,15 @@ export class UIController {
       : 'Hidden; enable Show rig axes to inspect local bone orientation.';
     axes.append(axesTitle, axesText);
     wrap.append(axes);
+
+    const skinOverlay = document.createElement('div');
+    skinOverlay.className = 'rig-list';
+    const skinOverlayTitle = document.createElement('strong');
+    skinOverlayTitle.textContent = 'Skin weight overlay';
+    const skinOverlayText = document.createElement('span');
+    skinOverlayText.textContent = this.formatSkinOverlaySummary(summary);
+    skinOverlay.append(skinOverlayTitle, skinOverlayText);
+    wrap.append(skinOverlay);
 
     const skin = document.createElement('details');
     skin.className = 'rig-bones';
@@ -1209,6 +1232,13 @@ export class UIController {
       );
     }
     return lines.join('\n');
+  }
+
+  formatSkinOverlaySummary(summary) {
+    const overlay = summary.skinWeightOverlay || {};
+    if (!overlay.requested) return 'Hidden; enable Show skin weights to inspect vertex influence strength.';
+    if (!overlay.visible) return 'No skinned mesh with skinWeight attributes is available for heatmap display.';
+    return `${overlay.helperCount} overlay meshes / ${overlay.vertices || 0} vertices / zero ${overlay.zeroWeightVertices || 0} / weak ${overlay.weakWeightVertices || 0} / avg max ${overlay.averageMaxWeight || 0}`;
   }
 
   formatBoneMap(summary) {

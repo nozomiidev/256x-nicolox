@@ -106,7 +106,7 @@ export class MaterialController {
 function collectMeshes(root) {
   const meshes = [];
   root.traverse((object) => {
-    if (object.isMesh) meshes.push(object);
+    if (object.isMesh && !object.userData?.ignoreBounds) meshes.push(object);
   });
   return meshes;
 }

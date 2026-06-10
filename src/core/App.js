@@ -731,6 +731,10 @@ export class App {
     this.avatars.toggleLocalRigAxes(visible);
   }
 
+  toggleSkinWeights(visible) {
+    this.avatars.toggleLocalSkinWeights(visible);
+  }
+
   getRigSummary() {
     return this.avatars?.localRigSummary();
   }

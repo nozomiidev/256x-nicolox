@@ -47,6 +47,7 @@ The Rig tab inspects the selected local avatar and shows:
 - idle/walk/emote semantic mapping for embedded animation clips
 - a Clip workbench that can Preview, Loop, or return embedded clips to Auto idle/walk control
 - skeleton and mapped local-axis overlays for visual debugging
+- a skinned-mesh heatmap overlay for max skin-weight strength, weak weights, and zero-weight vertices
 - pose/tuning sliders for procedural animation, including stride, knee lift, foot roll, hip bounce, and body lean
 - an editable retarget map that binds normalized humanoid slots to actual runtime bone names
 
@@ -57,6 +58,8 @@ Runtime normalization computes avatar bounds from renderable meshes only. This a
 `src/avatars/RigController.js` layers idle breathing, grounded locomotion, airborne bracing, emotes, and authored pose frames. The locomotion layer now drives opposite arm swing, upper/lower legs, feet, hip bounce, torso counter-sway, and head compensation from saved tuning values, so small 256fes rigs can be adjusted without editing source code.
 
 The Rig tab can also render local XYZ axes on the mapped humanoid bones. These helpers are attached to the actual runtime bones, capped to the 15 normalized slots, hidden from avatar bounds, and disposed with the avatar so they are useful for retargeting and Blender/Unity-style orientation debugging without becoming part of the asset payload.
+
+`src/avatars/SkinWeightOverlay.js` builds temporary skinned helper meshes that share the source skeleton and color vertices by normalized max skin-weight strength. Zero-weight vertices show as a warning color, weakly concentrated vertices show warmer colors, and confident single-bone or dominant weights trend toward green. The helpers are marked out of bounds, material, and skin-stat collection so enabling the overlay does not mutate the source avatar or inflate diagnostics.
 
 `src/avatars/PlayerAvatar.js` emits local footstep contact events while grounded movement is active. `src/rendering/EffectsManager.js` turns those events into short-lived foot decals and dust particles, and the Debug tab reports active FX and footstep decal counts so locomotion feedback can be checked without profiling tools.
 

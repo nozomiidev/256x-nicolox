@@ -278,6 +278,10 @@ export class PlayerAvatar {
     this.rig.toggleAxes(visible);
   }
 
+  toggleSkinWeights(visible) {
+    this.rig.toggleSkinWeights(visible);
+  }
+
   rigSummary() {
     const animation = this.clipAnimation.summary();
     const expressions = this.expressions.summary();
@@ -306,7 +310,7 @@ function computeMeshBounds(root) {
   const meshBounds = new THREE.Box3();
   let hasMesh = false;
   root.traverse((object) => {
-    if (!object.isMesh || !object.geometry) return;
+    if (!object.isMesh || !object.geometry || object.userData?.ignoreBounds) return;
     const geometry = object.geometry;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
     if (!geometry.boundingBox) return;

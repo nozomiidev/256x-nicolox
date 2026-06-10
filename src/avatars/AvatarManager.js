@@ -208,6 +208,10 @@ export class AvatarManager {
     this.localAvatar?.toggleRigAxes(visible);
   }
 
+  toggleLocalSkinWeights(visible) {
+    this.localAvatar?.toggleSkinWeights(visible);
+  }
+
   localRigSummary() {
     return this.localAvatar?.rigSummary() || null;
   }
