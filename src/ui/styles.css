@@ -609,7 +609,7 @@ textarea {
 .rig-sliders label,
 .motion-sliders label {
   display: grid;
-  grid-template-columns: 82px 1fr;
+  grid-template-columns: 92px 1fr;
   align-items: center;
   gap: 8px;
   color: #40504c;

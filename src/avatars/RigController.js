@@ -10,15 +10,25 @@ export const DEFAULT_RIG_TUNING = {
   armY: 0.95,
   armZ: 0.45,
   walkSwing: 1,
+  walkStride: 1,
+  kneeLift: 1,
+  footRoll: 1,
+  hipBounce: 1,
+  bodyLean: 1,
   idle: 1
 };
 
-const RIG_TUNING_LIMITS = {
+export const RIG_TUNING_LIMITS = {
   armDrop: [-2, 2],
   armX: [-2, 2],
   armY: [-2, 2],
   armZ: [-2, 2],
   walkSwing: [0, 2],
+  walkStride: [0, 2],
+  kneeLift: [0, 2],
+  footRoll: [0, 2],
+  hipBounce: [0, 2],
+  bodyLean: [0, 2],
   idle: [0, 2]
 };
 
@@ -114,7 +124,8 @@ export class RigController {
     if (profile === 'relaxed') this.applyReadableRestPose();
     if (profile === 'a-pose') this.applyAPose();
     this.applyIdle(time);
-    if (locomotion?.moving) this.applyWalk(time, locomotion.speed || 1);
+    if (locomotion?.grounded === false) this.applyAirborne(locomotion.speed || 0);
+    else if (locomotion?.moving) this.applyWalk(time, locomotion.speed || 1);
     if (emote?.id) this.applyEmote(emote.id, emote.phase, emote.beat);
     if (poseOverride?.pose) this.applyPose(poseOverride.pose);
     this.tuning = baseTuning;
@@ -142,15 +153,45 @@ export class RigController {
   }
 
   applyWalk(time, speed) {
-    const t = time * (7.5 + speed * 1.4);
-    const swing = Math.sin(t) * this.tuning.walkSwing;
-    const counter = Math.sin(t + Math.PI) * this.tuning.walkSwing;
+    const speedScale = Math.min(1.5, Math.max(0.35, Number(speed) || 1));
+    const t = time * (7.5 + speedScale * 1.4);
+    const rawSwing = Math.sin(t);
+    const rawCounter = Math.sin(t + Math.PI);
+    const swing = rawSwing * this.tuning.walkSwing;
+    const counter = rawCounter * this.tuning.walkSwing;
+    const stride = 0.42 * this.tuning.walkStride;
+    const knee = 0.5 * this.tuning.kneeLift;
+    const foot = 0.32 * this.tuning.footRoll;
+    const bounce = Math.abs(Math.sin(t)) * this.tuning.hipBounce;
+    const sway = Math.sin(t) * this.tuning.bodyLean;
+    const leftForward = Math.max(0, counter);
+    const rightForward = Math.max(0, swing);
+    const leftBack = Math.max(0, swing);
+    const rightBack = Math.max(0, counter);
+
+    this.additiveRotate('hips', bounce * 0.035 * speedScale, 0, sway * 0.045);
+    this.additiveRotate('spine', -0.035 * this.tuning.bodyLean * speedScale, -sway * 0.055, -sway * 0.035);
+    this.additiveRotate('head', 0.02 * this.tuning.bodyLean * speedScale, sway * 0.035, sway * 0.025);
     this.rotate('leftUpperArm', this.tuning.armX + swing * 0.34, this.tuning.armY, this.tuning.armZ);
     this.rotate('rightUpperArm', this.tuning.armX + counter * 0.34, -this.tuning.armY, -this.tuning.armZ);
-    this.rotate('leftUpperLeg', counter * 0.42, 0, 0);
-    this.rotate('rightUpperLeg', swing * 0.42, 0, 0);
-    this.rotate('leftLowerLeg', Math.max(0, swing) * 0.42, 0, 0);
-    this.rotate('rightLowerLeg', Math.max(0, counter) * 0.42, 0, 0);
+    this.rotate('leftUpperLeg', counter * stride + leftForward * 0.16, 0, -sway * 0.035);
+    this.rotate('rightUpperLeg', swing * stride + rightForward * 0.16, 0, -sway * 0.035);
+    this.rotate('leftLowerLeg', leftForward * knee + leftBack * 0.14, 0, 0);
+    this.rotate('rightLowerLeg', rightForward * knee + rightBack * 0.14, 0, 0);
+    this.rotate('leftFoot', -leftForward * foot + leftBack * foot * 0.35, 0, 0);
+    this.rotate('rightFoot', -rightForward * foot + rightBack * foot * 0.35, 0, 0);
+  }
+
+  applyAirborne(speed) {
+    const brace = Math.min(1, 0.45 + Math.max(0, Number(speed) || 0) * 0.22);
+    this.additiveRotate('spine', -0.08 * this.tuning.bodyLean * brace, 0, 0);
+    this.additiveRotate('head', 0.05 * brace, 0, 0);
+    this.additiveRotate('leftUpperArm', -0.28 * brace, 0, 0.28 * brace);
+    this.additiveRotate('rightUpperArm', -0.28 * brace, 0, -0.28 * brace);
+    this.rotate('leftUpperLeg', 0.24 * brace, 0, 0);
+    this.rotate('rightUpperLeg', 0.24 * brace, 0, 0);
+    this.rotate('leftLowerLeg', -0.18 * brace, 0, 0);
+    this.rotate('rightLowerLeg', -0.18 * brace, 0, 0);
   }
 
   applyEmote(id, phase, beat) {
@@ -202,6 +243,14 @@ export class RigController {
     TMP_EULER.set(x, y, z, 'XYZ');
     TMP_QUAT.setFromEuler(TMP_EULER);
     bone.quaternion.copy(this.rest.get(bone)).multiply(TMP_QUAT);
+  }
+
+  additiveRotate(key, x = 0, y = 0, z = 0) {
+    const bone = this.map[key];
+    if (!bone) return;
+    TMP_EULER.set(x, y, z, 'XYZ');
+    TMP_QUAT.setFromEuler(TMP_EULER);
+    bone.quaternion.multiply(TMP_QUAT);
   }
 
   bone(key) {
@@ -479,6 +528,10 @@ function collectMaterialTextures(material, textures) {
 
 function normalizeProfile(profile) {
   return ['rest', 'a-pose', 'relaxed'].includes(profile) ? profile : 'relaxed';
+}
+
+export function normalizeRigTuning(...patches) {
+  return createTuning(...patches);
 }
 
 function createTuning(...patches) {

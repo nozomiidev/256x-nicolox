@@ -79,6 +79,11 @@ export class AssetRegistry {
           armY: 0.95,
           armZ: 0.45,
           walkSwing: 1,
+          walkStride: 1,
+          kneeLift: 1,
+          footRoll: 1,
+          hipBounce: 1,
+          bodyLean: 1,
           idle: 1
         }
       },

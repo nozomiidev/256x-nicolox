@@ -138,6 +138,11 @@ export class UIController {
       armY: this.root.querySelector('#rig-arm-y'),
       armZ: this.root.querySelector('#rig-arm-z'),
       walkSwing: this.root.querySelector('#rig-walk-swing'),
+      walkStride: this.root.querySelector('#rig-walk-stride'),
+      kneeLift: this.root.querySelector('#rig-knee-lift'),
+      footRoll: this.root.querySelector('#rig-foot-roll'),
+      hipBounce: this.root.querySelector('#rig-hip-bounce'),
+      bodyLean: this.root.querySelector('#rig-body-lean'),
       idleAmount: this.root.querySelector('#rig-idle'),
       loading: this.root.querySelector('#loading-line'),
       errors: this.root.querySelector('#error-line'),
@@ -274,6 +279,26 @@ export class UIController {
             <label>
               <span>Walk swing</span>
               <input id="rig-walk-swing" type="range" min="0" max="2" step="0.05" value="1" />
+            </label>
+            <label>
+              <span>Stride</span>
+              <input id="rig-walk-stride" type="range" min="0" max="2" step="0.05" value="1" />
+            </label>
+            <label>
+              <span>Knee lift</span>
+              <input id="rig-knee-lift" type="range" min="0" max="2" step="0.05" value="1" />
+            </label>
+            <label>
+              <span>Foot roll</span>
+              <input id="rig-foot-roll" type="range" min="0" max="2" step="0.05" value="1" />
+            </label>
+            <label>
+              <span>Hip bounce</span>
+              <input id="rig-hip-bounce" type="range" min="0" max="2" step="0.05" value="1" />
+            </label>
+            <label>
+              <span>Body lean</span>
+              <input id="rig-body-lean" type="range" min="0" max="2" step="0.05" value="1" />
             </label>
             <label>
               <span>Idle motion</span>
@@ -523,7 +548,19 @@ export class UIController {
       this.app.setRigBoneMap({ [select.dataset.rigBoneSlot]: select.value });
       this.renderRig();
     });
-    [this.nodes.armDrop, this.nodes.armX, this.nodes.armY, this.nodes.armZ, this.nodes.walkSwing, this.nodes.idleAmount].forEach((input) => {
+    [
+      this.nodes.armDrop,
+      this.nodes.armX,
+      this.nodes.armY,
+      this.nodes.armZ,
+      this.nodes.walkSwing,
+      this.nodes.walkStride,
+      this.nodes.kneeLift,
+      this.nodes.footRoll,
+      this.nodes.hipBounce,
+      this.nodes.bodyLean,
+      this.nodes.idleAmount
+    ].forEach((input) => {
       input.addEventListener('input', () => this.applyRigTuning());
     });
     [this.nodes.motionName, this.nodes.motionDuration, this.nodes.motionLoop].forEach((input) => {
@@ -683,6 +720,11 @@ export class UIController {
       armY: Number(this.nodes.armY.value),
       armZ: Number(this.nodes.armZ.value),
       walkSwing: Number(this.nodes.walkSwing.value),
+      walkStride: Number(this.nodes.walkStride.value),
+      kneeLift: Number(this.nodes.kneeLift.value),
+      footRoll: Number(this.nodes.footRoll.value),
+      hipBounce: Number(this.nodes.hipBounce.value),
+      bodyLean: Number(this.nodes.bodyLean.value),
       idle: Number(this.nodes.idleAmount.value)
     });
     this.renderRig();
@@ -859,6 +901,11 @@ export class UIController {
     if (document.activeElement !== this.nodes.armY) this.nodes.armY.value = summary.tuning?.armY ?? 0.95;
     if (document.activeElement !== this.nodes.armZ) this.nodes.armZ.value = summary.tuning?.armZ ?? 0.45;
     if (document.activeElement !== this.nodes.walkSwing) this.nodes.walkSwing.value = summary.tuning?.walkSwing ?? 1;
+    if (document.activeElement !== this.nodes.walkStride) this.nodes.walkStride.value = summary.tuning?.walkStride ?? 1;
+    if (document.activeElement !== this.nodes.kneeLift) this.nodes.kneeLift.value = summary.tuning?.kneeLift ?? 1;
+    if (document.activeElement !== this.nodes.footRoll) this.nodes.footRoll.value = summary.tuning?.footRoll ?? 1;
+    if (document.activeElement !== this.nodes.hipBounce) this.nodes.hipBounce.value = summary.tuning?.hipBounce ?? 1;
+    if (document.activeElement !== this.nodes.bodyLean) this.nodes.bodyLean.value = summary.tuning?.bodyLean ?? 1;
     if (document.activeElement !== this.nodes.idleAmount) this.nodes.idleAmount.value = summary.tuning?.idle ?? 1;
     this.renderRigBoneMap(summary);
     const chips = [
@@ -1222,6 +1269,11 @@ export class UIController {
     set(this.nodes.armY, tuning.armY);
     set(this.nodes.armZ, tuning.armZ);
     set(this.nodes.walkSwing, tuning.walkSwing);
+    set(this.nodes.walkStride, tuning.walkStride);
+    set(this.nodes.kneeLift, tuning.kneeLift);
+    set(this.nodes.footRoll, tuning.footRoll);
+    set(this.nodes.hipBounce, tuning.hipBounce);
+    set(this.nodes.bodyLean, tuning.bodyLean);
     set(this.nodes.idleAmount, tuning.idle);
   }
 
@@ -1467,6 +1519,11 @@ export class UIController {
         armY: Number(this.nodes.armY.value),
         armZ: Number(this.nodes.armZ.value),
         walkSwing: Number(this.nodes.walkSwing.value),
+        walkStride: Number(this.nodes.walkStride.value),
+        kneeLift: Number(this.nodes.kneeLift.value),
+        footRoll: Number(this.nodes.footRoll.value),
+        hipBounce: Number(this.nodes.hipBounce.value),
+        bodyLean: Number(this.nodes.bodyLean.value),
         idle: Number(this.nodes.idleAmount.value)
       }
     };
@@ -1485,22 +1542,54 @@ export class UIController {
   async copySignal() {
     const text = this.nodes.localSignal.value;
     if (!text) return;
-    await navigator.clipboard?.writeText(text);
-    this.toast('Signal copied', 'good');
+    await this.copyText(text, 'Signal copied');
   }
 
   async copyRigPreset() {
     const text = this.app.exportRigPreset?.();
     if (!text) return;
-    await navigator.clipboard?.writeText(text);
-    this.toast('Rig JSON copied', 'good');
+    await this.copyText(text, 'Rig JSON copied');
   }
 
   async copyMotionJson() {
     const text = this.app.exportMotionDraft?.();
     if (!text) return;
-    await navigator.clipboard?.writeText(text);
-    this.toast('Motion JSON copied', 'good');
+    await this.copyText(text, 'Motion JSON copied');
+  }
+
+  async copyText(text, successMessage) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(text);
+      this.toast(successMessage, 'good');
+      return true;
+    } catch {
+      if (this.fallbackCopyText(text)) {
+        this.toast(successMessage, 'good');
+        return true;
+      }
+      this.toast('Copy blocked by browser permissions', 'bad');
+      return false;
+    }
+  }
+
+  fallbackCopyText(text) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.left = '-9999px';
+    area.style.top = '0';
+    document.body.append(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand?.('copy') === true;
+    } catch {
+      ok = false;
+    }
+    area.remove();
+    return ok;
   }
 
   async updateQr(text) {

@@ -1,4 +1,4 @@
-import { normalizeBoneMap } from './RigController.js';
+import { DEFAULT_RIG_TUNING, normalizeBoneMap, normalizeRigTuning } from './RigController.js';
 
 const STORAGE_PREFIX = '256x:rig-preset:';
 const RIG_PRESET_VERSION = 1;
@@ -42,20 +42,8 @@ function normalizePreset(preset = {}) {
     version: RIG_PRESET_VERSION,
     profile: ['rest', 'a-pose', 'relaxed'].includes(preset.profile) ? preset.profile : 'relaxed',
     boneMap: normalizeBoneMap(preset.boneMap),
-    tuning: {
-      armDrop: numberOr(preset.tuning?.armDrop, 1),
-      armX: numberOr(preset.tuning?.armX, 0.15),
-      armY: numberOr(preset.tuning?.armY, 0.95),
-      armZ: numberOr(preset.tuning?.armZ, 0.45),
-      walkSwing: numberOr(preset.tuning?.walkSwing, 1),
-      idle: numberOr(preset.tuning?.idle, 1)
-    }
+    tuning: normalizeRigTuning(DEFAULT_RIG_TUNING, preset.tuning)
   };
-}
-
-function numberOr(value, fallback) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : fallback;
 }
 
 function canUseStorage() {

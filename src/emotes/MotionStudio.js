@@ -1,3 +1,5 @@
+import { DEFAULT_RIG_TUNING, normalizeRigTuning } from '../avatars/RigController.js';
+
 const STORAGE_KEY = '256x:motion-draft';
 const LIBRARY_KEY = '256x:motion-library';
 const MOTION_VERSION = 1;
@@ -182,7 +184,7 @@ export function createDefaultMotion() {
         event: { effect: 'none', bubble: '' },
         root: { ...DEFAULT_ROOT_POSE },
         pose: clonePose(DEFAULT_BONE_POSE),
-        tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
+        tuning: tuning({ walkSwing: 0.5 })
       },
       {
         time: 1.2,
@@ -197,7 +199,7 @@ export function createDefaultMotion() {
           leftUpperArm: { x: -0.9, y: 0.35, z: 0.5 },
           rightUpperArm: { x: -1.15, y: -0.35, z: -0.62 }
         },
-        tuning: { armDrop: 1.2, armX: -0.15, armY: 1.25, armZ: 0.7, walkSwing: 1.2, idle: 1.2 }
+        tuning: tuning({ armDrop: 1.2, armX: -0.15, armY: 1.25, armZ: 0.7, walkSwing: 1.2, hipBounce: 1.2, idle: 1.2 })
       },
       {
         time: 2.4,
@@ -206,7 +208,7 @@ export function createDefaultMotion() {
         event: { effect: 'none', bubble: '' },
         root: { ...DEFAULT_ROOT_POSE },
         pose: clonePose(DEFAULT_BONE_POSE),
-        tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
+        tuning: tuning({ walkSwing: 0.5 })
       }
     ]
   });
@@ -243,14 +245,7 @@ export function normalizeFrame(frame = {}, duration = 2.4) {
       scale: clampNumber(frame.root?.scale, 1, 0.25, 2)
     },
     pose: normalizePose(frame.pose),
-    tuning: {
-      armDrop: clampNumber(frame.tuning?.armDrop, 1, -2, 2),
-      armX: clampNumber(frame.tuning?.armX, 0.15, -2, 2),
-      armY: clampNumber(frame.tuning?.armY, 0.95, -2, 2),
-      armZ: clampNumber(frame.tuning?.armZ, 0.45, -2, 2),
-      walkSwing: clampNumber(frame.tuning?.walkSwing, 1, 0, 2),
-      idle: clampNumber(frame.tuning?.idle, 1, 0, 2)
-    }
+    tuning: tuning(frame.tuning)
   };
 }
 
@@ -345,6 +340,10 @@ function normalizeFrameEvent(event = {}) {
     effect: MOTION_EVENT_EFFECTS.includes(event?.effect) ? event.effect : 'none',
     bubble: cleanText(event?.bubble, 96)
   };
+}
+
+function tuning(patch = {}) {
+  return normalizeRigTuning(DEFAULT_RIG_TUNING, patch);
 }
 
 function cleanText(value, max = 96) {

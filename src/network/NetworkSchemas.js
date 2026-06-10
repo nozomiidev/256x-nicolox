@@ -130,6 +130,11 @@ function cleanMotion(motion) {
         armY: clampNumber(frame?.tuning?.armY, 0.95, -2, 2),
         armZ: clampNumber(frame?.tuning?.armZ, 0.45, -2, 2),
         walkSwing: clampNumber(frame?.tuning?.walkSwing, 1, 0, 2),
+        walkStride: clampNumber(frame?.tuning?.walkStride, 1, 0, 2),
+        kneeLift: clampNumber(frame?.tuning?.kneeLift, 1, 0, 2),
+        footRoll: clampNumber(frame?.tuning?.footRoll, 1, 0, 2),
+        hipBounce: clampNumber(frame?.tuning?.hipBounce, 1, 0, 2),
+        bodyLean: clampNumber(frame?.tuning?.bodyLean, 1, 0, 2),
         idle: clampNumber(frame?.tuning?.idle, 1, 0, 2)
       }
     }))

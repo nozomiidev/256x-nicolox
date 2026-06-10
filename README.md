@@ -19,7 +19,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
   - `Free LP Fishbowl` glTF prop.
 - Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
 - Six built-in keyframe emotes for every model: wave, clap, jump, sit, dance, point. Bone-rigged avatars use keyed head/spine/arm/leg poses; static avatars use root motion fallback.
-- Rig tab with humanoid bone mapping, manual retarget overrides, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, expression morph diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
+- Rig tab with humanoid bone mapping, manual retarget overrides, skeleton overlay, procedural bone animation tuning, gait controls for stride/knee/foot/hip/body lean, skinning/weight diagnostics, expression morph diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
 - Make tab for keyframe-style motion authoring: load editable versions of the six built-in emotes, start from reusable XYZ pose presets, capture root position, facing, center-of-mass bounce, scale, current rig tuning, 15-channel humanoid XYZ keyed poses, per-key interpolation curves, and per-key FX/bubble markers into a reusable JSON motion, mirror/reset poses, select/load/update/duplicate/remove keyframes, scrub a timeline preview, show 3D root/path and onion-skin pose overlays, inspect frame/channel/network budgets, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
@@ -106,6 +106,11 @@ Each avatar can also carry a `rig` block:
       "armY": 0.95,
       "armZ": 0.45,
       "walkSwing": 1,
+      "walkStride": 1,
+      "kneeLift": 1,
+      "footRoll": 1,
+      "hipBounce": 1,
+      "bodyLean": 1,
       "idle": 1
     },
     "boneAliases": {

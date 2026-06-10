@@ -45,12 +45,14 @@ The Rig tab inspects the selected local avatar and shows:
 - loaded animation clips when present
 - idle/walk/emote semantic mapping for embedded animation clips
 - a skeleton overlay for visual debugging
-- pose/tuning sliders for procedural animation
+- pose/tuning sliders for procedural animation, including stride, knee lift, foot roll, hip bounce, and body lean
 - an editable retarget map that binds normalized humanoid slots to actual runtime bone names
 
 Per-avatar tuning and manual bone maps can be saved to localStorage, reset to the manifest default, or copied as JSON. `boneAliases` is best for improving automatic detection across a family of similarly named models; `boneMap` is best when a concrete VRM/FBX/GLB sample needs an exact slot-to-bone override. This keeps MVP iteration fast while preserving a clean path to move good presets back into `public/manifest/avatars.json`.
 
 Runtime normalization computes avatar bounds from renderable meshes only. This avoids VRM/Unity helper nodes such as SpringBone colliders while still giving skinned meshes, static meshes, and FBX imports stable floor alignment and display height.
+
+`src/avatars/RigController.js` layers idle breathing, grounded locomotion, airborne bracing, emotes, and authored pose frames. The locomotion layer now drives opposite arm swing, upper/lower legs, feet, hip bounce, torso counter-sway, and head compensation from saved tuning values, so small 256fes rigs can be adjusted without editing source code.
 
 `src/avatars/ClipAnimationController.js` maps embedded animation clip names to idle, walk, and the six baseline emotes. If a clip has quaternion tracks, it is allowed to drive the skeleton and the procedural rig layer stops overwriting those bones. The current bundled 256fes samples expose no usable embedded clips in Three.js, so the default visible animation path is procedural rigging plus authored bone-pose motion frames.
 

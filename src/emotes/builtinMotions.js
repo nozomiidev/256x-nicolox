@@ -8,6 +8,11 @@ const BASE_TUNING = {
   armY: 0.5,
   armZ: 0.18,
   walkSwing: 0.55,
+  walkStride: 0.8,
+  kneeLift: 0.75,
+  footRoll: 0.7,
+  hipBounce: 0.8,
+  bodyLean: 0.75,
   idle: 0.8
 };
 
