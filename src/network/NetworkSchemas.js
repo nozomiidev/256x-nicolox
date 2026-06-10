@@ -53,6 +53,7 @@ function cleanPayload(type, payload = {}) {
       id: sanitizeText(payload.id, 96),
       name: sanitizeText(payload.name, 32),
       avatarId: sanitizeText(payload.avatarId, 96),
+      heldItemId: sanitizeText(payload.heldItemId, 32) || 'none',
       position: cleanVector(payload.position),
       rotationY: finiteNumber(payload.rotationY, 0),
       score: finiteNumber(payload.score, 0)

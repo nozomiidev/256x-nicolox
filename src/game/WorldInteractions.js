@@ -118,6 +118,7 @@ export class WorldInteractions {
     if (!this.proximityShown && local.position.distanceTo(new THREE.Vector3(0, 0, -5.9)) < 1.7) {
       this.proximityShown = true;
       this.bus.emit('ui:toast', { tone: 'good', message: '256fes plaza trigger' });
+      this.bus.emit('fx:ring', { kind: 'near', position: local.position });
       this.network.send('interaction', { id: 'plaza-sign', action: 'near', value: true });
     }
     for (const [id, coin] of this.coins) {
@@ -132,6 +133,7 @@ export class WorldInteractions {
     if (interaction.kind === 'coin') this.collectCoin(interaction.id, true);
     if (interaction.kind === 'prop') {
       this.bus.emit('ui:toast', { tone: 'neutral', message: 'Free LP Fishbowl / SkywolfGameStudios' });
+      this.bus.emit('fx:ring', { kind: 'prop', position: this.avatars.localObject()?.position || [0, 0, 0] });
       this.network.send('interaction', { id: interaction.id, action: 'inspect', value: Date.now() });
     }
   }
@@ -142,6 +144,9 @@ export class WorldInteractions {
     lever.rotation.z = this.switchState ? -0.65 : 0.65;
     lever.material.color.set(this.switchState ? '#2a9d8f' : '#e76f51');
     this.renderer.scene.background.set(this.switchState ? '#f1faee' : '#94d2bd');
+    const switchPosition = lever.getWorldPosition(new THREE.Vector3());
+    this.bus.emit('fx:ring', { kind: 'switch', position: switchPosition });
+    this.bus.emit('fx:burst', { kind: 'switch', position: switchPosition, count: 10 });
     if (announce) {
       this.network.send('gameEvent', { id: 'sync-switch', action: 'toggle', value: this.switchState });
     }
@@ -150,9 +155,12 @@ export class WorldInteractions {
   collectCoin(id, announce = false) {
     const coin = this.coins.get(id);
     if (!coin?.visible) return;
+    const position = coin.position.clone();
     coin.visible = false;
     this.store.set((state) => ({ ...state, score: state.score + 1 }));
     this.bus.emit('ui:toast', { tone: 'good', message: '+1 coin' });
+    this.bus.emit('fx:burst', { kind: 'coin', position, count: 12 });
+    this.bus.emit('fx:ring', { kind: 'coin', position });
     if (announce) this.network.send('gameEvent', { id, action: 'collect', value: true });
   }
 
@@ -164,7 +172,11 @@ export class WorldInteractions {
     }
     if (action === 'collect') {
       const coin = this.coins.get(id);
-      if (coin) coin.visible = false;
+      if (coin) {
+        const position = coin.position.clone();
+        coin.visible = false;
+        this.bus.emit('fx:burst', { kind: 'coin', position, count: 8 });
+      }
     }
   }
 

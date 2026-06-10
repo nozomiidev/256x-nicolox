@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AssetLoader } from '../assets/AssetLoader.js';
 import { AssetRegistry } from '../assets/AssetRegistry.js';
 import { AvatarManager } from '../avatars/AvatarManager.js';
+import { normalizeHeldItemId } from '../avatars/AttachmentController.js';
 import { ChatManager } from '../chat/ChatManager.js';
 import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
@@ -11,6 +12,7 @@ import { NetworkAdapter } from '../network/NetworkAdapter.js';
 import { WebRTCSignalingAdapter } from '../network/WebRTCSignalingAdapter.js';
 import { PhysicsWorld } from '../physics/PhysicsWorld.js';
 import { CameraController } from '../rendering/CameraController.js';
+import { EffectsManager } from '../rendering/EffectsManager.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { createId } from '../utils/id.js';
 import { sanitizeText } from '../utils/sanitize.js';
@@ -28,6 +30,7 @@ export class App {
     this.store = new StateStore();
     this.registry = new AssetRegistry({ store: this.store, bus: this.bus });
     this.renderer = new Renderer({ canvas, bus: this.bus, store: this.store });
+    this.effects = new EffectsManager({ renderer: this.renderer, bus: this.bus });
     this.camera = new CameraController({ renderer: this.renderer });
     this.physics = new PhysicsWorld();
     this.loader = new AssetLoader({ registry: this.registry, bus: this.bus, store: this.store });
@@ -102,10 +105,12 @@ export class App {
     const storedName = sanitizeText(localStorage.getItem('256x:name') || DEFAULT_PLAYER.name, 32);
     const storedAvatar = localStorage.getItem('256x:avatar') || DEFAULT_PLAYER.avatarId;
     const avatarId = this.registry.avatars.has(storedAvatar) ? storedAvatar : DEFAULT_PLAYER.avatarId;
+    const heldItemId = normalizeHeldItemId(localStorage.getItem('256x:held-item') || 'none');
     const player = {
       id: sessionStorage.getItem('256x:player-id') || createId('player'),
       name: storedName || DEFAULT_PLAYER.name,
       avatarId,
+      heldItemId,
       position: [...DEFAULT_PLAYER.spawn],
       rotationY: 0
     };
@@ -176,6 +181,7 @@ export class App {
       id: payload.id || message.from,
       name: payload.name || 'Peer',
       avatarId: payload.avatarId || DEFAULT_PLAYER.avatarId,
+      heldItemId: normalizeHeldItemId(payload.heldItemId),
       position: payload.position || [0, 0, 0],
       rotationY: payload.rotationY || 0,
       score: payload.score || 0,
@@ -210,6 +216,7 @@ export class App {
     const dt = Math.min(0.05, this.renderer.clock.getDelta());
     this.stepLocalPlayer(dt);
     this.world.update(dt);
+    this.effects.update(dt);
     this.camera.update(this.avatars.localObject(), dt);
     this.avatars.update(dt, this.renderer.camera);
     this.syncTransform();
@@ -268,6 +275,7 @@ export class App {
       id: local.id,
       name: local.name,
       avatarId: local.avatarId,
+      heldItemId: local.heldItemId || 'none',
       position: transform?.position || local.position,
       rotationY: transform?.rotationY || 0,
       score: this.store.get().score
@@ -293,6 +301,7 @@ export class App {
     });
     localStorage.setItem('256x:avatar', avatarId);
     await this.avatars.replaceAvatar(this.store.get().localPlayer.id, avatarId);
+    this.avatars.setLocalHeldItem(this.store.get().localPlayer.heldItemId);
     this.network.send('state', this.localStatePayload());
     this.bus.emit('ui:toast', { tone: 'good', message: 'Avatar changed' });
   }
@@ -311,6 +320,7 @@ export class App {
     const local = this.store.get().localPlayer;
     this.avatars.playEmote(local.id, id, duration);
     this.network.send('emote', { id, duration });
+    this.emitLocalEffect(id === 'jump' ? 'motion' : 'emote');
     if (id === 'jump') this.queueJump();
   }
 
@@ -319,7 +329,21 @@ export class App {
     const local = this.store.get().localPlayer;
     this.avatars.playEmote(local.id, 'motion', motion.duration, motion);
     this.network.send('emote', { id: 'motion', duration: motion.duration, motion });
+    this.emitLocalEffect('motion');
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion playback started' });
+  }
+
+  setHeldItem(itemId) {
+    const heldItemId = normalizeHeldItemId(itemId);
+    localStorage.setItem('256x:held-item', heldItemId);
+    this.store.set((state) => {
+      const localPlayer = { ...state.localPlayer, heldItemId };
+      return { ...state, localPlayer };
+    });
+    this.avatars.setLocalHeldItem(heldItemId);
+    this.network.send('state', this.localStatePayload());
+    this.emitLocalEffect('equip');
+    this.bus.emit('ui:toast', { tone: 'good', message: heldItemId === 'none' ? 'Hands empty' : 'Item equipped' });
   }
 
   getMotionDraft() {
@@ -414,5 +438,13 @@ export class App {
 
   getRigSummary() {
     return this.avatars?.localRigSummary();
+  }
+
+  emitLocalEffect(kind) {
+    const object = this.avatars?.localObject();
+    if (!object) return;
+    const position = object.position.clone();
+    this.bus.emit('fx:ring', { kind, position });
+    if (kind !== 'emote') this.bus.emit('fx:burst', { kind, position, count: 7 });
   }
 }

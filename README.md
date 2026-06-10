@@ -21,6 +21,8 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Six fallback emotes for every model: wave, clap, jump, sit, dance, point.
 - Rig tab with humanoid bone mapping, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, and per-avatar local rig preset save/reset/export.
 - Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, and current rig tuning into a reusable JSON motion, then preview it locally and sync it over P2P as an emote payload.
+- Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
+- Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
 - Synced message types for hello/join/leave/state/transform/chat/emote/interaction/gameEvent.
 
@@ -36,9 +38,12 @@ Open `http://127.0.0.1:5173/`.
 Build:
 
 ```bash
+npm run validate:assets
 npm run build
 npm run preview
 ```
+
+`npm run check` runs asset validation and the production build.
 
 ## P2P Manual Signaling
 
@@ -109,8 +114,9 @@ The Make tab is a lightweight in-browser motion workbench. Set a duration, choos
 `src/core/App.js` wires small replaceable managers:
 
 - `rendering`: Three.js scene, camera, labels, interaction raycasts.
+- `rendering/EffectsManager`: transient low-cost VFX for actions and world events.
 - `assets`: manifest registry, GLB/glTF/VRM loader, local D&D import.
-- `avatars`: player avatar instances, rig presets, humanoid bone mapping, skinning diagnostics, and fallback procedural emotes.
+- `avatars`: player avatar instances, held item attachments, rig presets, humanoid bone mapping, skinning diagnostics, and fallback procedural emotes.
 - `emotes`: built-in procedural emotes plus compact JSON keyframe motion drafts for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.

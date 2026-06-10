@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { HELD_ITEMS } from '../avatars/AttachmentController.js';
 import { APP_VERSION } from '../config/constants.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { sanitizeText } from '../utils/sanitize.js';
@@ -53,6 +54,7 @@ export class UIController {
       motionRotZ: this.root.querySelector('#motion-rot-z'),
       motionScale: this.root.querySelector('#motion-scale'),
       motionFrames: this.root.querySelector('#motion-frames'),
+      heldItem: this.root.querySelector('#held-item'),
       armDrop: this.root.querySelector('#rig-arm-drop'),
       armX: this.root.querySelector('#rig-arm-x'),
       armY: this.root.querySelector('#rig-arm-y'),
@@ -111,6 +113,12 @@ export class UIController {
             <span id="network-state" class="status-pill">offline</span>
             <span>Score <strong id="score-value">0</strong></span>
           </div>
+          <label class="field">
+            <span>Held item</span>
+            <select id="held-item">
+              ${HELD_ITEMS.map((item) => `<option value="${item.id}">${item.label}</option>`).join('')}
+            </select>
+          </label>
           <div class="signal-actions">
             <button id="host-offer">Host offer</button>
             <button id="guest-answer">Guest answer</button>
@@ -273,6 +281,7 @@ export class UIController {
     );
     this.root.querySelector('#disconnect').addEventListener('click', () => this.app.disconnect());
     this.root.querySelector('#reset-world').addEventListener('click', () => this.app.resetWorld());
+    this.nodes.heldItem.addEventListener('change', () => this.app.setHeldItem(this.nodes.heldItem.value));
     this.nodes.rigProfile.addEventListener('change', () => {
       this.app.setRigProfile(this.nodes.rigProfile.value);
       this.renderRig();
@@ -408,6 +417,7 @@ export class UIController {
 
   render(state) {
     if (document.activeElement !== this.nodes.name) this.nodes.name.value = state.localPlayer?.name || '';
+    if (document.activeElement !== this.nodes.heldItem) this.nodes.heldItem.value = state.localPlayer?.heldItemId || 'none';
     this.renderAvatars(state);
     this.renderAssetStatus(state);
     this.renderPlayers(state);
@@ -453,7 +463,13 @@ export class UIController {
   renderPlayers(state) {
     const local = state.localPlayer;
     const rows = [
-      { id: local?.id, name: `${local?.name || 'Local'} (you)`, avatarId: local?.avatarId, local: true },
+      {
+        id: local?.id,
+        name: `${local?.name || 'Local'} (you)`,
+        avatarId: local?.avatarId,
+        heldItemId: local?.heldItemId,
+        local: true
+      },
       ...[...state.peers.values()]
     ];
     this.nodes.playerList.replaceChildren(
@@ -465,7 +481,9 @@ export class UIController {
         const label = document.createElement('span');
         label.textContent = peer.local ? peer.name || 'Local' : `${peer.name || 'Peer'} #${String(peer.id || '').slice(-4)}`;
         const avatar = document.createElement('small');
-        avatar.textContent = peer.avatarId || '';
+        avatar.textContent = [peer.avatarId, peer.heldItemId && peer.heldItemId !== 'none' ? `holding ${peer.heldItemId}` : '']
+          .filter(Boolean)
+          .join(' / ');
         row.append(dot, label, avatar);
         return row;
       })

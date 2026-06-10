@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { EmoteController } from '../emotes/EmoteController.js';
 import { WORLD_CONFIG } from '../config/constants.js';
+import { AttachmentController, normalizeHeldItemId } from './AttachmentController.js';
 import { RigController } from './RigController.js';
 
 export class PlayerAvatar {
@@ -25,8 +26,10 @@ export class PlayerAvatar {
     this.bubbleTimer = 0;
     this.locomotion = { moving: false, grounded: true, speed: 0 };
     this.rig = new RigController(scene, asset.rig || {}, rigPreset);
+    this.attachments = new AttachmentController({ visual: this.visual, rig: this.rig });
     this.emotes = new EmoteController(this.visual, this.rig);
     this.installScene(scene);
+    this.setHeldItem(player.heldItemId);
     this.playDefaultClip();
   }
 
@@ -130,6 +133,7 @@ export class PlayerAvatar {
     }
     this.mixer?.update(dt);
     this.emotes.update(dt, this.locomotion);
+    this.attachments.update(dt);
     this.updateLabel(dt, camera);
   }
 
@@ -149,6 +153,7 @@ export class PlayerAvatar {
 
   dispose() {
     this.mixer?.stopAllAction();
+    this.attachments.dispose();
     this.root.removeFromParent();
     this.label.remove();
   }
@@ -211,6 +216,12 @@ export class PlayerAvatar {
         tracks: clip.tracks.length
       }))
     };
+  }
+
+  setHeldItem(itemId) {
+    const heldItemId = this.attachments.set(itemId);
+    this.player.heldItemId = normalizeHeldItemId(heldItemId);
+    return this.player.heldItemId;
   }
 }
 

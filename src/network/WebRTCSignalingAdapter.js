@@ -113,6 +113,7 @@ export class WebRTCSignalingAdapter {
           id: local.id,
           name: local.name,
           avatarId: local.avatarId,
+          heldItemId: local.heldItemId || 'none',
           position: local.position,
           rotationY: local.rotationY,
           score: this.store.get().score

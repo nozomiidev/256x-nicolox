@@ -175,6 +175,10 @@ export class RigController {
     bone.quaternion.copy(this.rest.get(bone)).multiply(TMP_QUAT);
   }
 
+  bone(key) {
+    return this.map[key] || null;
+  }
+
   setProfile(profile) {
     this.profile = normalizeProfile(profile);
     this.presetSource = 'edited';

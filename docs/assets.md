@@ -27,6 +27,8 @@ The BOOTH samples marked as private-development samples are bundled so the curre
 3. Set `scale`, `rotationOffset`, and `positionOffset` until the avatar stands on the floor at roughly 1.45m runtime height.
 4. Include at least `wave`, `clap`, `jump`, `sit`, `dance`, and `point` in `emotes`. The runtime fallback works even without model animation clips.
 5. Add an optional `rig` block with a pose `profile`, `tuning`, and `boneAliases` when the model uses non-standard bone names.
+6. Add source, generated files, permission summary, and conversion notes to `public/assets/licenses/assets.json`.
+7. Run `npm run validate:assets` before committing.
 
 ## Runtime Local Import
 
@@ -56,6 +58,12 @@ The Make tab stores a compact local motion draft under `localStorage`. A motion 
 - the current rig profile and tuning per frame
 
 Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.
+
+## Held Items And VFX
+
+Held items are runtime attachments that prefer the avatar right-hand bone, then left hand/spine, then a static front-of-body fallback. The selected item is stored on the player as `heldItemId`, persisted in localStorage, and sent through the `hello`/`join`/`state` P2P payloads.
+
+Transient effects are handled by `src/rendering/EffectsManager.js` and are event-driven through `fx:ring` and `fx:burst`. World events, equipment changes, emotes, and authored motions use this shared path so future marketplace actions can add visual feedback without coupling directly to Three.js scene internals.
 
 ## Size Budget
 

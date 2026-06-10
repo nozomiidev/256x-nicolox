@@ -60,7 +60,14 @@ export class AvatarManager {
   async upsertRemotePlayer(peerId, player) {
     const existing = this.avatars.get(peerId);
     if (existing) {
+      if (player.avatarId && player.avatarId !== existing.player.avatarId) {
+        const next = await this.replaceAvatar(peerId, player.avatarId);
+        next?.setName(player.name);
+        next?.setHeldItem(player.heldItemId);
+        return next;
+      }
       existing.setName(player.name);
+      existing.setHeldItem(player.heldItemId);
       return existing;
     }
     return this.createAvatar({ ...player, id: peerId }, false);
@@ -96,6 +103,15 @@ export class AvatarManager {
 
   playEmote(playerId, emoteId, duration, motion = null) {
     this.avatars.get(playerId)?.playEmote(emoteId, duration, motion);
+  }
+
+  setHeldItem(playerId, itemId) {
+    return this.avatars.get(playerId)?.setHeldItem(itemId) || 'none';
+  }
+
+  setLocalHeldItem(itemId) {
+    if (!this.localAvatar) return 'none';
+    return this.localAvatar.setHeldItem(itemId);
   }
 
   async spawnShowcase() {
