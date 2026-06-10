@@ -16,6 +16,8 @@ const TYPES = new Set([
   'pong'
 ]);
 
+const MOTION_POSE_KEYS = ['head', 'spine', 'leftUpperArm', 'rightUpperArm', 'leftUpperLeg', 'rightUpperLeg'];
+
 export function createMessage(type, from, payload = {}) {
   return {
     type,
@@ -112,6 +114,7 @@ function cleanMotion(motion) {
         rotZ: clampNumber(frame?.root?.rotZ, 0, -2, 2),
         scale: clampNumber(frame?.root?.scale, 1, 0.25, 2)
       },
+      pose: cleanPose(frame?.pose),
       tuning: {
         armDrop: clampNumber(frame?.tuning?.armDrop, 1, -2, 2),
         armX: clampNumber(frame?.tuning?.armX, 0.15, -2, 2),
@@ -122,6 +125,19 @@ function cleanMotion(motion) {
       }
     }))
   };
+}
+
+function cleanPose(pose = {}) {
+  return Object.fromEntries(
+    MOTION_POSE_KEYS.map((key) => [
+      key,
+      {
+        x: clampNumber(pose?.[key]?.x, 0, -1.75, 1.75),
+        y: clampNumber(pose?.[key]?.y, 0, -1.75, 1.75),
+        z: clampNumber(pose?.[key]?.z, 0, -1.75, 1.75)
+      }
+    ])
+  );
 }
 
 function cleanVector(value) {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EmoteController } from '../emotes/EmoteController.js';
 import { WORLD_CONFIG } from '../config/constants.js';
 import { AttachmentController, normalizeHeldItemId } from './AttachmentController.js';
+import { ClipAnimationController } from './ClipAnimationController.js';
 import { RigController } from './RigController.js';
 
 export class PlayerAvatar {
@@ -19,8 +20,6 @@ export class PlayerAvatar {
     this.root.rotation.y = this.targetRotationY;
     this.scene = scene;
     this.animations = animations;
-    this.mixer = animations.length ? new THREE.AnimationMixer(scene) : null;
-    this.activeClip = null;
     this.labelLayer = labelLayer;
     this.label = this.createLabel();
     this.bubbleTimer = 0;
@@ -28,9 +27,10 @@ export class PlayerAvatar {
     this.rig = new RigController(scene, asset.rig || {}, rigPreset);
     this.attachments = new AttachmentController({ visual: this.visual, rig: this.rig });
     this.emotes = new EmoteController(this.visual, this.rig);
+    this.clipAnimation = new ClipAnimationController(scene, animations, asset.animation || {});
     this.installScene(scene);
     this.setHeldItem(player.heldItemId);
-    this.playDefaultClip();
+    this.clipAnimation.playDefault();
   }
 
   installScene(scene) {
@@ -115,8 +115,9 @@ export class PlayerAvatar {
   }
 
   playEmote(id, duration, motion = null) {
-    if (!motion) this.playClipByName(id);
+    const clipDriven = !motion && this.clipAnimation.playEmote(id, duration);
     this.emotes.play(id, duration, motion);
+    this.emotes.setClipDriven(clipDriven);
   }
 
   setLocomotion(speed = 0, grounded = true) {
@@ -131,8 +132,11 @@ export class PlayerAvatar {
       const delta = this.targetRotationY - this.root.rotation.y;
       this.root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 10);
     }
-    this.mixer?.update(dt);
-    this.emotes.update(dt, this.locomotion);
+    const clipState = this.clipAnimation.update(dt, this.locomotion);
+    this.emotes.update(dt, this.locomotion, {
+      applyRig: !clipState.controlsRig,
+      rootMotionScale: clipState.controlsRig ? 0.45 : 1
+    });
     this.attachments.update(dt);
     this.updateLabel(dt, camera);
   }
@@ -152,33 +156,22 @@ export class PlayerAvatar {
   }
 
   dispose() {
-    this.mixer?.stopAllAction();
+    this.clipAnimation.dispose();
     this.attachments.dispose();
     this.root.removeFromParent();
     this.label.remove();
   }
 
   playDefaultClip() {
-    const idle = this.animations.find((clip) => /idle|wait|stand/i.test(clip.name)) || this.animations[0];
-    if (idle) this.playClip(idle, true);
+    this.clipAnimation.playDefault();
   }
 
   playClipByName(name) {
-    const clip = this.animations.find((item) => item.name.toLowerCase().includes(String(name).toLowerCase()));
-    if (clip) this.playClip(clip, false);
+    return this.clipAnimation.playByName(name, false);
   }
 
   playClip(clip, loop) {
-    if (!this.mixer || !clip) return;
-    if (this.activeClip?.clip === clip) return;
-    if (this.activeClip?.action) this.activeClip.action.fadeOut(0.12);
-    const action = this.mixer.clipAction(clip);
-    action.reset();
-    action.enabled = true;
-    action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce);
-    action.clampWhenFinished = !loop;
-    action.fadeIn(0.12).play();
-    this.activeClip = { action, clip };
+    return this.clipAnimation.play(clip, { loop });
   }
 
   setRigProfile(profile) {
@@ -206,15 +199,13 @@ export class PlayerAvatar {
   }
 
   rigSummary() {
+    const animation = this.clipAnimation.summary();
     return {
       assetId: this.asset.id,
       assetName: this.asset.name,
       ...this.rig.summary(),
-      animationClips: this.animations.map((clip) => ({
-        name: clip.name || 'clip',
-        duration: Number(clip.duration.toFixed(3)),
-        tracks: clip.tracks.length
-      }))
+      animation,
+      animationClips: animation.clips
     };
   }
 

@@ -54,6 +54,12 @@ export class UIController {
       motionRotY: this.root.querySelector('#motion-rot-y'),
       motionRotZ: this.root.querySelector('#motion-rot-z'),
       motionScale: this.root.querySelector('#motion-scale'),
+      motionHeadY: this.root.querySelector('#motion-head-y'),
+      motionSpineZ: this.root.querySelector('#motion-spine-z'),
+      motionLeftArmX: this.root.querySelector('#motion-left-arm-x'),
+      motionRightArmX: this.root.querySelector('#motion-right-arm-x'),
+      motionLeftLegX: this.root.querySelector('#motion-left-leg-x'),
+      motionRightLegX: this.root.querySelector('#motion-right-leg-x'),
       motionJsonInput: this.root.querySelector('#motion-json-input'),
       motionFrames: this.root.querySelector('#motion-frames'),
       motionLibrary: this.root.querySelector('#motion-library'),
@@ -235,6 +241,18 @@ export class UIController {
             <label><span>Turn Y</span><input id="motion-rot-y" type="range" min="-6.28" max="6.28" step="0.05" value="0" /></label>
             <label><span>Tilt Z</span><input id="motion-rot-z" type="range" min="-2" max="2" step="0.05" value="0" /></label>
             <label><span>Scale</span><input id="motion-scale" type="range" min="0.25" max="2" step="0.01" value="1" /></label>
+          </div>
+          <div class="section-head">
+            <strong>Bone Pose</strong>
+            <span>keyed</span>
+          </div>
+          <div class="motion-sliders">
+            <label><span>Head Y</span><input id="motion-head-y" type="range" min="-1.2" max="1.2" step="0.05" value="0" /></label>
+            <label><span>Spine Z</span><input id="motion-spine-z" type="range" min="-1.2" max="1.2" step="0.05" value="0" /></label>
+            <label><span>L Arm</span><input id="motion-left-arm-x" type="range" min="-1.75" max="1.75" step="0.05" value="0" /></label>
+            <label><span>R Arm</span><input id="motion-right-arm-x" type="range" min="-1.75" max="1.75" step="0.05" value="0" /></label>
+            <label><span>L Leg</span><input id="motion-left-leg-x" type="range" min="-1.5" max="1.5" step="0.05" value="0" /></label>
+            <label><span>R Leg</span><input id="motion-right-leg-x" type="range" min="-1.5" max="1.5" step="0.05" value="0" /></label>
           </div>
           <div class="rig-actions">
             <button id="capture-motion-frame">Capture frame</button>
@@ -605,7 +623,8 @@ export class UIController {
       ['Meshes', summary.meshCount],
       ['Verts', summary.skinStats?.totalVertices || 0],
       ['Morphs', summary.morphTargetCount],
-      ['Clips', summary.animationClips?.length || 0]
+      ['Clips', summary.animationClips?.length || 0],
+      ['Anim', summary.animation?.activeSemantic || summary.animation?.active || 'procedural']
     ];
     const wrap = document.createElement('div');
     wrap.className = 'rig-summary-inner';
@@ -646,10 +665,25 @@ export class UIController {
     clipTitle.textContent = 'Clips';
     const clipText = document.createElement('span');
     clipText.textContent = summary.animationClips?.length
-      ? summary.animationClips.map((clip) => `${clip.name} (${clip.duration}s)`).join(', ')
+      ? summary.animationClips
+          .map((clip) => `${clip.semantic || 'clip'}:${clip.name} (${clip.duration}s / ${clip.tracks} tracks)`)
+          .join(', ')
       : 'Procedural rig animation only';
     clips.append(clipTitle, clipText);
     wrap.append(clips);
+
+    if (summary.animation?.clipCount) {
+      const clipMap = document.createElement('details');
+      clipMap.className = 'rig-bones';
+      const clipMapTitle = document.createElement('summary');
+      clipMapTitle.textContent = 'Clip semantic map';
+      const clipMapText = document.createElement('p');
+      clipMapText.textContent = Object.entries(summary.animation.mapped || {})
+        .map(([key, value]) => `${key}: ${value || '-'}`)
+        .join(', ');
+      clipMap.append(clipMapTitle, clipMapText);
+      wrap.append(clipMap);
+    }
 
     const bones = document.createElement('details');
     bones.className = 'rig-bones';
@@ -703,6 +737,8 @@ export class UIController {
     if (document.activeElement !== this.nodes.motionDuration) this.nodes.motionDuration.value = motion.duration || 2.4;
     if (document.activeElement !== this.nodes.motionTime) this.nodes.motionTime.max = motion.duration || 12;
     this.nodes.motionLoop.checked = Boolean(motion.loop);
+    const editFrame = motion.frames[motion.frames.length - 1] || motion.frames[0];
+    if (editFrame?.pose) this.syncPoseInputs(editFrame.pose);
     this.nodes.motionFrames.replaceChildren(
       ...motion.frames.map((frame, index) => {
         const row = document.createElement('div');
@@ -710,7 +746,9 @@ export class UIController {
         const label = document.createElement('span');
         label.textContent = `${index + 1}. ${frame.time.toFixed(2)}s / ${frame.profile}`;
         const values = document.createElement('small');
-        values.textContent = `root(${frame.root.x.toFixed(2)}, ${frame.root.y.toFixed(2)}, ${frame.root.z.toFixed(2)}) turn ${frame.root.rotY.toFixed(2)}`;
+        values.textContent = `root(${frame.root.x.toFixed(2)}, ${frame.root.y.toFixed(2)}, ${frame.root.z.toFixed(2)}) head ${(
+          frame.pose?.head?.y || 0
+        ).toFixed(2)} arm ${((frame.pose?.leftUpperArm?.x || 0) + (frame.pose?.rightUpperArm?.x || 0)).toFixed(2)}`;
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.textContent = 'Remove';
@@ -764,6 +802,20 @@ export class UIController {
     );
   }
 
+  syncPoseInputs(pose) {
+    const pairs = [
+      [this.nodes.motionHeadY, pose.head?.y ?? 0],
+      [this.nodes.motionSpineZ, pose.spine?.z ?? 0],
+      [this.nodes.motionLeftArmX, pose.leftUpperArm?.x ?? 0],
+      [this.nodes.motionRightArmX, pose.rightUpperArm?.x ?? 0],
+      [this.nodes.motionLeftLegX, pose.leftUpperLeg?.x ?? 0],
+      [this.nodes.motionRightLegX, pose.rightUpperLeg?.x ?? 0]
+    ];
+    for (const [input, value] of pairs) {
+      if (document.activeElement !== input) input.value = value;
+    }
+  }
+
   updateMotionDraft() {
     this.app.updateMotionDraft?.({
       name: this.nodes.motionName.value,
@@ -786,6 +838,14 @@ export class UIController {
         rotY: Number(this.nodes.motionRotY.value),
         rotZ: Number(this.nodes.motionRotZ.value),
         scale: Number(this.nodes.motionScale.value)
+      },
+      pose: {
+        head: { x: 0, y: Number(this.nodes.motionHeadY.value), z: 0 },
+        spine: { x: 0, y: 0, z: Number(this.nodes.motionSpineZ.value) },
+        leftUpperArm: { x: Number(this.nodes.motionLeftArmX.value), y: 0, z: 0 },
+        rightUpperArm: { x: Number(this.nodes.motionRightArmX.value), y: 0, z: 0 },
+        leftUpperLeg: { x: Number(this.nodes.motionLeftLegX.value), y: 0, z: 0 },
+        rightUpperLeg: { x: Number(this.nodes.motionRightLegX.value), y: 0, z: 0 }
       },
       tuning: {
         armDrop: Number(this.nodes.armDrop.value),

@@ -42,12 +42,15 @@ The Rig tab inspects the selected local avatar and shows:
 - detected bone count and humanoid bone map
 - skinned mesh count, vertex count, texture sizes, and skin weight statistics
 - loaded animation clips when present
+- idle/walk/emote semantic mapping for embedded animation clips
 - a skeleton overlay for visual debugging
 - pose/tuning sliders for procedural animation
 
 Per-avatar tuning can be saved to localStorage, reset to the manifest default, or copied as JSON. This keeps MVP iteration fast while preserving a clean path to move good presets back into `public/manifest/avatars.json`.
 
 Runtime normalization computes avatar bounds from renderable meshes only. This avoids VRM/Unity helper nodes such as SpringBone colliders while still giving skinned meshes, static meshes, and FBX imports stable floor alignment and display height.
+
+`src/avatars/ClipAnimationController.js` maps embedded animation clip names to idle, walk, and the six baseline emotes. If a clip has quaternion tracks, it is allowed to drive the skeleton and the procedural rig layer stops overwriting those bones. The current bundled 256fes samples expose no usable embedded clips in Three.js, so the default visible animation path is procedural rigging plus authored bone-pose motion frames.
 
 ## Motion Authoring
 
@@ -56,6 +59,7 @@ The Make tab stores a compact local motion draft under `localStorage`. A motion 
 - `duration` and `loop`
 - up to 16 frames
 - root translation, rotation, and scale per frame
+- keyed bone poses for head, spine, upper arms, and upper legs
 - the current rig profile and tuning per frame
 
 Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. Motion JSON can be copied out or pasted back into the Make tab; imports are normalized to the same duration, frame, root, profile, and tuning limits before playback. The local motion library stores up to 12 drafts in localStorage so actions can be iterated, loaded, deleted, and later promoted into packaged emotes. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.

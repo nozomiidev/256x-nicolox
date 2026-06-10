@@ -28,9 +28,11 @@ Development server:
 - 10 avatar cards render
 - new BOOTH samples load: `annie-256`, `uo-170`, `friet-256`, `onebu-256`, `arona-256`
 - Rig tab reports bones/skinned meshes for the skinned samples
+- Rig tab reports animation clip count and falls back to procedural animation when the selected sample has no embedded clips
 - Held item select changes local state and player list
 - Render quality select updates Debug values
 - Motion JSON paste/import/play path works
+- Bone pose keyframes can be captured from the Make tab and replayed as authored motion
 - Motion library save/load/delete path works in the Make tab
 - fishbowl glTF repair introduced no new post-reload console warnings
 

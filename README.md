@@ -19,8 +19,8 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
   - `Free LP Fishbowl` glTF prop.
 - Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
 - Six fallback emotes for every model: wave, clap, jump, sit, dance, point.
-- Rig tab with humanoid bone mapping, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, and per-avatar local rig preset save/reset/export.
-- Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, and current rig tuning into a reusable JSON motion, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
+- Rig tab with humanoid bone mapping, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
+- Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, current rig tuning, and keyed bone poses into a reusable JSON motion, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Manifest-authored world objects for static collision, click actions, VFX, and synced color-cycle game events.
@@ -117,9 +117,11 @@ The Rig tab can save per-avatar overrides to localStorage and copy JSON that can
 
 ## Make Motions
 
-The Make tab is a lightweight in-browser motion workbench. Set a duration, choose a frame time, adjust root offsets/turn/scale, tune the Rig sliders, then capture frames. `Play motion` previews the interpolated motion on the current avatar and sends the same compact keyframe JSON to connected peers. `Copy JSON` exports the draft, and `Load motion JSON` imports a pasted draft back through the same normalizer for later use as a packaged emote or marketplace asset.
+The Make tab is a lightweight in-browser motion workbench. Set a duration, choose a frame time, adjust root offsets/turn/scale, tune the Rig sliders, set keyed bone pose controls for head, spine, arms, and legs, then capture frames. `Play motion` previews the interpolated motion on the current avatar and sends the same compact keyframe JSON to connected peers. `Copy JSON` exports the draft, and `Load motion JSON` imports a pasted draft back through the same normalizer for later use as a packaged emote or marketplace asset.
 
 `Save motion to library` stores up to 12 local motion drafts in localStorage. Library entries can be loaded back into the editor or deleted, which gives a small but real workflow for iterating on custom actions before promoting them into `public/manifest/emotes.json`.
+
+When a future GLB/glTF/FBX asset includes animation clips, `ClipAnimationController` maps clip names to idle/walk/wave/clap/jump/sit/dance/point semantics and lets those clips drive bones without being overwritten by the procedural rig layer. Current bundled samples have no usable embedded clips, so procedural rigging and keyed bone poses are the active animation path.
 
 ## Asset Repair Workflows
 
@@ -132,7 +134,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `rendering`: Three.js scene, camera, labels, interaction raycasts.
 - `rendering/EffectsManager`: transient low-cost VFX for actions and world events.
 - `assets`: manifest registry, GLB/glTF/VRM loader, local D&D import.
-- `avatars`: player avatar instances, held item attachments, rig presets, humanoid bone mapping, skinning diagnostics, and fallback procedural emotes.
+- `avatars`: player avatar instances, held item attachments, rig presets, humanoid bone mapping, skinning diagnostics, animation clip semantic mapping, and fallback procedural emotes.
 - `emotes`: built-in procedural emotes plus compact JSON keyframe motion drafts for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.

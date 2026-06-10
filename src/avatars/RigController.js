@@ -95,6 +95,7 @@ export class RigController {
     this.applyIdle(time);
     if (locomotion?.moving) this.applyWalk(time, locomotion.speed || 1);
     if (emote?.id) this.applyEmote(emote.id, emote.phase, emote.beat);
+    if (poseOverride?.pose) this.applyPose(poseOverride.pose);
     this.tuning = baseTuning;
   }
 
@@ -164,6 +165,13 @@ export class RigController {
       this.rotate('rightUpperArm', -0.45, 0, -0.55);
       this.rotate('leftUpperLeg', 0.26, 0, 0);
       this.rotate('rightUpperLeg', 0.26, 0, 0);
+    }
+  }
+
+  applyPose(pose = {}) {
+    for (const [key, rotation] of Object.entries(pose)) {
+      if (!this.map[key] || !rotation) continue;
+      this.rotate(key, rotation.x || 0, rotation.y || 0, rotation.z || 0);
     }
   }
 

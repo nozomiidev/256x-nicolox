@@ -12,6 +12,10 @@ export const DEFAULT_ROOT_POSE = {
   scale: 1
 };
 
+export const MOTION_POSE_KEYS = ['head', 'spine', 'leftUpperArm', 'rightUpperArm', 'leftUpperLeg', 'rightUpperLeg'];
+
+const DEFAULT_BONE_POSE = Object.fromEntries(MOTION_POSE_KEYS.map((key) => [key, { x: 0, y: 0, z: 0 }]));
+
 export class MotionStudio {
   constructor() {
     this.motion = this.load() || createDefaultMotion();
@@ -120,18 +124,27 @@ export function createDefaultMotion() {
         time: 0,
         profile: 'relaxed',
         root: { ...DEFAULT_ROOT_POSE },
+        pose: clonePose(DEFAULT_BONE_POSE),
         tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
       },
       {
         time: 1.2,
         profile: 'relaxed',
         root: { ...DEFAULT_ROOT_POSE, y: 0.18, rotY: 0.55, rotZ: 0.18, scale: 1.04 },
+        pose: {
+          ...clonePose(DEFAULT_BONE_POSE),
+          head: { x: -0.08, y: 0.28, z: 0.06 },
+          spine: { x: 0, y: 0, z: 0.18 },
+          leftUpperArm: { x: -0.9, y: 0.35, z: 0.5 },
+          rightUpperArm: { x: -1.15, y: -0.35, z: -0.62 }
+        },
         tuning: { armDrop: 1.2, armX: -0.15, armY: 1.25, armZ: 0.7, walkSwing: 1.2, idle: 1.2 }
       },
       {
         time: 2.4,
         profile: 'relaxed',
         root: { ...DEFAULT_ROOT_POSE },
+        pose: clonePose(DEFAULT_BONE_POSE),
         tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
       }
     ]
@@ -166,6 +179,7 @@ export function normalizeFrame(frame = {}, duration = 2.4) {
       rotZ: clampNumber(frame.root?.rotZ, 0, -2, 2),
       scale: clampNumber(frame.root?.scale, 1, 0.25, 2)
     },
+    pose: normalizePose(frame.pose),
     tuning: {
       armDrop: clampNumber(frame.tuning?.armDrop, 1, -2, 2),
       armX: clampNumber(frame.tuning?.armX, 0.15, -2, 2),
@@ -197,6 +211,7 @@ export function sampleMotion(motion, time) {
           time: localTime,
           profile: alpha < 0.5 ? a.profile : b.profile,
           root: lerpObject(a.root, b.root, alpha),
+          pose: lerpPose(a.pose, b.pose, alpha),
           tuning: lerpObject(a.tuning, b.tuning, alpha)
         },
         phase: duration ? localTime / duration : 0
@@ -204,6 +219,30 @@ export function sampleMotion(motion, time) {
     }
   }
   return { frame: last, phase: 1 };
+}
+
+function normalizePose(pose = {}) {
+  const normalized = clonePose(DEFAULT_BONE_POSE);
+  for (const key of MOTION_POSE_KEYS) {
+    normalized[key] = {
+      x: clampNumber(pose?.[key]?.x, 0, -1.75, 1.75),
+      y: clampNumber(pose?.[key]?.y, 0, -1.75, 1.75),
+      z: clampNumber(pose?.[key]?.z, 0, -1.75, 1.75)
+    };
+  }
+  return normalized;
+}
+
+function lerpPose(a = {}, b = {}, alpha) {
+  const pose = {};
+  for (const key of MOTION_POSE_KEYS) {
+    pose[key] = lerpObject(a[key] || DEFAULT_BONE_POSE[key], b[key] || DEFAULT_BONE_POSE[key], alpha);
+  }
+  return pose;
+}
+
+function clonePose(pose) {
+  return Object.fromEntries(Object.entries(pose).map(([key, value]) => [key, { ...value }]));
 }
 
 function lerpObject(a, b, alpha) {
