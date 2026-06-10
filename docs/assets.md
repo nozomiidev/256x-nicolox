@@ -61,10 +61,10 @@ The Make tab stores a compact local motion draft under `localStorage`. A motion 
 - `duration` and `loop`
 - up to 16 frames
 - root translation, rotation, and scale per frame
-- keyed XYZ bone poses for head, spine, upper arms, and upper legs
+- keyed XYZ bone poses for hips, spine, head, upper/lower arms, hands, upper/lower legs, and feet
 - the current rig profile and tuning per frame
 
-Pose presets in `src/emotes/posePresets.js` provide reusable XYZ starting points for neutral, wave, crouch, point, dance, and sit poses. The Make tab exposes all XYZ channels for head, spine, upper arms, and upper legs, plus mirror and reset helpers for faster left/right pose blocking. It can load a captured key back into the controls, update that selected key, duplicate it to a nearby open time, and remove keys without leaving the browser. It can also scrub a timeline preview by sampling the current draft through the same normalized motion sampler used for playback, which makes frame-by-frame authoring practical without adding a separate animation engine.
+Pose presets in `src/emotes/posePresets.js` provide reusable XYZ starting points for neutral, wave, crouch, point, dance, and sit poses. The Make tab exposes all XYZ channels for hips, spine, head, upper/lower arms, hands, upper/lower legs, and feet, plus mirror and reset helpers for faster left/right pose blocking. It can load a captured key back into the controls, update that selected key, duplicate it to a nearby open time, and remove keys without leaving the browser. It can also scrub a timeline preview by sampling the current draft through the same normalized motion sampler used for playback, which makes frame-by-frame authoring practical without adding a separate animation engine.
 
 `src/rendering/MotionPathPreview.js` visualizes that same sampled motion as a lightweight Three.js editor overlay. It draws the root path with instanced sample dots, keyframe markers, facing ticks, and a cursor for the current timeline time. The overlay follows the local avatar transform, is stored as a local setting, and is regenerated only when the draft changes or the timeline cursor moves.
 

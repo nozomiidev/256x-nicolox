@@ -1,13 +1,6 @@
-import { DEFAULT_ROOT_POSE, normalizeMotion } from './MotionStudio.js';
+import { DEFAULT_ROOT_POSE, MOTION_POSE_KEYS, normalizeMotion } from './MotionStudio.js';
 
-const ZERO_POSE = {
-  head: { x: 0, y: 0, z: 0 },
-  spine: { x: 0, y: 0, z: 0 },
-  leftUpperArm: { x: 0, y: 0, z: 0 },
-  rightUpperArm: { x: 0, y: 0, z: 0 },
-  leftUpperLeg: { x: 0, y: 0, z: 0 },
-  rightUpperLeg: { x: 0, y: 0, z: 0 }
-};
+const ZERO_POSE = Object.fromEntries(MOTION_POSE_KEYS.map((key) => [key, { x: 0, y: 0, z: 0 }]));
 
 const BASE_TUNING = {
   armDrop: 0.35,

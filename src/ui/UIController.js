@@ -6,12 +6,30 @@ import { POSE_PRESETS } from '../emotes/posePresets.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
 const POSE_CONTROL_DEFS = [
-  { key: 'head', label: 'Head', limit: 1.2, axes: ['x', 'y', 'z'] },
+  { key: 'hips', label: 'Hips', limit: 1.2, axes: ['x', 'y', 'z'] },
   { key: 'spine', label: 'Spine', limit: 1.2, axes: ['x', 'y', 'z'] },
-  { key: 'leftUpperArm', label: 'L Arm', limit: 1.75, axes: ['x', 'y', 'z'] },
-  { key: 'rightUpperArm', label: 'R Arm', limit: 1.75, axes: ['x', 'y', 'z'] },
-  { key: 'leftUpperLeg', label: 'L Leg', limit: 1.5, axes: ['x', 'y', 'z'] },
-  { key: 'rightUpperLeg', label: 'R Leg', limit: 1.5, axes: ['x', 'y', 'z'] }
+  { key: 'head', label: 'Head', limit: 1.2, axes: ['x', 'y', 'z'] },
+  { key: 'leftUpperArm', label: 'L Upper Arm', limit: 1.75, axes: ['x', 'y', 'z'] },
+  { key: 'leftLowerArm', label: 'L Forearm', limit: 1.75, axes: ['x', 'y', 'z'] },
+  { key: 'leftHand', label: 'L Hand', limit: 1.5, axes: ['x', 'y', 'z'] },
+  { key: 'rightUpperArm', label: 'R Upper Arm', limit: 1.75, axes: ['x', 'y', 'z'] },
+  { key: 'rightLowerArm', label: 'R Forearm', limit: 1.75, axes: ['x', 'y', 'z'] },
+  { key: 'rightHand', label: 'R Hand', limit: 1.5, axes: ['x', 'y', 'z'] },
+  { key: 'leftUpperLeg', label: 'L Upper Leg', limit: 1.5, axes: ['x', 'y', 'z'] },
+  { key: 'leftLowerLeg', label: 'L Lower Leg', limit: 1.75, axes: ['x', 'y', 'z'] },
+  { key: 'leftFoot', label: 'L Foot', limit: 1.5, axes: ['x', 'y', 'z'] },
+  { key: 'rightUpperLeg', label: 'R Upper Leg', limit: 1.5, axes: ['x', 'y', 'z'] },
+  { key: 'rightLowerLeg', label: 'R Lower Leg', limit: 1.75, axes: ['x', 'y', 'z'] },
+  { key: 'rightFoot', label: 'R Foot', limit: 1.5, axes: ['x', 'y', 'z'] }
+];
+
+const MIRROR_POSE_PAIRS = [
+  ['leftUpperArm', 'rightUpperArm'],
+  ['leftLowerArm', 'rightLowerArm'],
+  ['leftHand', 'rightHand'],
+  ['leftUpperLeg', 'rightUpperLeg'],
+  ['leftLowerLeg', 'rightLowerLeg'],
+  ['leftFoot', 'rightFoot']
 ];
 
 export class UIController {
@@ -1109,17 +1127,15 @@ export class UIController {
       y: -(Number(rotation.y) || 0),
       z: -(Number(rotation.z) || 0)
     });
-    this.setPoseInputs(
-      {
-        head: mirror(pose.head),
-        spine: mirror(pose.spine),
-        leftUpperArm: mirror(pose.rightUpperArm),
-        rightUpperArm: mirror(pose.leftUpperArm),
-        leftUpperLeg: mirror(pose.rightUpperLeg),
-        rightUpperLeg: mirror(pose.leftUpperLeg)
-      },
-      { force: true }
-    );
+    const mirrored = this.emptyPose();
+    mirrored.hips = mirror(pose.hips);
+    mirrored.spine = mirror(pose.spine);
+    mirrored.head = mirror(pose.head);
+    for (const [left, right] of MIRROR_POSE_PAIRS) {
+      mirrored[left] = mirror(pose[right]);
+      mirrored[right] = mirror(pose[left]);
+    }
+    this.setPoseInputs(mirrored, { force: true });
     this.toast('Pose mirrored', 'neutral');
   }
 

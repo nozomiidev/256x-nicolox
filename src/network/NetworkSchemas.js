@@ -18,7 +18,23 @@ const TYPES = new Set([
   'pong'
 ]);
 
-const MOTION_POSE_KEYS = ['head', 'spine', 'leftUpperArm', 'rightUpperArm', 'leftUpperLeg', 'rightUpperLeg'];
+const MOTION_POSE_KEYS = [
+  'hips',
+  'spine',
+  'head',
+  'leftUpperArm',
+  'leftLowerArm',
+  'leftHand',
+  'rightUpperArm',
+  'rightLowerArm',
+  'rightHand',
+  'leftUpperLeg',
+  'leftLowerLeg',
+  'leftFoot',
+  'rightUpperLeg',
+  'rightLowerLeg',
+  'rightFoot'
+];
 
 export function createMessage(type, from, payload = {}) {
   return {
