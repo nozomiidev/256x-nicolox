@@ -195,6 +195,10 @@ export class AvatarManager {
     this.localAvatar?.toggleSkeleton(visible);
   }
 
+  toggleLocalRigAxes(visible) {
+    this.localAvatar?.toggleRigAxes(visible);
+  }
+
   localRigSummary() {
     return this.localAvatar?.rigSummary() || null;
   }

@@ -30,6 +30,7 @@ Development server:
 - Rig tab reports bones/skinned meshes for the skinned samples
 - Rig tab reports animation clip count and falls back to procedural animation when the selected sample has no embedded clips
 - Rig tab Retarget Map shows 15 humanoid slots, can set a manual runtime bone override, and reset back to automatic mapping
+- Rig tab `Show rig axes` was verified on `http://127.0.0.1:5173/?rig-axis-check`: the checkbox rendered, ON reported `Axes 15` and `15 mapped local XYZ axes visible`, OFF returned to `Axes off`, the 3D screenshot pixel check was nonblank, and fresh console errors were empty
 - Rig tab Expression morph map was verified on `http://127.0.0.1:5173/?expression-check`: Lowpoly Shii Professor mapped blink/angry/sorrow targets, Friet 256 mapped joy/mouthA/mouthO and listed 40 morph targets, chat send worked, and current-page console errors were empty
 - Rig tab gait controls were verified on `http://127.0.0.1:5173/?gait-check-2`: Stride, Knee lift, Hip bounce, and Body lean sliders updated DOM values, Rig summary moved to an edited preset, Copy JSON showed `Rig JSON copied`, and fresh console errors after the action were empty
 - Rig tab Material mode was verified on `http://127.0.0.1:5173/?material-check`: selecting `Clay` updated the Rig summary, Material inspector reported `mode: Clay`, Mats/Tex chips rendered, the toast showed `Material: clay`, desktop and mobile screenshot pixel checks were nonblank, and fresh console errors were empty

@@ -713,6 +713,10 @@ export class App {
     this.avatars.toggleLocalSkeleton(visible);
   }
 
+  toggleRigAxes(visible) {
+    this.avatars.toggleLocalRigAxes(visible);
+  }
+
   getRigSummary() {
     return this.avatars?.localRigSummary();
   }

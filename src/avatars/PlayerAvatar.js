@@ -217,6 +217,7 @@ export class PlayerAvatar {
     this.clipAnimation.dispose();
     this.attachments.dispose();
     this.materials.dispose();
+    this.rig.dispose();
     this.root.removeFromParent();
     this.label.remove();
   }
@@ -267,6 +268,10 @@ export class PlayerAvatar {
 
   toggleSkeleton(visible) {
     this.rig.toggleSkeleton(this.root, visible);
+  }
+
+  toggleRigAxes(visible) {
+    this.rig.toggleAxes(visible);
   }
 
   rigSummary() {

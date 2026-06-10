@@ -65,6 +65,9 @@ export class RigController {
     this.tuning = createTuning(this.config.tuning, savedPreset?.tuning);
     this.presetSource = savedPreset ? 'local' : this.config.profile || this.config.tuning || this.config.boneMap ? 'manifest' : 'runtime-default';
     this.skeletonHelper = null;
+    this.axisHelpers = [];
+    this.axisVisible = false;
+    this.axisVersionKey = '';
     this.skinStats = inspectSkin(scene);
   }
 
@@ -275,6 +278,7 @@ export class RigController {
     this.map = this.mapBones();
     this.presetSource = this.config.profile || this.config.tuning || this.config.boneMap ? 'manifest' : 'runtime-default';
     this.reset();
+    this.refreshAxisHelpers();
   }
 
   setBoneMap(patch = {}) {
@@ -289,6 +293,7 @@ export class RigController {
     this.map = this.mapBones();
     this.presetSource = 'edited';
     this.reset();
+    this.refreshAxisHelpers();
   }
 
   clearBoneMap() {
@@ -296,6 +301,7 @@ export class RigController {
     this.map = this.mapBones();
     this.presetSource = 'edited';
     this.reset();
+    this.refreshAxisHelpers();
   }
 
   markPresetSource(source) {
@@ -321,6 +327,67 @@ export class RigController {
     }
     this.skeletonHelper.visible = Boolean(visible);
     return this.skeletonHelper;
+  }
+
+  toggleAxes(visible) {
+    this.axisVisible = Boolean(visible);
+    if (!this.available) {
+      this.axisVisible = false;
+      this.clearAxisHelpers();
+      return [];
+    }
+    if (this.axisVisible) this.refreshAxisHelpers(true);
+    this.axisHelpers.forEach((helper) => {
+      helper.visible = this.axisVisible;
+    });
+    return this.axisHelpers;
+  }
+
+  refreshAxisHelpers(force = false) {
+    if (!this.axisVisible) return;
+    const versionKey = RIG_BONE_KEYS.map((key) => `${key}:${this.map[key]?.uuid || '-'}`).join('|');
+    if (!force && versionKey === this.axisVersionKey && this.axisHelpers.length) return;
+    this.clearAxisHelpers();
+    this.axisVersionKey = versionKey;
+    const usedBones = new Set();
+    for (const key of RIG_BONE_KEYS) {
+      const bone = this.map[key];
+      if (!bone || usedBones.has(bone)) continue;
+      usedBones.add(bone);
+      const helper = new THREE.AxesHelper(axisSizeForBone(key));
+      helper.name = `RigAxisHelper:${key}`;
+      helper.renderOrder = 990;
+      helper.userData.rigAxisSlot = key;
+      helper.userData.ignoreBounds = true;
+      helper.traverse?.((object) => {
+        if (object.material) {
+          object.material.depthTest = false;
+          object.material.depthWrite = false;
+          object.material.transparent = true;
+          object.material.opacity = 0.92;
+        }
+      });
+      bone.add(helper);
+      this.axisHelpers.push(helper);
+    }
+  }
+
+  clearAxisHelpers() {
+    this.axisHelpers.forEach((helper) => {
+      helper.removeFromParent();
+      disposeObject(helper);
+    });
+    this.axisHelpers = [];
+    this.axisVersionKey = '';
+  }
+
+  dispose() {
+    this.clearAxisHelpers();
+    if (this.skeletonHelper) {
+      this.skeletonHelper.removeFromParent();
+      disposeObject(this.skeletonHelper);
+      this.skeletonHelper = null;
+    }
   }
 
   summary() {
@@ -355,12 +422,31 @@ export class RigController {
         skinning: this.skinStats.skinnedMeshCount > 0,
         morphTargets: this.skinStats.morphTargetCount > 0
       },
+      axisOverlay: {
+        visible: this.axisVisible,
+        helperCount: this.axisHelpers.length,
+        slots: this.axisHelpers.map((helper) => helper.userData.rigAxisSlot)
+      },
       animationReady: this.available && this.skinStats.skinnedMeshCount > 0,
       missingCoreBones,
       mapped,
       boneNames: this.bones.map((bone) => bone.name).slice(0, 96)
     };
   }
+}
+
+function axisSizeForBone(key) {
+  if (key === 'hips' || key === 'spine' || key === 'head') return 0.11;
+  if (key.includes('Hand') || key.includes('Foot')) return 0.075;
+  return 0.09;
+}
+
+function disposeObject(object) {
+  object.traverse?.((child) => {
+    child.geometry?.dispose?.();
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    materials.forEach((material) => material?.dispose?.());
+  });
 }
 
 function collectBones(root) {

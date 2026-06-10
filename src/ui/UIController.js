@@ -106,6 +106,7 @@ export class UIController {
       rigProfile: this.root.querySelector('#rig-profile'),
       materialMode: this.root.querySelector('#material-mode'),
       showSkeleton: this.root.querySelector('#show-skeleton'),
+      showRigAxes: this.root.querySelector('#show-rig-axes'),
       saveRig: this.root.querySelector('#save-rig-preset'),
       resetRig: this.root.querySelector('#reset-rig-preset'),
       copyRig: this.root.querySelector('#copy-rig-preset'),
@@ -269,6 +270,10 @@ export class UIController {
           <label class="toggle-row">
             <input id="show-skeleton" type="checkbox" />
             <span>Show skeleton</span>
+          </label>
+          <label class="toggle-row">
+            <input id="show-rig-axes" type="checkbox" />
+            <span>Show rig axes</span>
           </label>
           <div class="rig-actions">
             <button id="save-rig-preset">Save preset</button>
@@ -548,6 +553,10 @@ export class UIController {
     });
     this.nodes.showSkeleton.addEventListener('change', () => {
       this.app.toggleSkeleton(this.nodes.showSkeleton.checked);
+    });
+    this.nodes.showRigAxes.addEventListener('change', () => {
+      this.app.toggleRigAxes(this.nodes.showRigAxes.checked);
+      this.renderRig();
     });
     this.nodes.saveRig.addEventListener('click', () => {
       this.app.saveRigPreset();
@@ -914,6 +923,10 @@ export class UIController {
     if (summary.assetId !== this.lastRigAssetId) {
       this.lastRigAssetId = summary.assetId;
       if (this.nodes.showSkeleton.checked) this.app.toggleSkeleton(true);
+      if (this.nodes.showRigAxes.checked) this.app.toggleRigAxes(true);
+    }
+    if (document.activeElement !== this.nodes.showRigAxes) {
+      this.nodes.showRigAxes.checked = Boolean(summary.axisOverlay?.visible);
     }
     if (this.nodes.rigProfile.value !== summary.profile) {
       this.nodes.rigProfile.value = summary.profile || 'relaxed';
@@ -944,6 +957,7 @@ export class UIController {
       ['Expr', summary.expressions?.mappedCount || 0],
       ['Mats', summary.materials?.materialCount || 0],
       ['Tex', summary.materials?.textureCount || 0],
+      ['Axes', summary.axisOverlay?.visible ? summary.axisOverlay.helperCount : 'off'],
       ['Clips', summary.animationClips?.length || 0],
       ['Anim', summary.animation?.activeSemantic || summary.animation?.active || 'procedural']
     ];
@@ -970,6 +984,17 @@ export class UIController {
     missing.className = summary.warnings?.length ? 'rig-warning' : 'rig-ok';
     missing.textContent = summary.warnings?.length ? summary.warnings.join(' ') : 'Core humanoid bones and skinned mesh are usable.';
     wrap.append(missing);
+
+    const axes = document.createElement('div');
+    axes.className = 'rig-list';
+    const axesTitle = document.createElement('strong');
+    axesTitle.textContent = 'Rig axes';
+    const axesText = document.createElement('span');
+    axesText.textContent = summary.axisOverlay?.visible
+      ? `${summary.axisOverlay.helperCount || 0} mapped local XYZ axes visible`
+      : 'Hidden; enable Show rig axes to inspect local bone orientation.';
+    axes.append(axesTitle, axesText);
+    wrap.append(axes);
 
     const skin = document.createElement('details');
     skin.className = 'rig-bones';

@@ -45,7 +45,7 @@ The Rig tab inspects the selected local avatar and shows:
 - morph target count and semantic expression mapping when a model exposes blend shapes
 - loaded animation clips when present
 - idle/walk/emote semantic mapping for embedded animation clips
-- a skeleton overlay for visual debugging
+- skeleton and mapped local-axis overlays for visual debugging
 - pose/tuning sliders for procedural animation, including stride, knee lift, foot roll, hip bounce, and body lean
 - an editable retarget map that binds normalized humanoid slots to actual runtime bone names
 
@@ -54,6 +54,8 @@ Per-avatar tuning and manual bone maps can be saved to localStorage, reset to th
 Runtime normalization computes avatar bounds from renderable meshes only. This avoids VRM/Unity helper nodes such as SpringBone colliders while still giving skinned meshes, static meshes, and FBX imports stable floor alignment and display height.
 
 `src/avatars/RigController.js` layers idle breathing, grounded locomotion, airborne bracing, emotes, and authored pose frames. The locomotion layer now drives opposite arm swing, upper/lower legs, feet, hip bounce, torso counter-sway, and head compensation from saved tuning values, so small 256fes rigs can be adjusted without editing source code.
+
+The Rig tab can also render local XYZ axes on the mapped humanoid bones. These helpers are attached to the actual runtime bones, capped to the 15 normalized slots, hidden from avatar bounds, and disposed with the avatar so they are useful for retargeting and Blender/Unity-style orientation debugging without becoming part of the asset payload.
 
 `src/avatars/PlayerAvatar.js` emits local footstep contact events while grounded movement is active. `src/rendering/EffectsManager.js` turns those events into short-lived foot decals and dust particles, and the Debug tab reports active FX and footstep decal counts so locomotion feedback can be checked without profiling tools.
 

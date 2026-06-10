@@ -4,6 +4,7 @@
 
 - Expanded bundled 256fes avatar samples to 10 entries across VRM, FBX, and GLB.
 - Added runtime rig inspection, skinning diagnostics, saved rig presets, and skeleton overlay support.
+- Added mapped local XYZ rig-axis overlays for runtime bone orientation debugging.
 - Added editable Rig tab retarget maps so mixed VRM/FBX/GLB avatars can override humanoid slot to runtime bone bindings.
 - Added richer procedural gait tuning for stride, knee lift, foot roll, hip bounce, body lean, and airborne bracing.
 - Added grounded footstep contact events with short-lived foot decals, dust particles, and Debug FX counters.
