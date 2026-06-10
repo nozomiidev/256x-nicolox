@@ -20,7 +20,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
 - Six fallback emotes for every model: wave, clap, jump, sit, dance, point.
 - Rig tab with humanoid bone mapping, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, and per-avatar local rig preset save/reset/export.
-- Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, and current rig tuning into a reusable JSON motion, then preview it locally and sync it over P2P as an emote payload.
+- Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, and current rig tuning into a reusable JSON motion, paste/import motion JSON, preview it locally, and sync it over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
@@ -107,7 +107,7 @@ The Rig tab can save per-avatar overrides to localStorage and copy JSON that can
 
 ## Make Motions
 
-The Make tab is a lightweight in-browser motion workbench. Set a duration, choose a frame time, adjust root offsets/turn/scale, tune the Rig sliders, then capture frames. `Play motion` previews the interpolated motion on the current avatar and sends the same compact keyframe JSON to connected peers. `Copy JSON` exports the draft for later use as a packaged emote or marketplace asset.
+The Make tab is a lightweight in-browser motion workbench. Set a duration, choose a frame time, adjust root offsets/turn/scale, tune the Rig sliders, then capture frames. `Play motion` previews the interpolated motion on the current avatar and sends the same compact keyframe JSON to connected peers. `Copy JSON` exports the draft, and `Load motion JSON` imports a pasted draft back through the same normalizer for later use as a packaged emote or marketplace asset.
 
 ## Architecture
 

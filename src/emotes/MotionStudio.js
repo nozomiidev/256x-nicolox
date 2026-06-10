@@ -54,6 +54,13 @@ export class MotionStudio {
     return JSON.stringify(this.getMotion(), null, 2);
   }
 
+  importJson(text) {
+    const parsed = JSON.parse(String(text || ''));
+    this.motion = normalizeMotion(parsed);
+    this.save();
+    return this.getMotion();
+  }
+
   load() {
     if (!canUseStorage()) return null;
     try {

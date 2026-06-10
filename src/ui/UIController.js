@@ -53,6 +53,7 @@ export class UIController {
       motionRotY: this.root.querySelector('#motion-rot-y'),
       motionRotZ: this.root.querySelector('#motion-rot-z'),
       motionScale: this.root.querySelector('#motion-scale'),
+      motionJsonInput: this.root.querySelector('#motion-json-input'),
       motionFrames: this.root.querySelector('#motion-frames'),
       heldItem: this.root.querySelector('#held-item'),
       renderQuality: this.root.querySelector('#render-quality'),
@@ -239,6 +240,11 @@ export class UIController {
             <button id="copy-motion-json">Copy JSON</button>
           </div>
           <button id="reset-motion" class="wide-button">Reset motion draft</button>
+          <label class="field">
+            <span>Motion JSON</span>
+            <textarea id="motion-json-input" spellcheck="false" placeholder="Paste motion JSON"></textarea>
+          </label>
+          <button id="load-motion-json" class="wide-button">Load motion JSON</button>
           <div id="motion-frames" class="motion-frames"></div>
         </div>
 
@@ -326,6 +332,12 @@ export class UIController {
     this.root.querySelector('#reset-motion').addEventListener('click', () => {
       this.app.resetMotionDraft();
       this.renderMotion(true);
+    });
+    this.root.querySelector('#load-motion-json').addEventListener('click', () => {
+      this.runAction(() => {
+        this.app.importMotionDraft(this.nodes.motionJsonInput.value);
+        this.renderMotion(true);
+      });
     });
     this.root.querySelector('#copy-signal').addEventListener('click', () => this.copySignal());
     this.root.querySelector('#clear-signal').addEventListener('click', () => {

@@ -57,7 +57,7 @@ The Make tab stores a compact local motion draft under `localStorage`. A motion 
 - root translation, rotation, and scale per frame
 - the current rig profile and tuning per frame
 
-Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.
+Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. Motion JSON can be copied out or pasted back into the Make tab; imports are normalized to the same duration, frame, root, profile, and tuning limits before playback. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.
 
 ## Held Items And VFX
 

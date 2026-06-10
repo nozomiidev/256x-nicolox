@@ -388,6 +388,12 @@ export class App {
     return this.motionStudio.toJson();
   }
 
+  importMotionDraft(text) {
+    const motion = this.motionStudio.importJson(text);
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Motion JSON loaded' });
+    return motion;
+  }
+
   queueJump() {
     this.jumpQueued = true;
   }
