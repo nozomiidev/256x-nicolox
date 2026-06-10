@@ -1,0 +1,14 @@
+import './ui/styles.css';
+import { App } from './core/App.js';
+
+const app = new App({
+  canvas: document.querySelector('#world-canvas'),
+  uiRoot: document.querySelector('#ui-root'),
+  labelLayer: document.querySelector('#label-layer')
+});
+
+app.start().catch((error) => {
+  console.error(error);
+  const root = document.querySelector('#ui-root');
+  root.innerHTML = `<div class="fatal-panel"><strong>Boot failed</strong><span>${error.message}</span></div>`;
+});

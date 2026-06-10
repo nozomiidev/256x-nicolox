@@ -1,0 +1,113 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { PERFORMANCE_BUDGET } from '../config/constants.js';
+
+export class AssetLoader {
+  constructor({ registry, bus, store }) {
+    this.registry = registry;
+    this.bus = bus;
+    this.store = store;
+    this.manager = new THREE.LoadingManager();
+    this.gltfLoader = new GLTFLoader(this.manager);
+    this.gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
+    this.cache = new Map();
+
+    this.manager.onError = (url) => {
+      this.pushError(`Asset failed: ${url}`);
+    };
+  }
+
+  async loadModel(asset) {
+    if (!asset?.url) throw new Error(`Asset has no URL: ${asset?.id || 'unknown'}`);
+    const url = this.registry.resolve(asset.url);
+    if (this.cache.has(url)) return this.cloneLoaded(this.cache.get(url), asset);
+    this.pushLoading(asset.id);
+    try {
+      const gltf = await this.loadGltf(url);
+      if (gltf.userData?.vrm) {
+        VRMUtils.removeUnnecessaryVertices(gltf.scene);
+        VRMUtils.combineSkeletons?.(gltf.scene);
+      }
+      this.prepareScene(gltf.scene);
+      const loaded = { gltf, scene: gltf.scene };
+      this.cache.set(url, loaded);
+      return this.cloneLoaded(loaded, asset);
+    } finally {
+      this.popLoading(asset.id);
+    }
+  }
+
+  async loadLocalFile(file) {
+    if (file.size > PERFORMANCE_BUDGET.maxLocalAssetBytes) {
+      throw new Error(`File is larger than ${Math.round(PERFORMANCE_BUDGET.maxLocalAssetBytes / 1024 / 1024)}MB`);
+    }
+    if (!/\.(glb|gltf|vrm)$/i.test(file.name)) {
+      throw new Error('Only GLB, glTF, and VRM are accepted at runtime.');
+    }
+    const url = URL.createObjectURL(file);
+    return this.registry.registerTemporaryAvatar(file, url);
+  }
+
+  loadGltf(url) {
+    return new Promise((resolve, reject) => {
+      this.gltfLoader.load(url, resolve, undefined, reject);
+    });
+  }
+
+  cloneLoaded(loaded, asset) {
+    const scene = cloneSkeleton(loaded.scene);
+    scene.userData.asset = asset;
+    this.prepareScene(scene);
+    return { scene, animations: loaded.gltf.animations || [], asset };
+  }
+
+  prepareScene(scene) {
+    scene.traverse((object) => {
+      object.frustumCulled = true;
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        if (object.material?.map) {
+          object.material.map.magFilter = THREE.NearestFilter;
+          object.material.map.minFilter = THREE.NearestMipmapNearestFilter;
+          object.material.map.needsUpdate = true;
+        }
+      }
+    });
+  }
+
+  countTriangles(scene) {
+    let triangles = 0;
+    scene.traverse((object) => {
+      if (!object.isMesh || !object.geometry) return;
+      const geometry = object.geometry;
+      const index = geometry.getIndex();
+      triangles += index ? index.count / 3 : (geometry.getAttribute('position')?.count || 0) / 3;
+    });
+    return Math.round(triangles);
+  }
+
+  pushLoading(id) {
+    this.store.set((state) => ({
+      ...state,
+      assets: { ...state.assets, loading: [...new Set([...state.assets.loading, id])] }
+    }));
+  }
+
+  popLoading(id) {
+    this.store.set((state) => ({
+      ...state,
+      assets: { ...state.assets, loading: state.assets.loading.filter((item) => item !== id) }
+    }));
+  }
+
+  pushError(message) {
+    this.store.set((state) => ({
+      ...state,
+      assets: { ...state.assets, errors: [...state.assets.errors.slice(-4), message] }
+    }));
+    this.bus.emit('ui:toast', { tone: 'bad', message });
+  }
+}

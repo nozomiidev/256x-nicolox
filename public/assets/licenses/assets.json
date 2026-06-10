@@ -1,0 +1,55 @@
+{
+  "assets": [
+    {
+      "id": "lowpoly-shii-professor",
+      "title": "Lowpoly Shii Professor",
+      "author": "cre / シーレの電子置場",
+      "source": "https://booth.pm/en/items/3817645",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["sixi.vrm", "sixi256.fbx", "sixi256.blend", "sixi.unitypackage", "uv.png"],
+      "generatedFiles": [
+        "public/assets/avatars/lowpoly-shii-professor.vrm",
+        "public/assets/avatars/lowpoly-shii-professor-uv.png"
+      ],
+      "permissionSummary": "The BOOTH page states that modification, redistribution, VRChat public upload, use by everyone, and pedestal use are free.",
+      "redistribution": "Allowed by product text; bundled as a runtime avatar sample.",
+      "conversionNotes": "No format conversion was required. The supplied VRM is loaded directly; origin, scale, nameplate, bubble, collision capsule, and fallback emotes are applied at runtime."
+    },
+    {
+      "id": "shika-figure-241",
+      "title": "Basic figure 241 tris for #256fes",
+      "author": "Shika Ava",
+      "source": "https://shikasketchbook.itch.io/241trisfor256fes",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["bsc wmn 241tris appmirr.obj", "basic241 tris.png"],
+      "generatedFiles": ["public/assets/avatars/shika-figure-241.glb", "public/assets/avatars/shika-figure-241.png"],
+      "permissionSummary": "The itch.io page states the asset is free to download and that users may edit/use it. No SPDX license is declared.",
+      "redistribution": "Included as a converted, attributed MVP sample. Treat as source-page-permission material, not MIT.",
+      "conversionNotes": "OBJ to GLB via obj2gltf. Missing MTL replaced by runtime flat low-poly material."
+    },
+    {
+      "id": "shika-mesh-186",
+      "title": "Basic mesh 186tris for #256fes",
+      "author": "Shika Ava",
+      "source": "https://shikasketchbook.itch.io/basic-mesg-186tris-for-256fes",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["basic 186 tris .obj", "Flat shadedanimeitstyle.png"],
+      "generatedFiles": ["public/assets/avatars/shika-mesh-186.glb", "public/assets/avatars/shika-mesh-186.png"],
+      "permissionSummary": "The itch.io page/devlog says the model is for #256fes and can be edited or added onto. No SPDX license is declared.",
+      "redistribution": "Included as a converted, attributed MVP sample. Treat as source-page-permission material, not MIT.",
+      "conversionNotes": "OBJ to GLB via obj2gltf. Missing MTL replaced by runtime flat low-poly material."
+    },
+    {
+      "id": "fishbowl",
+      "title": "Free LP Fishbowl",
+      "author": "SkywolfGameStudios",
+      "source": "https://skywolfgamestudios.itch.io/lpfishbowl",
+      "downloaded": "2026-06-10",
+      "sourceFiles": ["lp_Fishbowl.zip"],
+      "generatedFiles": ["public/assets/props/fishbowl/scene.gltf", "public/assets/props/fishbowl/scene.bin"],
+      "permissionSummary": "The page offers free download and asks for credit in game/project credits, or donation if credit is not desired.",
+      "redistribution": "Bundled with attribution/source link. Treat as third-party asset material, not MIT.",
+      "conversionNotes": "Source zip already included glTF and 256x256 textures; copied into public/assets/props/fishbowl."
+    }
+  ]
+}

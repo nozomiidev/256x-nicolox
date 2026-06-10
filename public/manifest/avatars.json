@@ -1,0 +1,82 @@
+[
+  {
+    "id": "lowpoly-shii-professor",
+    "name": "Lowpoly Shii Professor",
+    "type": "avatar",
+    "format": "vrm",
+    "url": "assets/avatars/lowpoly-shii-professor.vrm",
+    "author": "cre / シーレの電子置場",
+    "license": "BOOTH page states modification, redistribution, VRChat public upload, and pedestal use are free.",
+    "source": "https://booth.pm/en/items/3817645",
+    "tags": ["256fes", "low-poly", "avatar", "vrm", "booth", "redistribution-allowed"],
+    "thumbnail": "assets/avatars/lowpoly-shii-professor-uv.png",
+    "scale": 1,
+    "rotationOffset": [0, 0, 0],
+    "positionOffset": [0, 0, 0],
+    "capabilities": ["vrm", "procedural-emotes", "nameplate", "bubble", "bounds"],
+    "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
+    "polycount": 256,
+    "textureSize": "256x256 texture in package",
+    "files": [
+      "assets/avatars/lowpoly-shii-professor.vrm",
+      "assets/avatars/lowpoly-shii-professor-uv.png"
+    ],
+    "conversionNotes": "Downloaded BOOTH zip via authenticated free download. The supplied VRM is used directly; runtime normalizes height, origin, collision bounds, and applies procedural emotes when no compatible animation clip is present.",
+    "redistribution": "Bundled because the BOOTH product text explicitly allows redistribution and modification.",
+    "notes": "The source page says it was created for 256fes and includes UnityPackage, FBX, texture image, Blender file, and VRM."
+  },
+  {
+    "id": "shika-figure-241",
+    "name": "Basic figure 241 tris",
+    "type": "avatar",
+    "format": "glb",
+    "url": "assets/avatars/shika-figure-241.glb",
+    "author": "Shika Ava",
+    "license": "Author page permission: free download; edit/use allowed. No SPDX license declared.",
+    "source": "https://shikasketchbook.itch.io/241trisfor256fes",
+    "tags": ["256fes", "low-poly", "avatar", "obj-source", "itch.io"],
+    "thumbnail": "assets/avatars/shika-figure-241.png",
+    "scale": 1,
+    "rotationOffset": [0, 0, 0],
+    "positionOffset": [0, 0, 0],
+    "capabilities": ["procedural-emotes", "nameplate", "bubble", "bounds"],
+    "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
+    "polycount": 241,
+    "textureSize": "none in OBJ package; converted with runtime flat material",
+    "files": ["assets/avatars/shika-figure-241.glb", "assets/avatars/shika-figure-241.png"],
+    "material": {
+      "baseColor": "#f5a66d",
+      "accentColor": "#293241"
+    },
+    "conversionNotes": "Downloaded OBJ through itch.io anonymous free download flow. MTL was referenced but not included, so OBJ was converted to GLB with default material and normalized at runtime to avatar height.",
+    "redistribution": "Bundled as converted GLB for this static MVP with attribution; see docs/licenses.md before reuse outside this repository.",
+    "notes": "Original page text says the model is for #256fes and can be edited/used."
+  },
+  {
+    "id": "shika-mesh-186",
+    "name": "Basic mesh 186 tris",
+    "type": "avatar",
+    "format": "glb",
+    "url": "assets/avatars/shika-mesh-186.glb",
+    "author": "Shika Ava",
+    "license": "Author page permission: free download; edit/add/use allowed. No SPDX license declared.",
+    "source": "https://shikasketchbook.itch.io/basic-mesg-186tris-for-256fes",
+    "tags": ["256fes", "low-poly", "avatar", "obj-source", "itch.io"],
+    "thumbnail": "assets/avatars/shika-mesh-186.png",
+    "scale": 1,
+    "rotationOffset": [0, 0, 0],
+    "positionOffset": [0, 0, 0],
+    "capabilities": ["procedural-emotes", "nameplate", "bubble", "bounds"],
+    "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
+    "polycount": 186,
+    "textureSize": "128x128 UV sample in source package; converted GLB uses runtime flat material",
+    "files": ["assets/avatars/shika-mesh-186.glb", "assets/avatars/shika-mesh-186.png"],
+    "material": {
+      "baseColor": "#78c6a3",
+      "accentColor": "#4b2e83"
+    },
+    "conversionNotes": "Downloaded OBJ through itch.io anonymous free download flow. MTL was referenced but not included, so OBJ was converted to GLB with default material and normalized at runtime to avatar height.",
+    "redistribution": "Bundled as converted GLB for this static MVP with attribution; see docs/licenses.md before reuse outside this repository.",
+    "notes": "Original page text says the model is meant for #256fes and can be edited or added onto."
+  }
+]

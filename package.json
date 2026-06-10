@@ -1,0 +1,24 @@
+{
+  "name": "256x-nicolox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "256fes assets powered static WebRTC 3D social MVP for GitHub Pages.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "assets:obj": "obj2gltf -i .tmp/downloads/shika-241/basic-figure-241.obj -o public/assets/avatars/shika-figure-241.glb && obj2gltf -i .tmp/downloads/shika-186/basic-mesh-186.obj -o public/assets/avatars/shika-mesh-186.glb",
+    "check": "npm run build"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.4.2",
+    "qrcode": "^1.5.4",
+    "three": "^0.176.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^2.1.0",
+    "obj2gltf": "^3.1.6",
+    "vite": "^6.3.5"
+  }
+}

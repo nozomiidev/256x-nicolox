@@ -1,0 +1,41 @@
+[
+  {
+    "id": "nicolox-plaza",
+    "name": "Nicolox Plaza",
+    "type": "world",
+    "format": "procedural+gltf-props",
+    "url": null,
+    "author": "256x Nicolox contributors",
+    "license": "MIT for procedural layout; third-party props keep their own licenses",
+    "source": "local",
+    "tags": ["social", "plaza", "low-poly", "game-events"],
+    "thumbnail": null,
+    "scale": 1,
+    "rotationOffset": [0, 0, 0],
+    "positionOffset": [0, 0, 0],
+    "capabilities": ["spawn-points", "coins", "switch", "proximity-trigger", "click-trigger"],
+    "files": ["assets/props/fishbowl/scene.gltf"],
+    "props": [
+      {
+        "id": "fishbowl",
+        "name": "Free LP Fishbowl",
+        "type": "prop",
+        "format": "gltf",
+        "url": "assets/props/fishbowl/scene.gltf",
+        "author": "SkywolfGameStudios",
+        "license": "Free with credit request; see source page.",
+        "source": "https://skywolfgamestudios.itch.io/lpfishbowl",
+        "tags": ["low-poly", "prop", "256x256-texture"],
+        "scale": 0.26,
+        "rotationOffset": [0, 0, 0],
+        "positionOffset": [5.2, 0, -3.8],
+        "polycount": 286,
+        "textureSize": "256x256",
+        "files": ["assets/props/fishbowl/scene.gltf", "assets/props/fishbowl/scene.bin"],
+        "conversionNotes": "Downloaded zip through itch.io anonymous free download flow. Source already contained glTF, bin, and low-resolution textures; copied without geometry conversion.",
+        "redistribution": "Bundled with attribution and source link for this MVP; verify source terms before reuse outside this repository.",
+        "notes": "Used as an inspectable plaza prop and click interaction target."
+      }
+    ]
+  }
+]

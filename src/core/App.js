@@ -1,0 +1,347 @@
+import * as THREE from 'three';
+import { AssetLoader } from '../assets/AssetLoader.js';
+import { AssetRegistry } from '../assets/AssetRegistry.js';
+import { AvatarManager } from '../avatars/AvatarManager.js';
+import { ChatManager } from '../chat/ChatManager.js';
+import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
+import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
+import { WorldInteractions } from '../game/WorldInteractions.js';
+import { NetworkAdapter } from '../network/NetworkAdapter.js';
+import { WebRTCSignalingAdapter } from '../network/WebRTCSignalingAdapter.js';
+import { PhysicsWorld } from '../physics/PhysicsWorld.js';
+import { CameraController } from '../rendering/CameraController.js';
+import { Renderer } from '../rendering/Renderer.js';
+import { createId } from '../utils/id.js';
+import { sanitizeText } from '../utils/sanitize.js';
+import { createIntervalGate } from '../utils/throttle.js';
+import { EventBus } from './EventBus.js';
+import { StateStore } from './StateStore.js';
+import { UIController } from '../ui/UIController.js';
+
+export class App {
+  constructor({ canvas, uiRoot, labelLayer }) {
+    this.canvas = canvas;
+    this.uiRoot = uiRoot;
+    this.labelLayer = labelLayer;
+    this.bus = new EventBus();
+    this.store = new StateStore();
+    this.registry = new AssetRegistry({ store: this.store, bus: this.bus });
+    this.renderer = new Renderer({ canvas, bus: this.bus, store: this.store });
+    this.camera = new CameraController({ renderer: this.renderer });
+    this.physics = new PhysicsWorld();
+    this.loader = new AssetLoader({ registry: this.registry, bus: this.bus, store: this.store });
+    this.rtc = new WebRTCSignalingAdapter({ bus: this.bus, store: this.store });
+    this.network = new NetworkAdapter({ rtc: this.rtc, bus: this.bus, store: this.store });
+    this.keys = new Set();
+    this.touchMove = new THREE.Vector2();
+    this.jumpQueued = false;
+    this.transformGate = createIntervalGate(PERFORMANCE_BUDGET.transformHz);
+    this.debugGate = createIntervalGate(4);
+    this.frames = 0;
+    this.fpsLast = performance.now();
+    this.fps = 0;
+  }
+
+  async start() {
+    this.store.set({ status: 'loading-assets' });
+    await this.registry.load();
+    this.renderer.init();
+    this.camera.init();
+
+    const player = this.createLocalPlayer();
+    this.localBody = this.physics.createPlayerBody(player.id, player.position);
+    this.avatars = new AvatarManager({
+      registry: this.registry,
+      loader: this.loader,
+      renderer: this.renderer,
+      physics: this.physics,
+      store: this.store,
+      bus: this.bus,
+      labelLayer: this.labelLayer
+    });
+    await this.avatars.createLocalPlayer(player);
+    await this.avatars.spawnShowcase();
+
+    this.chat = new ChatManager({
+      store: this.store,
+      bus: this.bus,
+      network: this.network,
+      avatars: this.avatars
+    });
+    this.world = new WorldInteractions({
+      renderer: this.renderer,
+      physics: this.physics,
+      bus: this.bus,
+      store: this.store,
+      network: this.network,
+      avatars: this.avatars,
+      loader: this.loader,
+      registry: this.registry
+    });
+    await this.world.initWorld();
+
+    this.ui = new UIController({
+      root: this.uiRoot,
+      store: this.store,
+      bus: this.bus,
+      registry: this.registry,
+      app: this
+    });
+    await this.ui.init();
+
+    this.bindInput();
+    this.bindNetwork();
+    this.store.set({ status: 'running' });
+    this.chat.system('Local room ready. Host or paste an offer to connect P2P.');
+    requestAnimationFrame(() => this.tick());
+  }
+
+  createLocalPlayer() {
+    const storedName = sanitizeText(localStorage.getItem('256x:name') || DEFAULT_PLAYER.name, 32);
+    const storedAvatar = localStorage.getItem('256x:avatar') || DEFAULT_PLAYER.avatarId;
+    const avatarId = this.registry.avatars.has(storedAvatar) ? storedAvatar : DEFAULT_PLAYER.avatarId;
+    const player = {
+      id: sessionStorage.getItem('256x:player-id') || createId('player'),
+      name: storedName || DEFAULT_PLAYER.name,
+      avatarId,
+      position: [...DEFAULT_PLAYER.spawn],
+      rotationY: 0
+    };
+    sessionStorage.setItem('256x:player-id', player.id);
+    this.store.set((state) => ({ ...state, localPlayer: player }));
+    return player;
+  }
+
+  bindInput() {
+    window.addEventListener('keydown', (event) => {
+      if (this.isTypingTarget(event.target)) return;
+      this.keys.add(event.code);
+      if (event.code === 'Space') {
+        event.preventDefault();
+        this.queueJump();
+      }
+      const emoteIndex = Number(event.key) - 1;
+      if (emoteIndex >= 0 && emoteIndex < EMOTE_IDS.length) this.playEmote(EMOTE_IDS[emoteIndex]);
+    });
+    window.addEventListener('keyup', (event) => {
+      this.keys.delete(event.code);
+    });
+  }
+
+  bindNetwork() {
+    this.bus.on('network:message', (message) => {
+      this.handleNetworkMessage(message).catch((error) => {
+        console.warn(error);
+        this.bus.emit('ui:toast', { tone: 'bad', message: 'Network message failed' });
+      });
+    });
+    this.bus.on('network:peer-left', ({ peerId }) => {
+      this.removePeer(peerId);
+    });
+  }
+
+  async handleNetworkMessage(message) {
+    const local = this.store.get().localPlayer;
+    if (message.from === local.id) return;
+    if (['hello', 'join', 'state'].includes(message.type)) {
+      const peer = this.cleanPeer(message);
+      await this.avatars.upsertRemotePlayer(peer.id, peer);
+      this.updatePeer(peer.id, peer);
+      if (message.type === 'hello') this.network.send('join', this.localStatePayload());
+      return;
+    }
+    if (message.type === 'transform') {
+      this.avatars.applyTransform(message.from, message.payload);
+      this.updatePeer(message.from, { id: message.from, lastSeen: Date.now(), transform: message.payload });
+      return;
+    }
+    if (message.type === 'emote') {
+      this.avatars.playEmote(message.from, message.payload.id, message.payload.duration);
+      return;
+    }
+    if (message.type === 'leave') {
+      this.removePeer(message.from);
+      return;
+    }
+    if (message.type === 'interaction') {
+      this.bus.emit('ui:toast', { tone: 'neutral', message: `${message.from.slice(0, 8)} interacted` });
+    }
+  }
+
+  cleanPeer(message) {
+    const payload = message.payload || {};
+    return {
+      id: payload.id || message.from,
+      name: payload.name || 'Peer',
+      avatarId: payload.avatarId || DEFAULT_PLAYER.avatarId,
+      position: payload.position || [0, 0, 0],
+      rotationY: payload.rotationY || 0,
+      score: payload.score || 0,
+      lastSeen: Date.now()
+    };
+  }
+
+  updatePeer(id, patch) {
+    this.store.set((state) => {
+      const peers = new Map(state.peers);
+      peers.set(id, { ...(peers.get(id) || {}), ...patch });
+      return { ...state, peers };
+    });
+  }
+
+  removePeer(id) {
+    this.avatars?.removePlayer(id);
+    this.store.set((state) => {
+      const peers = new Map(state.peers);
+      const peer = peers.get(id);
+      peers.delete(id);
+      return { ...state, peers };
+    });
+    this.chat?.system('Peer left the room.');
+  }
+
+  isTypingTarget(target) {
+    return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName) || target?.isContentEditable;
+  }
+
+  tick() {
+    const dt = Math.min(0.05, this.renderer.clock.getDelta());
+    this.stepLocalPlayer(dt);
+    this.world.update(dt);
+    this.camera.update(this.avatars.localObject(), dt);
+    this.avatars.update(dt, this.renderer.camera);
+    this.syncTransform();
+    this.updateDebug();
+    this.renderer.render();
+    requestAnimationFrame(() => this.tick());
+  }
+
+  stepLocalPlayer(dt) {
+    const { forward, right } = this.camera.movementBasis();
+    const z =
+      (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
+      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) +
+      this.touchMove.y;
+    const x =
+      (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
+      (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) +
+      this.touchMove.x;
+    const move = forward.multiplyScalar(z).add(right.multiplyScalar(x));
+    this.physics.stepPlayer(this.localBody, { move, jump: this.jumpQueued }, dt);
+    this.jumpQueued = false;
+    this.avatars.setLocalFromBody(this.localBody, move);
+  }
+
+  syncTransform() {
+    if (!this.transformGate()) return;
+    const transform = this.avatars.localTransform();
+    if (transform) this.network.send('transform', transform);
+  }
+
+  updateDebug() {
+    this.frames += 1;
+    const now = performance.now();
+    if (now - this.fpsLast >= 1000) {
+      this.fps = Math.round((this.frames * 1000) / (now - this.fpsLast));
+      this.frames = 0;
+      this.fpsLast = now;
+    }
+    if (!this.debugGate(now)) return;
+    const frame = this.renderer.frameInfo();
+    this.store.set((state) => ({
+      ...state,
+      debug: {
+        fps: this.fps,
+        triangles: frame.triangles,
+        drawCalls: frame.drawCalls,
+        peers: state.peers.size
+      }
+    }));
+  }
+
+  localStatePayload() {
+    const local = this.store.get().localPlayer;
+    const transform = this.avatars.localTransform();
+    return {
+      id: local.id,
+      name: local.name,
+      avatarId: local.avatarId,
+      position: transform?.position || local.position,
+      rotationY: transform?.rotationY || 0,
+      score: this.store.get().score
+    };
+  }
+
+  async setName(name) {
+    const clean = sanitizeText(name, 32) || DEFAULT_PLAYER.name;
+    localStorage.setItem('256x:name', clean);
+    this.store.set((state) => {
+      const localPlayer = { ...state.localPlayer, name: clean };
+      return { ...state, localPlayer };
+    });
+    this.avatars.localAvatar?.setName(clean);
+    this.network.send('state', this.localStatePayload());
+  }
+
+  async selectAvatar(avatarId) {
+    if (!this.registry.getAvatar(avatarId)) return;
+    this.store.set((state) => {
+      const localPlayer = { ...state.localPlayer, avatarId };
+      return { ...state, localPlayer };
+    });
+    localStorage.setItem('256x:avatar', avatarId);
+    await this.avatars.replaceAvatar(this.store.get().localPlayer.id, avatarId);
+    this.network.send('state', this.localStatePayload());
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Avatar changed' });
+  }
+
+  async importAvatarFile(file) {
+    const asset = await this.loader.loadLocalFile(file);
+    await this.selectAvatar(asset.id);
+    this.bus.emit('ui:toast', { tone: 'good', message: `Loaded ${asset.name}` });
+  }
+
+  sendChat(text) {
+    this.chat.send(text);
+  }
+
+  playEmote(id, duration = 1.35) {
+    const local = this.store.get().localPlayer;
+    this.avatars.playEmote(local.id, id, duration);
+    this.network.send('emote', { id, duration });
+    if (id === 'jump') this.queueJump();
+  }
+
+  queueJump() {
+    this.jumpQueued = true;
+  }
+
+  setTouchMove(x, y) {
+    this.touchMove.set(x, y);
+  }
+
+  async createHostOffer() {
+    await this.network.host();
+    return this.store.get().network.localSignal;
+  }
+
+  async createGuestAnswer(signal) {
+    await this.network.answer(signal);
+    return this.store.get().network.localSignal;
+  }
+
+  async acceptAnswer(signal) {
+    await this.network.acceptAnswer(signal);
+  }
+
+  disconnect() {
+    this.network.send('leave', { id: this.store.get().localPlayer.id });
+    this.network.disconnect();
+    this.store.set((state) => ({ ...state, peers: new Map() }));
+    this.chat.system('Disconnected.');
+  }
+
+  resetWorld() {
+    this.world.resetCoins();
+  }
+}

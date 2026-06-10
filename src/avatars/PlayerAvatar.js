@@ -1,0 +1,132 @@
+import * as THREE from 'three';
+import { EmoteController } from '../emotes/EmoteController.js';
+import { WORLD_CONFIG } from '../config/constants.js';
+
+export class PlayerAvatar {
+  constructor({ player, asset, scene, labelLayer, isLocal = false }) {
+    this.player = player;
+    this.asset = asset;
+    this.isLocal = isLocal;
+    this.root = new THREE.Group();
+    this.root.name = `Player:${player.id}`;
+    this.visual = new THREE.Group();
+    this.root.add(this.visual);
+    this.targetPosition = new THREE.Vector3(...(player.position || [0, 0, 0]));
+    this.targetRotationY = player.rotationY || 0;
+    this.root.position.copy(this.targetPosition);
+    this.root.rotation.y = this.targetRotationY;
+    this.scene = scene;
+    this.labelLayer = labelLayer;
+    this.label = this.createLabel();
+    this.bubbleTimer = 0;
+    this.emotes = new EmoteController(this.visual);
+    this.installScene(scene);
+  }
+
+  installScene(scene) {
+    const material = this.asset.material
+      ? new THREE.MeshStandardMaterial({
+          color: this.asset.material.baseColor || '#f0c987',
+          roughness: 0.86,
+          metalness: 0,
+          flatShading: true
+        })
+      : null;
+    scene.traverse((object) => {
+      if (object.isMesh) {
+        if (material) {
+          object.material = material.clone();
+        } else if (object.material) {
+          object.material.flatShading = true;
+          object.material.needsUpdate = true;
+        }
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = size.y > 0 ? WORLD_CONFIG.avatarHeight / size.y : 1;
+    scene.scale.setScalar(scale * (this.asset.scale || 1));
+    scene.updateMatrixWorld(true);
+
+    const scaledBox = new THREE.Box3().setFromObject(scene);
+    const center = scaledBox.getCenter(new THREE.Vector3());
+    scene.position.x -= center.x;
+    scene.position.y -= scaledBox.min.y;
+    scene.position.z -= center.z;
+    scene.rotation.set(...(this.asset.rotationOffset || [0, 0, 0]));
+    this.visual.add(scene);
+  }
+
+  createLabel() {
+    const label = document.createElement('div');
+    label.className = `player-label ${this.isLocal ? 'is-local' : ''}`;
+    const name = document.createElement('div');
+    name.className = 'player-name';
+    name.textContent = this.player.name;
+    const bubble = document.createElement('div');
+    bubble.className = 'player-bubble';
+    label.append(name, bubble);
+    this.labelLayer.append(label);
+    this.nameNode = name;
+    this.bubbleNode = bubble;
+    return label;
+  }
+
+  setName(name) {
+    this.player.name = name;
+    this.nameNode.textContent = name;
+  }
+
+  setTransform({ position, rotationY }) {
+    if (position) this.targetPosition.set(position[0], position[1], position[2]);
+    if (Number.isFinite(rotationY)) this.targetRotationY = rotationY;
+  }
+
+  snapTransform({ position, rotationY }) {
+    this.setTransform({ position, rotationY });
+    this.root.position.copy(this.targetPosition);
+    this.root.rotation.y = this.targetRotationY;
+  }
+
+  showBubble(message) {
+    this.bubbleNode.textContent = message;
+    this.bubbleNode.classList.add('visible');
+    this.bubbleTimer = WORLD_CONFIG.bubbleMs / 1000;
+  }
+
+  playEmote(id, duration) {
+    this.emotes.play(id, duration);
+  }
+
+  update(dt, camera) {
+    if (!this.isLocal) {
+      this.root.position.lerp(this.targetPosition, 1 - Math.pow(0.0005, dt));
+      const delta = this.targetRotationY - this.root.rotation.y;
+      this.root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 10);
+    }
+    this.emotes.update(dt);
+    this.updateLabel(dt, camera);
+  }
+
+  updateLabel(dt, camera) {
+    if (this.bubbleTimer > 0) {
+      this.bubbleTimer -= dt;
+      if (this.bubbleTimer <= 0) this.bubbleNode.classList.remove('visible');
+    }
+    const top = this.root.position.clone().add(new THREE.Vector3(0, WORLD_CONFIG.avatarHeight + 0.42, 0));
+    top.project(camera);
+    const x = (top.x * 0.5 + 0.5) * this.labelLayer.clientWidth;
+    const y = (-top.y * 0.5 + 0.5) * this.labelLayer.clientHeight;
+    const hidden = top.z < -1 || top.z > 1;
+    this.label.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
+    this.label.toggleAttribute('hidden', hidden);
+  }
+
+  dispose() {
+    this.root.removeFromParent();
+    this.label.remove();
+  }
+}

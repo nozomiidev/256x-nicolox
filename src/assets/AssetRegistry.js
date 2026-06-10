@@ -1,0 +1,89 @@
+import { MANIFESTS } from '../config/constants.js';
+
+export class AssetRegistry {
+  constructor({ store, bus }) {
+    this.store = store;
+    this.bus = bus;
+    this.avatars = new Map();
+    this.emotes = new Map();
+    this.worlds = new Map();
+    this.tempAssets = new Map();
+  }
+
+  async load() {
+    const [avatars, emotes, worlds] = await Promise.all([
+      this.fetchJson(MANIFESTS.avatars),
+      this.fetchJson(MANIFESTS.emotes),
+      this.fetchJson(MANIFESTS.worlds)
+    ]);
+    avatars.forEach((asset) => this.avatars.set(asset.id, asset));
+    emotes.forEach((asset) => this.emotes.set(asset.id, asset));
+    worlds.forEach((asset) => this.worlds.set(asset.id, asset));
+    this.store.set((state) => ({
+      ...state,
+      assets: { ...state.assets, avatars, emotes, worlds }
+    }));
+  }
+
+  async fetchJson(path) {
+    const response = await fetch(this.resolve(path), { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`Failed to load ${path}: ${response.status}`);
+    return response.json();
+  }
+
+  resolve(path) {
+    if (!path) return null;
+    if (/^(blob:|https?:|data:)/.test(path)) return path;
+    return `${import.meta.env.BASE_URL}${path}`.replace(/([^:]\/)\/+/g, '$1');
+  }
+
+  getAvatar(id) {
+    return this.tempAssets.get(id) || this.avatars.get(id) || [...this.avatars.values()][0];
+  }
+
+  getWorld(id) {
+    return this.worlds.get(id) || [...this.worlds.values()][0];
+  }
+
+  getEmote(id) {
+    return this.emotes.get(id);
+  }
+
+  registerTemporaryAvatar(file, objectUrl) {
+    const id = `local-${Date.now().toString(36)}`;
+    const asset = {
+      id,
+      name: file.name.replace(/\.(glb|gltf|vrm)$/i, ''),
+      type: 'avatar',
+      format: file.name.split('.').pop().toLowerCase(),
+      url: objectUrl,
+      author: 'Local drop',
+      license: 'Local session only',
+      source: 'local-file',
+      tags: ['local', 'temporary'],
+      thumbnail: null,
+      scale: 1,
+      rotationOffset: [0, 0, 0],
+      positionOffset: [0, 0, 0],
+      capabilities: ['procedural-emotes', 'nameplate', 'bubble', 'bounds'],
+      emotes: ['wave', 'clap', 'jump', 'sit', 'dance', 'point'],
+      polycount: null,
+      textureSize: null,
+      files: [file.name],
+      material: { baseColor: '#e7c66a', accentColor: '#2f3142' },
+      conversionNotes: 'Loaded from a local browser object URL. Not persisted.',
+      redistribution: 'Not redistributed.',
+      notes: 'Temporary avatar disappears on reload.'
+    };
+    this.tempAssets.set(id, asset);
+    this.store.set((state) => ({
+      ...state,
+      assets: {
+        ...state.assets,
+        avatars: [...state.assets.avatars, asset]
+      }
+    }));
+    this.bus.emit('assets:temporary-avatar', asset);
+    return asset;
+  }
+}

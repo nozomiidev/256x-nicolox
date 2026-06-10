@@ -1,0 +1,44 @@
+[
+  {
+    "id": "wave",
+    "name": "Wave",
+    "duration": 1.25,
+    "networked": true,
+    "fallback": "procedural-tilt-arm-or-whole-body"
+  },
+  {
+    "id": "clap",
+    "name": "Clap",
+    "duration": 1.1,
+    "networked": true,
+    "fallback": "procedural-scale-pulse"
+  },
+  {
+    "id": "jump",
+    "name": "Jump",
+    "duration": 0.75,
+    "networked": true,
+    "fallback": "physics-jump"
+  },
+  {
+    "id": "sit",
+    "name": "Sit",
+    "duration": 2.5,
+    "networked": true,
+    "fallback": "procedural-lower-and-tilt"
+  },
+  {
+    "id": "dance",
+    "name": "Dance",
+    "duration": 2.8,
+    "networked": true,
+    "fallback": "procedural-spin-and-bounce"
+  },
+  {
+    "id": "point",
+    "name": "Point",
+    "duration": 1.35,
+    "networked": true,
+    "fallback": "procedural-lean-forward"
+  }
+]
