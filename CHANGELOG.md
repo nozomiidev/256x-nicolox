@@ -23,6 +23,7 @@
 - Added pose presets and timeline frame preview to make custom motion authoring faster.
 - Added a Make tab dope-sheet key timeline with clickable key selection, event markers, and pose-density markers.
 - Added Make tab FPS frame-grid timing controls for timeline stepping, selected-key snapping, and one-frame key nudging.
+- Added Make tab motion draft Undo/Redo with a 32-step local edit history.
 - Added Make tab keyframe selection, in-place update, duplication, and row-level editing controls.
 - Added per-key motion interpolation curves for smooth, linear, ease-in, ease-out, hold, and snap timing.
 - Added per-key motion event markers for timed VFX and overhead bubbles during authored action playback.

@@ -517,6 +517,10 @@ export class App {
     return this.motionStudio.getMotion();
   }
 
+  getMotionHistoryState() {
+    return this.motionStudio.getHistoryState();
+  }
+
   updateMotionDraft(patch) {
     const motion = this.motionStudio.setMotion(patch);
     this.refreshMotionPathPreview();
@@ -606,6 +610,28 @@ export class App {
     const library = this.motionStudio.deleteFromLibrary(id);
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Motion deleted' });
     return library;
+  }
+
+  undoMotionDraft() {
+    const before = this.motionStudio.getHistoryState();
+    const motion = this.motionStudio.undo();
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', {
+      tone: before.canUndo ? 'neutral' : 'bad',
+      message: before.canUndo ? 'Motion edit undone' : 'Nothing to undo'
+    });
+    return motion;
+  }
+
+  redoMotionDraft() {
+    const before = this.motionStudio.getHistoryState();
+    const motion = this.motionStudio.redo();
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', {
+      tone: before.canRedo ? 'neutral' : 'bad',
+      message: before.canRedo ? 'Motion edit redone' : 'Nothing to redo'
+    });
+    return motion;
   }
 
   refreshMotionPathPreview(time = this.motionPathPreviewTime || 0) {

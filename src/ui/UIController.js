@@ -154,6 +154,8 @@ export class UIController {
       actionEffect: this.root.querySelector('#action-effect'),
       actionHeldItem: this.root.querySelector('#action-held-item'),
       actionLibrary: this.root.querySelector('#action-library'),
+      undoMotion: this.root.querySelector('#undo-motion'),
+      redoMotion: this.root.querySelector('#redo-motion'),
       updateMotionFrame: this.root.querySelector('#update-motion-frame'),
       duplicateMotionFrame: this.root.querySelector('#duplicate-motion-frame'),
       heldItem: this.root.querySelector('#held-item'),
@@ -491,6 +493,8 @@ export class UIController {
             <button id="capture-motion-frame">Capture frame</button>
             <button id="update-motion-frame">Update key</button>
             <button id="duplicate-motion-frame">Duplicate key</button>
+            <button id="undo-motion" type="button">Undo</button>
+            <button id="redo-motion" type="button">Redo</button>
             <button id="play-motion">Play motion</button>
             <button id="copy-motion-json">Copy JSON</button>
           </div>
@@ -731,6 +735,8 @@ export class UIController {
       this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, result.motion, { render: false, toast: false });
       this.renderMotion(true);
     });
+    this.nodes.undoMotion.addEventListener('click', () => this.restoreMotionFromHistory('undo'));
+    this.nodes.redoMotion.addEventListener('click', () => this.restoreMotionFromHistory('redo'));
     this.root.querySelector('#play-motion').addEventListener('click', () => this.app.playMotionDraft());
     this.root.querySelector('#copy-motion-json').addEventListener('click', () => this.copyMotionJson());
     this.root.querySelector('#save-motion-library').addEventListener('click', () => {
@@ -1467,7 +1473,10 @@ export class UIController {
     const motion = this.app.getMotionDraft?.();
     if (!motion || !this.nodes.motionFrames) return;
     const hash = JSON.stringify(motion);
-    if (!force && hash === this.lastMotionHash) return;
+    if (!force && hash === this.lastMotionHash) {
+      this.syncMotionHistoryControls();
+      return;
+    }
     this.lastMotionHash = hash;
     if (document.activeElement !== this.nodes.motionName) this.nodes.motionName.value = motion.name || '';
     if (document.activeElement !== this.nodes.motionDuration) this.nodes.motionDuration.value = motion.duration || 2.4;
@@ -1561,8 +1570,32 @@ export class UIController {
     );
     this.renderMotionDopesheet(motion);
     this.renderMotionBudget(motion);
+    this.syncMotionHistoryControls();
     this.app.refreshMotionPathPreview(Number(this.nodes.motionTimeline.value));
     this.renderMotionLibrary(force);
+  }
+
+  syncMotionHistoryControls() {
+    const history = this.app.getMotionHistoryState?.() || {};
+    if (this.nodes.undoMotion) {
+      this.nodes.undoMotion.disabled = !history.canUndo;
+      this.nodes.undoMotion.title = history.canUndo ? `Undo ${history.undo} stored edit${history.undo === 1 ? '' : 's'}` : 'Nothing to undo';
+    }
+    if (this.nodes.redoMotion) {
+      this.nodes.redoMotion.disabled = !history.canRedo;
+      this.nodes.redoMotion.title = history.canRedo ? `Redo ${history.redo} stored edit${history.redo === 1 ? '' : 's'}` : 'Nothing to redo';
+    }
+  }
+
+  restoreMotionFromHistory(direction) {
+    const currentTime = Number(this.nodes.motionTime.value) || Number(this.nodes.motionTimeline.value) || 0;
+    const motion = direction === 'redo' ? this.app.redoMotionDraft?.() : this.app.undoMotionDraft?.();
+    if (!motion?.frames?.length) return;
+    const time = Math.min(currentTime, Number(motion.duration) || currentTime);
+    this.selectedMotionFrameIndex = this.findNearestMotionFrameIndex(motion, time);
+    this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, motion, { render: false, toast: false });
+    this.setMotionEditorTime(motion.frames[this.selectedMotionFrameIndex]?.time ?? time);
+    this.renderMotion(true);
   }
 
   renderMotionDopesheet(motion) {

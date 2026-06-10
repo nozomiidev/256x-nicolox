@@ -43,6 +43,9 @@ const POSE_EPSILON = 0.001;
 
 export class MotionStudio {
   constructor() {
+    this.undoStack = [];
+    this.redoStack = [];
+    this.historyLimit = 32;
     this.motion = this.load() || createDefaultMotion();
   }
 
@@ -51,37 +54,46 @@ export class MotionStudio {
   }
 
   setMotion(patch = {}) {
+    const previous = this.captureHistory();
     this.motion = normalizeMotion({ ...this.motion, ...patch });
+    this.recordHistory(previous);
     this.save();
     return this.getMotion();
   }
 
   loadMotion(motion) {
+    const previous = this.captureHistory();
     this.motion = normalizeMotion(motion);
+    this.recordHistory(previous);
     this.save();
     return this.getMotion();
   }
 
   addFrame(frame) {
+    const previous = this.captureHistory();
     const motion = this.getMotion();
     motion.frames.push(normalizeFrame(frame, motion.duration));
     motion.frames.sort((a, b) => a.time - b.time);
     this.motion = normalizeMotion(motion);
+    this.recordHistory(previous);
     this.save();
     return this.getMotion();
   }
 
   updateFrame(index, frame) {
+    const previous = this.captureHistory();
     const motion = this.getMotion();
     if (!motion.frames[index]) return motion;
     motion.frames[index] = normalizeFrame(frame, motion.duration);
     motion.frames.sort((a, b) => a.time - b.time);
     this.motion = normalizeMotion(motion);
+    this.recordHistory(previous);
     this.save();
     return this.getMotion();
   }
 
   duplicateFrame(index) {
+    const previous = this.captureHistory();
     const motion = this.getMotion();
     const source = motion.frames[index];
     if (!source || motion.frames.length >= 16) return { motion, index, added: false };
@@ -100,22 +112,27 @@ export class MotionStudio {
     motion.frames.push(copy);
     motion.frames.sort((a, b) => a.time - b.time);
     this.motion = normalizeMotion(motion);
+    this.recordHistory(previous);
     this.save();
     const next = this.getMotion();
     return { motion: next, index: findFrameIndex(next.frames, copy), added: true };
   }
 
   removeFrame(index) {
+    const previous = this.captureHistory();
     const motion = this.getMotion();
     if (motion.frames.length <= 1) return motion;
     motion.frames.splice(index, 1);
     this.motion = normalizeMotion(motion);
+    this.recordHistory(previous);
     this.save();
     return this.getMotion();
   }
 
   reset() {
+    const previous = this.captureHistory();
     this.motion = createDefaultMotion();
+    this.recordHistory(previous);
     this.save();
     return this.getMotion();
   }
@@ -148,7 +165,9 @@ export class MotionStudio {
   loadFromLibrary(id) {
     const motion = loadMotionLibrary().find((item) => item.id === id);
     if (!motion) return this.getMotion();
+    const previous = this.captureHistory();
     this.motion = normalizeMotion(motion);
+    this.recordHistory(previous);
     this.save();
     return this.getMotion();
   }
@@ -172,6 +191,52 @@ export class MotionStudio {
   save() {
     if (!canUseStorage()) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this.getMotion()));
+  }
+
+  getHistoryState() {
+    return {
+      undo: this.undoStack.length,
+      redo: this.redoStack.length,
+      canUndo: this.undoStack.length > 0,
+      canRedo: this.redoStack.length > 0
+    };
+  }
+
+  undo() {
+    if (!this.undoStack.length) return this.getMotion();
+    const current = this.captureHistory();
+    const previous = this.undoStack.pop();
+    this.redoStack.push(current);
+    this.trimHistory(this.redoStack);
+    this.motion = normalizeMotion(previous);
+    this.save();
+    return this.getMotion();
+  }
+
+  redo() {
+    if (!this.redoStack.length) return this.getMotion();
+    const current = this.captureHistory();
+    const next = this.redoStack.pop();
+    this.undoStack.push(current);
+    this.trimHistory(this.undoStack);
+    this.motion = normalizeMotion(next);
+    this.save();
+    return this.getMotion();
+  }
+
+  captureHistory() {
+    return normalizeMotion(this.motion);
+  }
+
+  recordHistory(previous) {
+    if (!previous || motionSignature(previous) === motionSignature(this.motion)) return;
+    this.undoStack.push(normalizeMotion(previous));
+    this.trimHistory(this.undoStack);
+    this.redoStack = [];
+  }
+
+  trimHistory(stack) {
+    while (stack.length > this.historyLimit) stack.shift();
   }
 }
 
@@ -421,6 +486,10 @@ function findFrameIndex(frames, frame) {
       Math.abs((candidate.root?.y || 0) - (frame.root?.y || 0)) < 0.001
   );
   return index >= 0 ? index : Math.max(0, frames.length - 1);
+}
+
+function motionSignature(motion) {
+  return JSON.stringify(normalizeMotion(motion));
 }
 
 function cleanId(value) {
