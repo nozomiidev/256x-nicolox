@@ -16,3 +16,11 @@ app.start().catch((error) => {
   const root = document.querySelector('#ui-root');
   root.innerHTML = `<div class="fatal-panel"><strong>Boot failed</strong><span>${error.message}</span></div>`;
 });
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch((error) => {
+      console.warn('Service worker registration failed', error);
+    });
+  });
+}

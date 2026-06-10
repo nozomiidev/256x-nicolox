@@ -26,6 +26,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Manifest-authored world objects for static collision, click actions, VFX, and synced color-cycle game events.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
 - Synced message types for hello/join/leave/state/transform/chat/emote/interaction/gameEvent.
+- PWA manifest and production Service Worker for static-core caching after first load.
 
 ## Run Locally
 
@@ -131,6 +132,7 @@ The Make tab is a lightweight in-browser motion workbench. Set a duration, choos
 - TURN is not bundled. Corporate/mobile NATs may fail without a configured TURN provider.
 - Several BOOTH avatars are bundled as private-development samples so the runtime can be tested against real 256fes assets. Recheck permissions, obtain author approval, or remove/gitignore them before a public production release.
 - The fishbowl glTF logs a non-fatal `KHR_materials_pbrSpecularGlossiness` warning in Three.js.
+- The Service Worker registers only in production builds and caches same-origin GET assets.
 - Chunk size is intentionally accepted for MVP; future work should code-split VRM/QR/debug panels.
 
 ## License

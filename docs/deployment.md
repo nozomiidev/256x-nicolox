@@ -18,6 +18,8 @@ npm run preview
 
 `dist/` is the deployable static app.
 
+Production builds include `site.webmanifest`, the SVG app icon, and `sw.js`. The Service Worker registers only in production and caches same-origin GET assets after first load.
+
 ## GitHub Pages With Actions
 
 1. Push this repository to GitHub.
@@ -26,6 +28,8 @@ npm run preview
 4. Push to `main`. `.github/workflows/pages.yml` builds and deploys `dist/`.
 
 No secrets are required.
+
+If you change static asset names or want to force clients to refresh cached runtime files, bump `CACHE_NAME` in `public/sw.js`.
 
 ## Subpath Builds
 
