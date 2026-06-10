@@ -72,3 +72,5 @@ Transient effects are handled by `src/rendering/EffectsManager.js` and are event
 ## Size Budget
 
 The default UI accepts local runtime files up to 8MB. Keep production avatar samples much smaller when possible, and prefer low-poly geometry, 256x256 textures, simple materials, and GLB/VRM.
+
+Avatar picker thumbnails should be lightweight derivatives. Large source previews can stay in the ledger for traceability, but `thumbnail` should point at a web-sized image when possible.

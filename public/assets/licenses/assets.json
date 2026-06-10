@@ -24,11 +24,12 @@
       "sourceFiles": ["tatsu_256.vrm", "preview.png", "fm_tatsu_256.unitypackage", "Model/tatsu_setup_02.dae"],
       "generatedFiles": [
         "public/assets/avatars/tatsunoko-256/tatsu_256.vrm",
-        "public/assets/avatars/tatsunoko-256/preview.png"
+        "public/assets/avatars/tatsunoko-256/preview.png",
+        "public/assets/avatars/tatsunoko-256/preview-256.png"
       ],
       "permissionSummary": "Free BOOTH download. The page states it was created for 2022 256fes and includes VRM and UnityPackage.",
       "redistribution": "Private-development sample in this workspace; review terms before public release.",
-      "conversionNotes": "No format conversion required for the runtime path. The supplied VRM is loaded directly."
+      "conversionNotes": "No format conversion required for the runtime path. The supplied VRM is loaded directly. A smaller preview-256.png thumbnail is generated for the avatar picker."
     },
     {
       "id": "shiboinu-256",
@@ -114,11 +115,12 @@
       "sourceFiles": ["256アロナちゃん.zip", "256アロナちゃん.vrm", "aronac00.png"],
       "generatedFiles": [
         "public/assets/avatars/arona-256/arona-256.vrm",
-        "public/assets/avatars/arona-256/aronac00.png"
+        "public/assets/avatars/arona-256/aronac00.png",
+        "public/assets/avatars/arona-256/thumbnail.png"
       ],
       "permissionSummary": "Free BOOTH download. Source page lists 256fes/Fallback/Quest/VRC/VRM support; character/IP review is required.",
       "redistribution": "Private-development sample in this workspace; review IP and redistribution terms before public release.",
-      "conversionNotes": "Supplied VRM is loaded directly. Runtime mesh-only bounds calculation avoids VRM SpringBone collider helper nodes during normalization."
+      "conversionNotes": "Supplied VRM is loaded directly. Runtime mesh-only bounds calculation avoids VRM SpringBone collider helper nodes during normalization. A smaller thumbnail.png is generated for the avatar picker."
     },
     {
       "id": "shika-figure-241",
@@ -127,10 +129,14 @@
       "source": "https://shikasketchbook.itch.io/241trisfor256fes",
       "downloaded": "2026-06-10",
       "sourceFiles": ["bsc wmn 241tris appmirr.obj", "basic241 tris.png"],
-      "generatedFiles": ["public/assets/avatars/shika-figure-241.glb", "public/assets/avatars/shika-figure-241.png"],
+      "generatedFiles": [
+        "public/assets/avatars/shika-figure-241.glb",
+        "public/assets/avatars/shika-figure-241.png",
+        "public/assets/avatars/shika-figure-241-thumb.png"
+      ],
       "permissionSummary": "The itch.io page states the asset is free to download and that users may edit/use it. No SPDX license is declared.",
       "redistribution": "Included as a converted, attributed MVP sample. Treat as source-page-permission material, not MIT.",
-      "conversionNotes": "OBJ to GLB via obj2gltf. Missing MTL replaced by runtime flat low-poly material."
+      "conversionNotes": "OBJ to GLB via obj2gltf. Missing MTL replaced by runtime flat low-poly material. A smaller thumbnail is generated for the avatar picker."
     },
     {
       "id": "shika-mesh-186",
@@ -139,10 +145,14 @@
       "source": "https://shikasketchbook.itch.io/basic-mesg-186tris-for-256fes",
       "downloaded": "2026-06-10",
       "sourceFiles": ["basic 186 tris .obj", "Flat shadedanimeitstyle.png"],
-      "generatedFiles": ["public/assets/avatars/shika-mesh-186.glb", "public/assets/avatars/shika-mesh-186.png"],
+      "generatedFiles": [
+        "public/assets/avatars/shika-mesh-186.glb",
+        "public/assets/avatars/shika-mesh-186.png",
+        "public/assets/avatars/shika-mesh-186-thumb.png"
+      ],
       "permissionSummary": "The itch.io page/devlog says the model is for #256fes and can be edited or added onto. No SPDX license is declared.",
       "redistribution": "Included as a converted, attributed MVP sample. Treat as source-page-permission material, not MIT.",
-      "conversionNotes": "OBJ to GLB via obj2gltf. Missing MTL replaced by runtime flat low-poly material."
+      "conversionNotes": "OBJ to GLB via obj2gltf. Missing MTL replaced by runtime flat low-poly material. A smaller thumbnail is generated for the avatar picker."
     },
     {
       "id": "fishbowl",

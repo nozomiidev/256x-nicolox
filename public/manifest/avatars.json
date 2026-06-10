@@ -47,7 +47,7 @@
     "license": "Free BOOTH download; license details are pending deeper review for private development use.",
     "source": "https://booth.pm/ja/items/3639199",
     "tags": ["256fes", "low-poly", "avatar", "vrm", "booth", "private-dev-sample"],
-    "thumbnail": "assets/avatars/tatsunoko-256/preview.png",
+    "thumbnail": "assets/avatars/tatsunoko-256/preview-256.png",
     "scale": 1,
     "displayHeight": 1.45,
     "rotationOffset": [0, 0, 0],
@@ -70,7 +70,8 @@
     "textureSize": "256x256 class texture in source package",
     "files": [
       "assets/avatars/tatsunoko-256/tatsu_256.vrm",
-      "assets/avatars/tatsunoko-256/preview.png"
+      "assets/avatars/tatsunoko-256/preview.png",
+      "assets/avatars/tatsunoko-256/preview-256.png"
     ],
     "conversionNotes": "Downloaded BOOTH zip via free download. The supplied VRM is used directly; runtime applies scale, origin, collision, nameplate, bubble, and procedural emotes.",
     "redistribution": "Bundled as a private-development sample in this workspace; review terms before public release.",
@@ -278,7 +279,7 @@
     "license": "Free BOOTH download; character/IP and redistribution terms require review before public release.",
     "source": "https://booth.pm/ja/items/5367812",
     "tags": ["256fes", "low-poly", "avatar", "vrm", "booth", "private-dev-sample", "ip-review-needed"],
-    "thumbnail": "assets/avatars/arona-256/aronac00.png",
+    "thumbnail": "assets/avatars/arona-256/thumbnail.png",
     "scale": 1,
     "displayHeight": 1.4,
     "rotationOffset": [0, 0, 0],
@@ -299,7 +300,11 @@
     "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
     "polycount": 256,
     "textureSize": "256x256 class texture",
-    "files": ["assets/avatars/arona-256/arona-256.vrm", "assets/avatars/arona-256/aronac00.png"],
+    "files": [
+      "assets/avatars/arona-256/arona-256.vrm",
+      "assets/avatars/arona-256/aronac00.png",
+      "assets/avatars/arona-256/thumbnail.png"
+    ],
     "conversionNotes": "Downloaded BOOTH zip via Chrome. The supplied VRM is used directly; runtime normalizes scale/origin/collision and exposes rig/motion authoring.",
     "redistribution": "Private-development sample; review IP/redistribution before public release.",
     "notes": "BOOTH page lists this as a free 256fes/Fallback/Quest/VRC/VRM avatar."
@@ -314,7 +319,7 @@
     "license": "Author page permission: free download; edit/use allowed. No SPDX license declared.",
     "source": "https://shikasketchbook.itch.io/241trisfor256fes",
     "tags": ["256fes", "low-poly", "avatar", "obj-source", "itch.io"],
-    "thumbnail": "assets/avatars/shika-figure-241.png",
+    "thumbnail": "assets/avatars/shika-figure-241-thumb.png",
     "scale": 1,
     "rotationOffset": [0, 0, 0],
     "positionOffset": [0, 0, 0],
@@ -322,7 +327,11 @@
     "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
     "polycount": 241,
     "textureSize": "none in OBJ package; converted with runtime flat material",
-    "files": ["assets/avatars/shika-figure-241.glb", "assets/avatars/shika-figure-241.png"],
+    "files": [
+      "assets/avatars/shika-figure-241.glb",
+      "assets/avatars/shika-figure-241.png",
+      "assets/avatars/shika-figure-241-thumb.png"
+    ],
     "material": {
       "baseColor": "#f5a66d",
       "accentColor": "#293241"
@@ -353,7 +362,7 @@
     "license": "Author page permission: free download; edit/add/use allowed. No SPDX license declared.",
     "source": "https://shikasketchbook.itch.io/basic-mesg-186tris-for-256fes",
     "tags": ["256fes", "low-poly", "avatar", "obj-source", "itch.io"],
-    "thumbnail": "assets/avatars/shika-mesh-186.png",
+    "thumbnail": "assets/avatars/shika-mesh-186-thumb.png",
     "scale": 1,
     "rotationOffset": [0, 0, 0],
     "positionOffset": [0, 0, 0],
@@ -361,7 +370,11 @@
     "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
     "polycount": 186,
     "textureSize": "128x128 UV sample in source package; converted GLB uses runtime flat material",
-    "files": ["assets/avatars/shika-mesh-186.glb", "assets/avatars/shika-mesh-186.png"],
+    "files": [
+      "assets/avatars/shika-mesh-186.glb",
+      "assets/avatars/shika-mesh-186.png",
+      "assets/avatars/shika-mesh-186-thumb.png"
+    ],
     "material": {
       "baseColor": "#78c6a3",
       "accentColor": "#4b2e83"
