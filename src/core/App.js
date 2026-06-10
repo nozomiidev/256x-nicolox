@@ -14,6 +14,7 @@ import { WebRTCSignalingAdapter } from '../network/WebRTCSignalingAdapter.js';
 import { PhysicsWorld } from '../physics/PhysicsWorld.js';
 import { CameraController } from '../rendering/CameraController.js';
 import { EffectsManager } from '../rendering/EffectsManager.js';
+import { MotionPathPreview } from '../rendering/MotionPathPreview.js';
 import { Renderer } from '../rendering/Renderer.js';
 import { createId } from '../utils/id.js';
 import { sanitizeText } from '../utils/sanitize.js';
@@ -54,6 +55,7 @@ export class App {
     this.store.set({ status: 'loading-assets' });
     await this.registry.load();
     this.renderer.init();
+    this.motionPathPreview = new MotionPathPreview({ renderer: this.renderer });
     this.applyStoredSettings();
     this.camera.init();
 
@@ -236,6 +238,7 @@ export class App {
     this.stepLocalPlayer(dt);
     this.world.update(dt);
     this.effects.update(dt);
+    this.motionPathPreview?.follow(this.avatars?.localObject?.());
     this.camera.update(this.avatars.localObject(), dt);
     this.avatars.update(dt, this.renderer.camera);
     this.syncTransform();
@@ -373,6 +376,7 @@ export class App {
     };
     const local = this.store.get().localPlayer;
     this.avatars.playEmote(local.id, 'motion', preview.duration, preview);
+    this.refreshMotionPathPreview(sample.frame.time);
     this.bus.emit('ui:toast', { tone: 'neutral', message: `Preview ${sample.frame.time.toFixed(2)}s` });
     return preview;
   }
@@ -456,9 +460,20 @@ export class App {
     this.bus.emit('ui:toast', { tone: 'neutral', message: `Render: ${renderQuality}` });
   }
 
+  setMotionPathPreview(enabled) {
+    const motionPathPreview = Boolean(enabled);
+    localStorage.setItem('256x:motion-path-preview', motionPathPreview ? 'true' : 'false');
+    this.motionPathPreview?.setVisible(motionPathPreview);
+    this.store.set((state) => ({ ...state, settings: { ...state.settings, motionPathPreview } }));
+    if (motionPathPreview) this.refreshMotionPathPreview();
+    this.bus.emit('ui:toast', { tone: 'neutral', message: motionPathPreview ? 'Motion path visible' : 'Motion path hidden' });
+  }
+
   applyStoredSettings() {
     const renderQuality = this.renderer.setQualityProfile(localStorage.getItem('256x:render-quality') || 'balanced');
-    this.store.set((state) => ({ ...state, settings: { ...state.settings, renderQuality } }));
+    const motionPathPreview = localStorage.getItem('256x:motion-path-preview') === 'true';
+    this.motionPathPreview?.setVisible(motionPathPreview);
+    this.store.set((state) => ({ ...state, settings: { ...state.settings, renderQuality, motionPathPreview } }));
   }
 
   getMotionDraft() {
@@ -466,23 +481,29 @@ export class App {
   }
 
   updateMotionDraft(patch) {
-    return this.motionStudio.setMotion(patch);
+    const motion = this.motionStudio.setMotion(patch);
+    this.refreshMotionPathPreview();
+    return motion;
   }
 
   addMotionFrame(frame) {
     const motion = this.motionStudio.addFrame(frame);
+    this.refreshMotionPathPreview(frame?.time);
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion frame captured' });
     return motion;
   }
 
   updateMotionFrame(index, frame) {
     const motion = this.motionStudio.updateFrame(index, frame);
+    this.refreshMotionPathPreview(frame?.time);
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion frame updated' });
     return motion;
   }
 
   duplicateMotionFrame(index) {
     const result = this.motionStudio.duplicateFrame(index);
+    const frame = result.motion?.frames?.[result.index];
+    this.refreshMotionPathPreview(frame?.time);
     this.bus.emit('ui:toast', {
       tone: result.added ? 'good' : 'neutral',
       message: result.added ? 'Motion frame duplicated' : 'Motion frame limit reached'
@@ -491,11 +512,14 @@ export class App {
   }
 
   removeMotionFrame(index) {
-    return this.motionStudio.removeFrame(index);
+    const motion = this.motionStudio.removeFrame(index);
+    this.refreshMotionPathPreview(motion.frames[Math.min(index, motion.frames.length - 1)]?.time);
+    return motion;
   }
 
   resetMotionDraft() {
     const motion = this.motionStudio.reset();
+    this.refreshMotionPathPreview(0);
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Motion draft reset' });
     return motion;
   }
@@ -506,6 +530,7 @@ export class App {
 
   importMotionDraft(text) {
     const motion = this.motionStudio.importJson(text);
+    this.refreshMotionPathPreview(0);
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion JSON loaded' });
     return motion;
   }
@@ -522,6 +547,7 @@ export class App {
 
   loadMotionFromLibrary(id) {
     const motion = this.motionStudio.loadFromLibrary(id);
+    this.refreshMotionPathPreview(0);
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion loaded' });
     return motion;
   }
@@ -530,6 +556,34 @@ export class App {
     const library = this.motionStudio.deleteFromLibrary(id);
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Motion deleted' });
     return library;
+  }
+
+  refreshMotionPathPreview(time = this.motionPathPreviewTime || 0) {
+    this.motionPathPreviewTime = Number(time) || 0;
+    const enabled = Boolean(this.store.get().settings?.motionPathPreview);
+    this.motionPathPreview?.setVisible(enabled);
+    if (!enabled || !this.motionPathPreview || !this.avatars) return;
+    const motion = this.motionStudio.getMotion();
+    const duration = Math.max(0.25, Number(motion.duration) || 2.4);
+    const count = Math.min(48, Math.max(12, Math.ceil(duration * 14)));
+    const samples = Array.from({ length: count }, (_, index) => {
+      const sampleTime = count <= 1 ? 0 : (duration * index) / (count - 1);
+      return this.motionPathPoint(sampleMotion(motion, sampleTime).frame);
+    });
+    const keyframes = motion.frames.map((frame) => this.motionPathPoint(frame));
+    const cursor = this.motionPathPoint(sampleMotion(motion, this.motionPathPreviewTime).frame);
+    this.motionPathPreview.update({ samples, keyframes, cursor, anchor: this.avatars.localObject() });
+  }
+
+  motionPathPoint(frame = {}) {
+    const root = frame.root || {};
+    return {
+      x: Number(root.x) || 0,
+      y: Number(root.y) || 0,
+      z: Number(root.z) || 0,
+      rotY: Number(root.rotY) || 0,
+      time: Number(frame.time) || 0
+    };
   }
 
   queueJump() {

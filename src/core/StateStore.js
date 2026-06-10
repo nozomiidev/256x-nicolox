@@ -30,7 +30,8 @@ export class StateStore {
         peers: 0
       },
       settings: {
-        renderQuality: 'balanced'
+        renderQuality: 'balanced',
+        motionPathPreview: false
       },
       ...initialState
     };

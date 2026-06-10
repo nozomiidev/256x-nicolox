@@ -51,6 +51,7 @@ export class UIController {
       motionLoop: this.root.querySelector('#motion-loop'),
       motionTime: this.root.querySelector('#motion-time'),
       motionTimeline: this.root.querySelector('#motion-timeline'),
+      motionPathPreview: this.root.querySelector('#motion-path-preview'),
       motionRootX: this.root.querySelector('#motion-root-x'),
       motionRootY: this.root.querySelector('#motion-root-y'),
       motionRootZ: this.root.querySelector('#motion-root-z'),
@@ -248,6 +249,10 @@ export class UIController {
             <span>Timeline preview</span>
             <input id="motion-timeline" type="range" min="0" max="2.4" step="0.05" value="0" />
           </label>
+          <label class="toggle-row">
+            <input id="motion-path-preview" type="checkbox" />
+            <span>3D path preview</span>
+          </label>
           <button id="preview-motion-frame" class="wide-button">Preview timeline frame</button>
           <div class="motion-sliders">
             <label><span>Root X</span><input id="motion-root-x" type="range" min="-2" max="2" step="0.05" value="0" /></label>
@@ -409,6 +414,10 @@ export class UIController {
     });
     this.nodes.motionTimeline.addEventListener('input', () => {
       this.nodes.motionTime.value = Number(this.nodes.motionTimeline.value).toFixed(2);
+      this.app.refreshMotionPathPreview(Number(this.nodes.motionTimeline.value));
+    });
+    this.nodes.motionPathPreview.addEventListener('change', () => {
+      this.app.setMotionPathPreview(this.nodes.motionPathPreview.checked);
     });
     this.root.querySelector('#preview-motion-frame').addEventListener('click', () => {
       this.app.previewMotionAt(Number(this.nodes.motionTimeline.value));
@@ -570,6 +579,9 @@ export class UIController {
     if (document.activeElement !== this.nodes.heldItem) this.nodes.heldItem.value = state.localPlayer?.heldItemId || 'none';
     if (document.activeElement !== this.nodes.renderQuality) {
       this.nodes.renderQuality.value = state.settings?.renderQuality || state.debug?.quality || 'balanced';
+    }
+    if (document.activeElement !== this.nodes.motionPathPreview) {
+      this.nodes.motionPathPreview.checked = Boolean(state.settings?.motionPathPreview);
     }
     this.renderAvatars(state);
     this.renderAssetStatus(state);
@@ -907,6 +919,7 @@ export class UIController {
         return row;
       })
     );
+    this.app.refreshMotionPathPreview(Number(this.nodes.motionTimeline.value));
     this.renderMotionLibrary(force);
   }
 

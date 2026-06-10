@@ -66,6 +66,8 @@ The Make tab stores a compact local motion draft under `localStorage`. A motion 
 
 Pose presets in `src/emotes/posePresets.js` provide reusable starting points for neutral, wave, crouch, point, dance, and sit poses. The Make tab can load a captured key back into the controls, update that selected key, duplicate it to a nearby open time, and remove keys without leaving the browser. It can also scrub a timeline preview by sampling the current draft through the same normalized motion sampler used for playback, which makes frame-by-frame authoring practical without adding a separate animation engine.
 
+`src/rendering/MotionPathPreview.js` visualizes that same sampled motion as a lightweight Three.js editor overlay. It draws the root path with instanced sample dots, keyframe markers, facing ticks, and a cursor for the current timeline time. The overlay follows the local avatar transform, is stored as a local setting, and is regenerated only when the draft changes or the timeline cursor moves.
+
 Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. Motion JSON can be copied out or pasted back into the Make tab; imports are normalized to the same duration, frame, root, profile, and tuning limits before playback. The local motion library stores up to 12 drafts in localStorage so actions can be iterated, loaded, deleted, and later promoted into packaged emotes. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.
 
 ## Action Macros
