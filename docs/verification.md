@@ -14,7 +14,9 @@ Observed result:
 
 - asset validation: 10 avatars, 1 world, 6 emotes
 - production build: success
-- known warning: Vite chunk-size warning for the main Three.js/VRM bundle
+- chunk split: app chunk, `vendor-ui`, and `vendor-3d`
+- chunk-size warning: none after vendor chunk split
+- public release gate: `npm run validate:public-release` intentionally fails while private-development samples remain bundled
 
 ## Browser Smoke
 
