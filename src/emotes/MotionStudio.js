@@ -1,4 +1,5 @@
 const STORAGE_KEY = '256x:motion-draft';
+const LIBRARY_KEY = '256x:motion-library';
 const MOTION_VERSION = 1;
 
 export const DEFAULT_ROOT_POSE = {
@@ -59,6 +60,36 @@ export class MotionStudio {
     this.motion = normalizeMotion(parsed);
     this.save();
     return this.getMotion();
+  }
+
+  listLibrary() {
+    return loadMotionLibrary();
+  }
+
+  saveToLibrary(name = '') {
+    const motion = normalizeMotion({
+      ...this.getMotion(),
+      id: `motion-${Date.now().toString(36)}`,
+      name: String(name || this.motion.name || 'Saved motion').slice(0, 48)
+    });
+    const library = loadMotionLibrary().filter((item) => item.id !== motion.id);
+    library.unshift({ ...motion, savedAt: Date.now() });
+    saveMotionLibrary(library.slice(0, 12));
+    return this.listLibrary();
+  }
+
+  loadFromLibrary(id) {
+    const motion = loadMotionLibrary().find((item) => item.id === id);
+    if (!motion) return this.getMotion();
+    this.motion = normalizeMotion(motion);
+    this.save();
+    return this.getMotion();
+  }
+
+  deleteFromLibrary(id) {
+    const library = loadMotionLibrary().filter((item) => item.id !== id);
+    saveMotionLibrary(library);
+    return this.listLibrary();
   }
 
   load() {
@@ -212,4 +243,23 @@ function canUseStorage() {
   } catch {
     return false;
   }
+}
+
+function loadMotionLibrary() {
+  if (!canUseStorage()) return [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((motion) => ({ ...normalizeMotion(motion), savedAt: Number(motion.savedAt) || 0 }))
+      .sort((a, b) => b.savedAt - a.savedAt)
+      .slice(0, 12);
+  } catch {
+    return [];
+  }
+}
+
+function saveMotionLibrary(library) {
+  if (!canUseStorage()) return;
+  localStorage.setItem(LIBRARY_KEY, JSON.stringify(library.map((motion) => ({ ...normalizeMotion(motion), savedAt: motion.savedAt }))));
 }

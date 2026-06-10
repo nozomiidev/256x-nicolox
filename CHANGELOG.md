@@ -5,7 +5,9 @@
 - Expanded bundled 256fes avatar samples to 10 entries across VRM, FBX, and GLB.
 - Added runtime rig inspection, skinning diagnostics, saved rig presets, and skeleton overlay support.
 - Added Make tab keyframe motion authoring, JSON export/import, and P2P motion playback.
+- Added a local motion library for saving, loading, and deleting authored motion drafts.
 - Added held item attachments, action VFX, render quality profiles, material repair, and manifest-driven world objects.
+- Added a glTF SpecGloss-to-standard-PBR repair workflow and converted the bundled fishbowl prop.
 - Added asset validation, PWA metadata, Service Worker static caching, vendor chunk splitting, and verification docs.
 - Verified Chrome two-tab manual WebRTC signaling, chat sync, and ping/pong RTT diagnostics.
 

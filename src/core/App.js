@@ -413,6 +413,28 @@ export class App {
     return motion;
   }
 
+  listMotionLibrary() {
+    return this.motionStudio.listLibrary();
+  }
+
+  saveMotionToLibrary() {
+    const library = this.motionStudio.saveToLibrary(this.motionStudio.getMotion().name);
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Motion saved to library' });
+    return library;
+  }
+
+  loadMotionFromLibrary(id) {
+    const motion = this.motionStudio.loadFromLibrary(id);
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Motion loaded' });
+    return motion;
+  }
+
+  deleteMotionFromLibrary(id) {
+    const library = this.motionStudio.deleteFromLibrary(id);
+    this.bus.emit('ui:toast', { tone: 'neutral', message: 'Motion deleted' });
+    return library;
+  }
+
   queueJump() {
     this.jumpQueued = true;
   }

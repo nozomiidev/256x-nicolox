@@ -15,6 +15,7 @@ export class UIController {
     this.lastChatIds = '';
     this.lastRigAssetId = '';
     this.lastMotionHash = '';
+    this.lastMotionLibraryHash = '';
     this.toastTimer = null;
     this.unsubscribe = null;
     this.bus.on('ui:toast', (toast) => this.toast(toast.message, toast.tone));
@@ -55,6 +56,7 @@ export class UIController {
       motionScale: this.root.querySelector('#motion-scale'),
       motionJsonInput: this.root.querySelector('#motion-json-input'),
       motionFrames: this.root.querySelector('#motion-frames'),
+      motionLibrary: this.root.querySelector('#motion-library'),
       heldItem: this.root.querySelector('#held-item'),
       renderQuality: this.root.querySelector('#render-quality'),
       armDrop: this.root.querySelector('#rig-arm-drop'),
@@ -239,12 +241,18 @@ export class UIController {
             <button id="play-motion">Play motion</button>
             <button id="copy-motion-json">Copy JSON</button>
           </div>
+          <button id="save-motion-library" class="wide-button">Save motion to library</button>
           <button id="reset-motion" class="wide-button">Reset motion draft</button>
           <label class="field">
             <span>Motion JSON</span>
             <textarea id="motion-json-input" spellcheck="false" placeholder="Paste motion JSON"></textarea>
           </label>
           <button id="load-motion-json" class="wide-button">Load motion JSON</button>
+          <div class="section-head">
+            <strong>Motion Library</strong>
+            <span>local</span>
+          </div>
+          <div id="motion-library" class="motion-library"></div>
           <div id="motion-frames" class="motion-frames"></div>
         </div>
 
@@ -329,6 +337,10 @@ export class UIController {
     });
     this.root.querySelector('#play-motion').addEventListener('click', () => this.app.playMotionDraft());
     this.root.querySelector('#copy-motion-json').addEventListener('click', () => this.copyMotionJson());
+    this.root.querySelector('#save-motion-library').addEventListener('click', () => {
+      this.app.saveMotionToLibrary();
+      this.renderMotion(true);
+    });
     this.root.querySelector('#reset-motion').addEventListener('click', () => {
       this.app.resetMotionDraft();
       this.renderMotion(true);
@@ -708,6 +720,45 @@ export class UIController {
           this.renderMotion(true);
         });
         row.append(label, values, remove);
+        return row;
+      })
+    );
+    this.renderMotionLibrary(force);
+  }
+
+  renderMotionLibrary(force = false) {
+    const library = this.app.listMotionLibrary?.() || [];
+    const hash = library.map((motion) => `${motion.id}:${motion.name}:${motion.savedAt}`).join('|');
+    if (!force && hash === this.lastMotionLibraryHash) return;
+    this.lastMotionLibraryHash = hash;
+    if (!library.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-note';
+      empty.textContent = 'Saved motions appear here.';
+      this.nodes.motionLibrary.replaceChildren(empty);
+      return;
+    }
+    this.nodes.motionLibrary.replaceChildren(
+      ...library.map((motion) => {
+        const row = document.createElement('div');
+        row.className = 'motion-library-row';
+        const meta = document.createElement('span');
+        meta.textContent = `${motion.name} / ${motion.frames.length} frames / ${motion.duration}s`;
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.textContent = 'Load';
+        play.addEventListener('click', () => {
+          this.app.loadMotionFromLibrary(motion.id);
+          this.renderMotion(true);
+        });
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', () => {
+          this.app.deleteMotionFromLibrary(motion.id);
+          this.renderMotion(true);
+        });
+        row.append(meta, play, remove);
         return row;
       })
     );

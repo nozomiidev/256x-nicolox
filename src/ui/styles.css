@@ -558,13 +558,15 @@ textarea {
 }
 
 .motion-sliders,
-.motion-frames {
+.motion-frames,
+.motion-library {
   display: grid;
   gap: 8px;
   margin: 10px 0 12px;
 }
 
-.motion-frame-row {
+.motion-frame-row,
+.motion-library-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 74px;
   align-items: center;
@@ -575,8 +577,13 @@ textarea {
   background: rgba(255, 255, 255, 0.55);
 }
 
+.motion-library-row {
+  grid-template-columns: minmax(0, 1fr) 58px 64px;
+}
+
 .motion-frame-row span,
-.motion-frame-row small {
+.motion-frame-row small,
+.motion-library-row span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -586,8 +593,18 @@ textarea {
   color: #52625e;
 }
 
-.motion-frame-row button {
+.motion-frame-row button,
+.motion-library-row button {
   min-height: 30px;
+  font-size: 12px;
+}
+
+.empty-note {
+  margin: 0;
+  border-radius: 8px;
+  padding: 9px;
+  background: rgba(255, 255, 255, 0.48);
+  color: #52625e;
   font-size: 12px;
 }
 

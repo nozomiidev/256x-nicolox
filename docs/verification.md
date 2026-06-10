@@ -6,6 +6,7 @@ Last local verification: 2026-06-10 JST.
 
 ```bash
 npm run validate:assets
+npm run assets:repair-gltf-pbr
 npm run build
 npm run check
 ```
@@ -14,6 +15,7 @@ Observed result:
 
 - asset validation: 10 avatars, 1 world, 6 emotes
 - production build: success
+- fishbowl material repair: 3 legacy SpecGloss materials converted to standard PBR
 - chunk split: app chunk, `vendor-ui`, and `vendor-3d`
 - chunk-size warning: none after vendor chunk split
 - public release gate: `npm run validate:public-release` intentionally fails while private-development samples remain bundled
@@ -29,6 +31,8 @@ Development server:
 - Held item select changes local state and player list
 - Render quality select updates Debug values
 - Motion JSON paste/import/play path works
+- Motion library save/load/delete path works in the Make tab
+- fishbowl glTF repair introduced no new post-reload console warnings
 
 Production preview:
 

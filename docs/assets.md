@@ -16,7 +16,7 @@ Runtime assets are loaded from static manifests under `public/manifest`.
 | `arona-256` | avatar | BOOTH zip | VRM | 256fes VRM sample. Runtime mesh-only bounds avoid VRM SpringBone collider helper-node errors. |
 | `shika-figure-241` | avatar | OBJ/PNG | GLB | Converted with `obj2gltf`; missing MTL is replaced by a flat runtime material. |
 | `shika-mesh-186` | avatar | OBJ/PNG | GLB | Converted with `obj2gltf`; used as a tiny 256fes-style body sample. |
-| `fishbowl` | prop | glTF zip | glTF | Inspectable plaza prop with 256x256 textures. |
+| `fishbowl` | prop | glTF zip | glTF | Inspectable plaza prop with 256x256 textures. Legacy SpecGloss materials were converted to standard PBR. |
 
 The BOOTH samples marked as private-development samples are bundled so the current workspace can exercise real 256fes community assets across VRM, FBX, UnityPackage recovery, skinning, morph targets, and texture-reference repair. Recheck and either keep them private, obtain permission, or remove/gitignore them before any public production release.
 
@@ -58,7 +58,17 @@ The Make tab stores a compact local motion draft under `localStorage`. A motion 
 - root translation, rotation, and scale per frame
 - the current rig profile and tuning per frame
 
-Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. Motion JSON can be copied out or pasted back into the Make tab; imports are normalized to the same duration, frame, root, profile, and tuning limits before playback. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.
+Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. Motion JSON can be copied out or pasted back into the Make tab; imports are normalized to the same duration, frame, root, profile, and tuning limits before playback. The local motion library stores up to 12 drafts in localStorage so actions can be iterated, loaded, deleted, and later promoted into packaged emotes. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.
+
+## Format Repair
+
+`scripts/repair-gltf-pbr.mjs` converts glTF materials that still rely on `KHR_materials_pbrSpecularGlossiness` into standard `pbrMetallicRoughness`. Run it with:
+
+```bash
+npm run assets:repair-gltf-pbr
+```
+
+The script keeps diffuse textures/factors, estimates roughness from glossiness, removes the legacy extension declaration, and rewrites the `.gltf` as ordinary JSON.
 
 ## Held Items And VFX
 

@@ -20,7 +20,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
 - Six fallback emotes for every model: wave, clap, jump, sit, dance, point.
 - Rig tab with humanoid bone mapping, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, and per-avatar local rig preset save/reset/export.
-- Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, and current rig tuning into a reusable JSON motion, paste/import motion JSON, preview it locally, and sync it over P2P as an emote payload.
+- Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, and current rig tuning into a reusable JSON motion, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Manifest-authored world objects for static collision, click actions, VFX, and synced color-cycle game events.
@@ -119,6 +119,12 @@ The Rig tab can save per-avatar overrides to localStorage and copy JSON that can
 
 The Make tab is a lightweight in-browser motion workbench. Set a duration, choose a frame time, adjust root offsets/turn/scale, tune the Rig sliders, then capture frames. `Play motion` previews the interpolated motion on the current avatar and sends the same compact keyframe JSON to connected peers. `Copy JSON` exports the draft, and `Load motion JSON` imports a pasted draft back through the same normalizer for later use as a packaged emote or marketplace asset.
 
+`Save motion to library` stores up to 12 local motion drafts in localStorage. Library entries can be loaded back into the editor or deleted, which gives a small but real workflow for iterating on custom actions before promoting them into `public/manifest/emotes.json`.
+
+## Asset Repair Workflows
+
+Some community assets need format cleanup before they behave cleanly in current Three.js. `npm run assets:repair-gltf-pbr` converts the bundled fishbowl prop from the legacy `KHR_materials_pbrSpecularGlossiness` material extension to standard glTF `pbrMetallicRoughness`.
+
 ## Architecture
 
 `src/core/App.js` wires small replaceable managers:
@@ -139,7 +145,6 @@ The Make tab is a lightweight in-browser motion workbench. Set a duration, choos
 - WebRTC is one manual connection flow at a time. The host can be extended to create additional offers for multiple peers.
 - TURN is not bundled. Corporate/mobile NATs may fail without a configured TURN provider.
 - Several BOOTH avatars are bundled as private-development samples so the runtime can be tested against real 256fes assets. Recheck permissions, obtain author approval, or remove/gitignore them before a public production release.
-- The fishbowl glTF logs a non-fatal `KHR_materials_pbrSpecularGlossiness` warning in Three.js.
 - The Service Worker registers only in production builds and caches same-origin GET assets.
 - Chunk size is intentionally accepted for MVP; future work should code-split VRM/QR/debug panels.
 
