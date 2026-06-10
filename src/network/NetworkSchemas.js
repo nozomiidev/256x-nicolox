@@ -70,7 +70,8 @@ function cleanPayload(type, payload = {}) {
   if (type === 'emote') {
     return {
       id: sanitizeText(payload.id, 24),
-      duration: finiteNumber(payload.duration, 1.2)
+      duration: finiteNumber(payload.duration, 1.2),
+      motion: cleanMotion(payload.motion)
     };
   }
   if (type === 'interaction' || type === 'gameEvent') {
@@ -83,6 +84,40 @@ function cleanPayload(type, payload = {}) {
   return payload;
 }
 
+function cleanMotion(motion) {
+  if (!motion || typeof motion !== 'object') return null;
+  const duration = clampNumber(motion.duration, 1.2, 0.25, 12);
+  const frames = Array.isArray(motion.frames) ? motion.frames.slice(0, 16) : [];
+  return {
+    version: 1,
+    id: sanitizeText(motion.id, 64) || 'peer-motion',
+    name: sanitizeText(motion.name, 48) || 'Peer motion',
+    duration,
+    loop: Boolean(motion.loop),
+    frames: frames.map((frame) => ({
+      time: clampNumber(frame?.time, 0, 0, duration),
+      profile: ['rest', 'a-pose', 'relaxed'].includes(frame?.profile) ? frame.profile : 'relaxed',
+      root: {
+        x: clampNumber(frame?.root?.x, 0, -2, 2),
+        y: clampNumber(frame?.root?.y, 0, -1, 2),
+        z: clampNumber(frame?.root?.z, 0, -2, 2),
+        rotX: clampNumber(frame?.root?.rotX, 0, -2, 2),
+        rotY: clampNumber(frame?.root?.rotY, 0, -Math.PI * 2, Math.PI * 2),
+        rotZ: clampNumber(frame?.root?.rotZ, 0, -2, 2),
+        scale: clampNumber(frame?.root?.scale, 1, 0.25, 2)
+      },
+      tuning: {
+        armDrop: clampNumber(frame?.tuning?.armDrop, 1, -2, 2),
+        armX: clampNumber(frame?.tuning?.armX, 0.15, -2, 2),
+        armY: clampNumber(frame?.tuning?.armY, 0.95, -2, 2),
+        armZ: clampNumber(frame?.tuning?.armZ, 0.45, -2, 2),
+        walkSwing: clampNumber(frame?.tuning?.walkSwing, 1, 0, 2),
+        idle: clampNumber(frame?.tuning?.idle, 1, 0, 2)
+      }
+    }))
+  };
+}
+
 function cleanVector(value) {
   if (!Array.isArray(value)) return [0, 0, 0];
   return [0, 1, 2].map((index) => finiteNumber(value[index], 0));
@@ -91,4 +126,9 @@ function cleanVector(value) {
 function finiteNumber(value, fallback) {
   const number = Number(value);
   return Number.isFinite(number) ? number : fallback;
+}
+
+function clampNumber(value, fallback, min, max) {
+  const number = finiteNumber(value, fallback);
+  return Math.max(min, Math.min(max, number));
 }

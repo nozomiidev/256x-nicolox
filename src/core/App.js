@@ -5,6 +5,7 @@ import { AvatarManager } from '../avatars/AvatarManager.js';
 import { ChatManager } from '../chat/ChatManager.js';
 import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
+import { MotionStudio } from '../emotes/MotionStudio.js';
 import { WorldInteractions } from '../game/WorldInteractions.js';
 import { NetworkAdapter } from '../network/NetworkAdapter.js';
 import { WebRTCSignalingAdapter } from '../network/WebRTCSignalingAdapter.js';
@@ -32,6 +33,7 @@ export class App {
     this.loader = new AssetLoader({ registry: this.registry, bus: this.bus, store: this.store });
     this.rtc = new WebRTCSignalingAdapter({ bus: this.bus, store: this.store });
     this.network = new NetworkAdapter({ rtc: this.rtc, bus: this.bus, store: this.store });
+    this.motionStudio = new MotionStudio();
     this.keys = new Set();
     this.touchMove = new THREE.Vector2();
     this.jumpQueued = false;
@@ -156,7 +158,7 @@ export class App {
       return;
     }
     if (message.type === 'emote') {
-      this.avatars.playEmote(message.from, message.payload.id, message.payload.duration);
+      this.avatars.playEmote(message.from, message.payload.id, message.payload.duration, message.payload.motion);
       return;
     }
     if (message.type === 'leave') {
@@ -312,6 +314,42 @@ export class App {
     if (id === 'jump') this.queueJump();
   }
 
+  playMotionDraft() {
+    const motion = this.motionStudio.getMotion();
+    const local = this.store.get().localPlayer;
+    this.avatars.playEmote(local.id, 'motion', motion.duration, motion);
+    this.network.send('emote', { id: 'motion', duration: motion.duration, motion });
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Motion playback started' });
+  }
+
+  getMotionDraft() {
+    return this.motionStudio.getMotion();
+  }
+
+  updateMotionDraft(patch) {
+    return this.motionStudio.setMotion(patch);
+  }
+
+  addMotionFrame(frame) {
+    const motion = this.motionStudio.addFrame(frame);
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Motion frame captured' });
+    return motion;
+  }
+
+  removeMotionFrame(index) {
+    return this.motionStudio.removeFrame(index);
+  }
+
+  resetMotionDraft() {
+    const motion = this.motionStudio.reset();
+    this.bus.emit('ui:toast', { tone: 'neutral', message: 'Motion draft reset' });
+    return motion;
+  }
+
+  exportMotionDraft() {
+    return this.motionStudio.toJson();
+  }
+
   queueJump() {
     this.jumpQueued = true;
   }
@@ -352,6 +390,22 @@ export class App {
 
   setRigTuning(patch) {
     this.avatars.setLocalRigTuning(patch);
+  }
+
+  saveRigPreset() {
+    const preset = this.avatars.saveLocalRigPreset();
+    if (preset) this.bus.emit('ui:toast', { tone: 'good', message: 'Rig preset saved' });
+    return preset;
+  }
+
+  resetRigPreset() {
+    const summary = this.avatars.resetLocalRigPreset();
+    if (summary) this.bus.emit('ui:toast', { tone: 'neutral', message: 'Rig preset reset' });
+    return summary;
+  }
+
+  exportRigPreset() {
+    return this.avatars.localRigPresetJson();
   }
 
   toggleSkeleton(visible) {

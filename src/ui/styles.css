@@ -291,7 +291,7 @@ textarea {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   padding: 10px;
   border-bottom: 1px solid rgba(23, 33, 31, 0.12);
@@ -513,13 +513,27 @@ textarea {
   gap: 10px;
 }
 
+.rig-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+
+.rig-actions button {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
 .rig-sliders {
   display: grid;
   gap: 8px;
   margin: 10px 0 12px;
 }
 
-.rig-sliders label {
+.rig-sliders label,
+.motion-sliders label {
   display: grid;
   grid-template-columns: 82px 1fr;
   align-items: center;
@@ -528,12 +542,58 @@ textarea {
   font-size: 12px;
 }
 
-.rig-sliders input {
+.rig-sliders input,
+.motion-sliders input {
   min-width: 0;
+}
+
+.motion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.motion-grid .field {
+  margin: 0;
+}
+
+.motion-sliders,
+.motion-frames {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.motion-frame-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 74px;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  border-radius: 8px;
+  padding: 7px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.motion-frame-row span,
+.motion-frame-row small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motion-frame-row small {
+  color: #52625e;
+}
+
+.motion-frame-row button {
+  min-height: 30px;
+  font-size: 12px;
 }
 
 .rig-warning,
 .rig-ok,
+.rig-preset,
 .rig-list,
 .rig-bones {
   border-radius: 8px;
@@ -542,6 +602,12 @@ textarea {
   color: #40504c;
   font-size: 12px;
   line-height: 1.45;
+}
+
+.rig-preset {
+  margin: 0 0 8px;
+  color: #17211f;
+  font-weight: 650;
 }
 
 .rig-ok {
@@ -560,6 +626,15 @@ textarea {
 .rig-list span,
 .rig-bones p {
   overflow-wrap: anywhere;
+}
+
+.rig-bones pre {
+  max-height: 170px;
+  overflow: auto;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 11px/1.45 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
 }
 
 .emote-bar {

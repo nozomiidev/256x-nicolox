@@ -4,7 +4,7 @@ import { WORLD_CONFIG } from '../config/constants.js';
 import { RigController } from './RigController.js';
 
 export class PlayerAvatar {
-  constructor({ player, asset, scene, animations = [], labelLayer, isLocal = false }) {
+  constructor({ player, asset, scene, animations = [], rigPreset = null, labelLayer, isLocal = false }) {
     this.player = player;
     this.asset = asset;
     this.isLocal = isLocal;
@@ -24,7 +24,7 @@ export class PlayerAvatar {
     this.label = this.createLabel();
     this.bubbleTimer = 0;
     this.locomotion = { moving: false, grounded: true, speed: 0 };
-    this.rig = new RigController(scene);
+    this.rig = new RigController(scene, asset.rig || {}, rigPreset);
     this.emotes = new EmoteController(this.visual, this.rig);
     this.installScene(scene);
     this.playDefaultClip();
@@ -111,9 +111,9 @@ export class PlayerAvatar {
     this.bubbleTimer = WORLD_CONFIG.bubbleMs / 1000;
   }
 
-  playEmote(id, duration) {
-    this.playClipByName(id);
-    this.emotes.play(id, duration);
+  playEmote(id, duration, motion = null) {
+    if (!motion) this.playClipByName(id);
+    this.emotes.play(id, duration, motion);
   }
 
   setLocomotion(speed = 0, grounded = true) {
@@ -184,12 +184,26 @@ export class PlayerAvatar {
     this.rig.setTuning(patch);
   }
 
+  resetRigPreset() {
+    this.rig.resetToConfig();
+  }
+
+  markRigPresetSource(source) {
+    this.rig.markPresetSource(source);
+  }
+
+  rigPreset() {
+    return this.rig.toPreset();
+  }
+
   toggleSkeleton(visible) {
     this.rig.toggleSkeleton(this.root, visible);
   }
 
   rigSummary() {
     return {
+      assetId: this.asset.id,
+      assetName: this.asset.name,
       ...this.rig.summary(),
       animationClips: this.animations.map((clip) => ({
         name: clip.name || 'clip',

@@ -7,11 +7,15 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - 3D plaza with camera follow, WASD/arrow movement, jump, bounds, simple collision, touch controls, and click interactions.
 - Real bundled 256fes/low-poly assets:
   - `Lowpoly Shii Professor` VRM from BOOTH, used as the default avatar.
+  - `Tatsunoko-256` VRM from BOOTH.
+  - `Shiboinu 256` FBX mascot from BOOTH.
   - `Basic figure 241 tris` GLB converted from OBJ.
   - `Basic mesh 186 tris` GLB converted from OBJ.
   - `Free LP Fishbowl` glTF prop.
-- Avatar selection, local GLB/glTF/VRM drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
+- Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
 - Six fallback emotes for every model: wave, clap, jump, sit, dance, point.
+- Rig tab with humanoid bone mapping, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, and per-avatar local rig preset save/reset/export.
+- Make tab for keyframe-style motion authoring: capture root position, facing, center-of-mass bounce, scale, and current rig tuning into a reusable JSON motion, then preview it locally and sync it over P2P as an emote payload.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
 - Synced message types for hello/join/leave/state/transform/chat/emote/interaction/gameEvent.
 
@@ -68,13 +72,41 @@ Register them in:
 
 Avatar entries are data-driven and support `id`, `name`, `format`, `url`, `author`, `license`, `source`, offsets, scale, capabilities, emotes, polycount, texture size, files, conversion notes, and redistribution notes.
 
+Each avatar can also carry a `rig` block:
+
+```json
+{
+  "rig": {
+    "profile": "relaxed",
+    "tuning": {
+      "armDrop": 1,
+      "armX": 0.15,
+      "armY": 0.95,
+      "armZ": 0.45,
+      "walkSwing": 1,
+      "idle": 1
+    },
+    "boneAliases": {
+      "leftUpperArm": [["upperarm", "left"]]
+    }
+  }
+}
+```
+
+The Rig tab can save per-avatar overrides to localStorage and copy JSON that can later be folded back into the manifest.
+
+## Make Motions
+
+The Make tab is a lightweight in-browser motion workbench. Set a duration, choose a frame time, adjust root offsets/turn/scale, tune the Rig sliders, then capture frames. `Play motion` previews the interpolated motion on the current avatar and sends the same compact keyframe JSON to connected peers. `Copy JSON` exports the draft for later use as a packaged emote or marketplace asset.
+
 ## Architecture
 
 `src/core/App.js` wires small replaceable managers:
 
 - `rendering`: Three.js scene, camera, labels, interaction raycasts.
 - `assets`: manifest registry, GLB/glTF/VRM loader, local D&D import.
-- `avatars`: player avatar instances and fallback procedural emotes.
+- `avatars`: player avatar instances, rig presets, humanoid bone mapping, skinning diagnostics, and fallback procedural emotes.
+- `emotes`: built-in procedural emotes plus compact JSON keyframe motion drafts for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.
 - `game`: synced switch, coins, prop inspection, proximity trigger.

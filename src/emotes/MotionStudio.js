@@ -1,0 +1,208 @@
+const STORAGE_KEY = '256x:motion-draft';
+const MOTION_VERSION = 1;
+
+export const DEFAULT_ROOT_POSE = {
+  x: 0,
+  y: 0,
+  z: 0,
+  rotX: 0,
+  rotY: 0,
+  rotZ: 0,
+  scale: 1
+};
+
+export class MotionStudio {
+  constructor() {
+    this.motion = this.load() || createDefaultMotion();
+  }
+
+  getMotion() {
+    return normalizeMotion(this.motion);
+  }
+
+  setMotion(patch = {}) {
+    this.motion = normalizeMotion({ ...this.motion, ...patch });
+    this.save();
+    return this.getMotion();
+  }
+
+  addFrame(frame) {
+    const motion = this.getMotion();
+    motion.frames.push(normalizeFrame(frame, motion.duration));
+    motion.frames.sort((a, b) => a.time - b.time);
+    this.motion = normalizeMotion(motion);
+    this.save();
+    return this.getMotion();
+  }
+
+  removeFrame(index) {
+    const motion = this.getMotion();
+    if (motion.frames.length <= 1) return motion;
+    motion.frames.splice(index, 1);
+    this.motion = normalizeMotion(motion);
+    this.save();
+    return this.getMotion();
+  }
+
+  reset() {
+    this.motion = createDefaultMotion();
+    this.save();
+    return this.getMotion();
+  }
+
+  toJson() {
+    return JSON.stringify(this.getMotion(), null, 2);
+  }
+
+  load() {
+    if (!canUseStorage()) return null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? normalizeMotion(JSON.parse(raw)) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  save() {
+    if (!canUseStorage()) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.getMotion()));
+  }
+}
+
+export function createDefaultMotion() {
+  return normalizeMotion({
+    version: MOTION_VERSION,
+    id: 'local-keyframe-motion',
+    name: 'Local keyframe motion',
+    duration: 2.4,
+    loop: false,
+    frames: [
+      {
+        time: 0,
+        profile: 'relaxed',
+        root: { ...DEFAULT_ROOT_POSE },
+        tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
+      },
+      {
+        time: 1.2,
+        profile: 'relaxed',
+        root: { ...DEFAULT_ROOT_POSE, y: 0.18, rotY: 0.55, rotZ: 0.18, scale: 1.04 },
+        tuning: { armDrop: 1.2, armX: -0.15, armY: 1.25, armZ: 0.7, walkSwing: 1.2, idle: 1.2 }
+      },
+      {
+        time: 2.4,
+        profile: 'relaxed',
+        root: { ...DEFAULT_ROOT_POSE },
+        tuning: { armDrop: 1, armX: 0.15, armY: 0.95, armZ: 0.45, walkSwing: 0.5, idle: 1 }
+      }
+    ]
+  });
+}
+
+export function normalizeMotion(motion = {}) {
+  const duration = clampNumber(motion.duration, 2.4, 0.25, 12);
+  const frames = Array.isArray(motion.frames) ? motion.frames : [];
+  const normalizedFrames = frames.map((frame) => normalizeFrame(frame, duration)).sort((a, b) => a.time - b.time);
+  if (!normalizedFrames.length) normalizedFrames.push(normalizeFrame({ time: 0 }, duration));
+  return {
+    version: MOTION_VERSION,
+    id: cleanId(motion.id || 'local-keyframe-motion'),
+    name: String(motion.name || 'Local keyframe motion').slice(0, 48),
+    duration,
+    loop: Boolean(motion.loop),
+    frames: normalizedFrames.slice(0, 16)
+  };
+}
+
+export function normalizeFrame(frame = {}, duration = 2.4) {
+  return {
+    time: clampNumber(frame.time, 0, 0, duration),
+    profile: ['rest', 'a-pose', 'relaxed'].includes(frame.profile) ? frame.profile : 'relaxed',
+    root: {
+      x: clampNumber(frame.root?.x, 0, -2, 2),
+      y: clampNumber(frame.root?.y, 0, -1, 2),
+      z: clampNumber(frame.root?.z, 0, -2, 2),
+      rotX: clampNumber(frame.root?.rotX, 0, -2, 2),
+      rotY: clampNumber(frame.root?.rotY, 0, -Math.PI * 2, Math.PI * 2),
+      rotZ: clampNumber(frame.root?.rotZ, 0, -2, 2),
+      scale: clampNumber(frame.root?.scale, 1, 0.25, 2)
+    },
+    tuning: {
+      armDrop: clampNumber(frame.tuning?.armDrop, 1, -2, 2),
+      armX: clampNumber(frame.tuning?.armX, 0.15, -2, 2),
+      armY: clampNumber(frame.tuning?.armY, 0.95, -2, 2),
+      armZ: clampNumber(frame.tuning?.armZ, 0.45, -2, 2),
+      walkSwing: clampNumber(frame.tuning?.walkSwing, 1, 0, 2),
+      idle: clampNumber(frame.tuning?.idle, 1, 0, 2)
+    }
+  };
+}
+
+export function sampleMotion(motion, time) {
+  const normalized = normalizeMotion(motion);
+  const duration = normalized.duration;
+  const localTime = normalized.loop ? modulo(time, duration) : Math.min(time, duration);
+  const frames = normalized.frames;
+  const first = frames[0];
+  const last = frames[frames.length - 1];
+  if (localTime <= first.time) return { frame: first, phase: 0 };
+  if (localTime >= last.time) return { frame: last, phase: 1 };
+  for (let i = 0; i < frames.length - 1; i += 1) {
+    const a = frames[i];
+    const b = frames[i + 1];
+    if (localTime >= a.time && localTime <= b.time) {
+      const span = Math.max(0.001, b.time - a.time);
+      const alpha = smooth((localTime - a.time) / span);
+      return {
+        frame: {
+          time: localTime,
+          profile: alpha < 0.5 ? a.profile : b.profile,
+          root: lerpObject(a.root, b.root, alpha),
+          tuning: lerpObject(a.tuning, b.tuning, alpha)
+        },
+        phase: duration ? localTime / duration : 0
+      };
+    }
+  }
+  return { frame: last, phase: 1 };
+}
+
+function lerpObject(a, b, alpha) {
+  const out = {};
+  for (const key of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+    out[key] = lerp(Number(a?.[key]) || 0, Number(b?.[key]) || 0, alpha);
+  }
+  return out;
+}
+
+function lerp(a, b, alpha) {
+  return a + (b - a) * alpha;
+}
+
+function smooth(t) {
+  const x = Math.max(0, Math.min(1, t));
+  return x * x * (3 - 2 * x);
+}
+
+function modulo(value, duration) {
+  return ((value % duration) + duration) % duration;
+}
+
+function clampNumber(value, fallback, min, max) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(min, Math.min(max, number));
+}
+
+function cleanId(value) {
+  return String(value || 'motion').replace(/[^a-z0-9_-]/gi, '-').slice(0, 64) || 'motion';
+}
+
+function canUseStorage() {
+  try {
+    return typeof localStorage !== 'undefined';
+  } catch {
+    return false;
+  }
+}

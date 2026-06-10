@@ -2,46 +2,62 @@ import * as THREE from 'three';
 
 const TMP_EULER = new THREE.Euler();
 const TMP_QUAT = new THREE.Quaternion();
+const RIG_SCHEMA_VERSION = 1;
+
+export const DEFAULT_RIG_TUNING = {
+  armDrop: 1,
+  armX: 0.15,
+  armY: 0.95,
+  armZ: 0.45,
+  walkSwing: 1,
+  idle: 1
+};
+
+const RIG_TUNING_LIMITS = {
+  armDrop: [-2, 2],
+  armX: [-2, 2],
+  armY: [-2, 2],
+  armZ: [-2, 2],
+  walkSwing: [0, 2],
+  idle: [0, 2]
+};
+
+const DEFAULT_BONE_DEFS = {
+  hips: [['hip'], ['pelvis']],
+  spine: [['spine'], ['chest']],
+  head: [['head']],
+  leftUpperArm: [['upper', 'arm', 'left'], ['upperarm', 'left'], ['upperarm', 'l'], ['bip', 'l', 'upperarm']],
+  rightUpperArm: [['upper', 'arm', 'right'], ['upperarm', 'right'], ['upperarm', 'r'], ['bip', 'r', 'upperarm']],
+  leftLowerArm: [['lower', 'arm', 'left'], ['forearm', 'left'], ['lowerarm', 'l'], ['bip', 'l', 'lowerarm']],
+  rightLowerArm: [['lower', 'arm', 'right'], ['forearm', 'right'], ['lowerarm', 'r'], ['bip', 'r', 'lowerarm']],
+  leftHand: [['hand', 'left'], ['hand', 'l'], ['bip', 'l', 'hand']],
+  rightHand: [['hand', 'right'], ['hand', 'r'], ['bip', 'r', 'hand']],
+  leftUpperLeg: [['upper', 'leg', 'left'], ['upperleg', 'left'], ['thigh', 'left'], ['upperleg', 'l'], ['bip', 'l', 'upperleg']],
+  rightUpperLeg: [['upper', 'leg', 'right'], ['upperleg', 'right'], ['thigh', 'right'], ['upperleg', 'r'], ['bip', 'r', 'upperleg']],
+  leftLowerLeg: [['lower', 'leg', 'left'], ['lowerleg', 'left'], ['calf', 'left'], ['lowerleg', 'l'], ['bip', 'l', 'lowerleg']],
+  rightLowerLeg: [['lower', 'leg', 'right'], ['lowerleg', 'right'], ['calf', 'right'], ['lowerleg', 'r'], ['bip', 'r', 'lowerleg']],
+  leftFoot: [['foot', 'left'], ['foot', 'l'], ['bip', 'l', 'foot']],
+  rightFoot: [['foot', 'right'], ['foot', 'r'], ['bip', 'r', 'foot']]
+};
 
 export class RigController {
-  constructor(scene) {
+  constructor(scene, rigConfig = {}, savedPreset = null) {
     this.scene = scene;
+    this.config = rigConfig || {};
     this.bones = collectBones(scene);
     this.map = this.mapBones();
     this.rest = new Map(this.bones.map((bone) => [bone, bone.quaternion.clone()]));
     this.available = this.bones.length > 0;
-    this.profile = 'relaxed';
-    this.tuning = {
-      armDrop: 1,
-      armX: 0.15,
-      armY: 0.95,
-      armZ: 0.45,
-      walkSwing: 1,
-      idle: 1
-    };
+    this.profile = normalizeProfile(savedPreset?.profile || this.config.profile || 'relaxed');
+    this.tuning = createTuning(this.config.tuning, savedPreset?.tuning);
+    this.presetSource = savedPreset ? 'local' : this.config.profile || this.config.tuning ? 'manifest' : 'runtime-default';
     this.skeletonHelper = null;
     this.skinStats = inspectSkin(scene);
   }
 
   mapBones() {
     const map = {};
-    const defs = {
-      hips: [['hip'], ['pelvis']],
-      spine: [['spine'], ['chest']],
-      head: [['head']],
-      leftUpperArm: [['upper', 'arm', 'left'], ['upperarm', 'l'], ['bipl', 'upperarm']],
-      rightUpperArm: [['upper', 'arm', 'right'], ['upperarm', 'r'], ['bipr', 'upperarm']],
-      leftLowerArm: [['lower', 'arm', 'left'], ['forearm', 'left'], ['lowerarm', 'l'], ['bipl', 'lowerarm']],
-      rightLowerArm: [['lower', 'arm', 'right'], ['forearm', 'right'], ['lowerarm', 'r'], ['bipr', 'lowerarm']],
-      leftHand: [['hand', 'left'], ['bipl', 'hand']],
-      rightHand: [['hand', 'right'], ['bipr', 'hand']],
-      leftUpperLeg: [['upper', 'leg', 'left'], ['upperleg', 'l'], ['thigh', 'left'], ['thigh', 'l'], ['bipl', 'upperleg']],
-      rightUpperLeg: [['upper', 'leg', 'right'], ['upperleg', 'r'], ['thigh', 'right'], ['thigh', 'r'], ['bipr', 'upperleg']],
-      leftLowerLeg: [['lower', 'leg', 'left'], ['lowerleg', 'l'], ['calf', 'left'], ['calf', 'l'], ['bipl', 'lowerleg']],
-      rightLowerLeg: [['lower', 'leg', 'right'], ['lowerleg', 'r'], ['calf', 'right'], ['calf', 'r'], ['bipr', 'lowerleg']],
-      leftFoot: [['foot', 'left'], ['foot', 'l'], ['bipl', 'foot']],
-      rightFoot: [['foot', 'right'], ['foot', 'r'], ['bipr', 'foot']]
-    };
+    const defs = mergeBoneDefs(DEFAULT_BONE_DEFS, this.config.boneAliases);
     for (const [key, candidates] of Object.entries(defs)) {
       map[key] = this.findBone(candidates);
     }
@@ -51,13 +67,13 @@ export class RigController {
   findBone(candidates) {
     const normalized = this.bones.map((bone) => ({
       bone,
-      name: normalizeName(bone.name),
-      raw: bone.name.toLowerCase()
+      compact: normalizeName(bone.name),
+      raw: String(bone.name || '').toLowerCase(),
+      tokens: tokenizeName(bone.name),
+      side: detectSide(bone.name)
     }));
     for (const terms of candidates) {
-      const found = normalized.find(({ name, raw }) =>
-        terms.every((term) => name.includes(term) || raw.includes(term))
-      );
+      const found = normalized.find((info) => terms.every((term) => matchesTerm(term, info)));
       if (found) return found.bone;
     }
     return null;
@@ -69,13 +85,17 @@ export class RigController {
     }
   }
 
-  apply(time, locomotion, emote) {
+  apply(time, locomotion, emote, poseOverride = null) {
     if (!this.available) return;
-    if (this.profile === 'relaxed') this.applyReadableRestPose();
-    if (this.profile === 'a-pose') this.applyAPose();
+    const profile = normalizeProfile(poseOverride?.profile || this.profile);
+    const baseTuning = this.tuning;
+    if (poseOverride?.tuning) this.tuning = createTuning(this.tuning, poseOverride.tuning);
+    if (profile === 'relaxed') this.applyReadableRestPose();
+    if (profile === 'a-pose') this.applyAPose();
     this.applyIdle(time);
     if (locomotion?.moving) this.applyWalk(time, locomotion.speed || 1);
     if (emote?.id) this.applyEmote(emote.id, emote.phase, emote.beat);
+    this.tuning = baseTuning;
   }
 
   applyReadableRestPose() {
@@ -156,18 +176,32 @@ export class RigController {
   }
 
   setProfile(profile) {
-    this.profile = ['rest', 'a-pose', 'relaxed'].includes(profile) ? profile : 'relaxed';
+    this.profile = normalizeProfile(profile);
+    this.presetSource = 'edited';
     this.reset();
   }
 
   setTuning(patch = {}) {
-    this.tuning = {
-      armDrop: clampNumber(patch.armDrop, this.tuning.armDrop, -2, 2),
-      armX: clampNumber(patch.armX, this.tuning.armX, -2, 2),
-      armY: clampNumber(patch.armY, this.tuning.armY, -2, 2),
-      armZ: clampNumber(patch.armZ, this.tuning.armZ, -2, 2),
-      walkSwing: clampNumber(patch.walkSwing, this.tuning.walkSwing, 0, 2),
-      idle: clampNumber(patch.idle, this.tuning.idle, 0, 2)
+    this.tuning = createTuning(this.tuning, patch);
+    this.presetSource = 'edited';
+  }
+
+  resetToConfig() {
+    this.profile = normalizeProfile(this.config.profile || 'relaxed');
+    this.tuning = createTuning(this.config.tuning);
+    this.presetSource = this.config.profile || this.config.tuning ? 'manifest' : 'runtime-default';
+    this.reset();
+  }
+
+  markPresetSource(source) {
+    this.presetSource = source;
+  }
+
+  toPreset() {
+    return {
+      version: RIG_SCHEMA_VERSION,
+      profile: this.profile,
+      tuning: { ...this.tuning }
     };
   }
 
@@ -186,16 +220,29 @@ export class RigController {
   summary() {
     const mapped = Object.fromEntries(Object.entries(this.map).map(([key, bone]) => [key, bone?.name || null]));
     const required = ['hips', 'spine', 'head', 'leftUpperArm', 'rightUpperArm', 'leftUpperLeg', 'rightUpperLeg'];
+    const missingCoreBones = required.filter((key) => !this.map[key]);
+    const warnings = [...this.skinStats.warnings];
+    if (!this.available) warnings.push('No bones detected. Whole-object pseudo emotes are used.');
+    if (this.available && this.skinStats.skinnedMeshCount === 0) warnings.push('Bones exist but no skinned mesh was detected.');
+    if (missingCoreBones.length) warnings.push(`Missing humanoid core bones: ${missingCoreBones.join(', ')}`);
     return {
       type: this.available ? 'bone-rig' : 'static-mesh-pseudo-rig',
       profile: this.profile,
       tuning: { ...this.tuning },
+      presetSource: this.presetSource,
       boneCount: this.bones.length,
       skinnedMeshCount: this.skinStats.skinnedMeshCount,
       meshCount: this.skinStats.meshCount,
       morphTargetCount: this.skinStats.morphTargetCount,
+      skinStats: this.skinStats,
+      warnings,
+      capabilities: {
+        boneAnimation: this.available,
+        skinning: this.skinStats.skinnedMeshCount > 0,
+        morphTargets: this.skinStats.morphTargetCount > 0
+      },
       animationReady: this.available && this.skinStats.skinnedMeshCount > 0,
-      missingCoreBones: required.filter((key) => !this.map[key]),
+      missingCoreBones,
       mapped,
       boneNames: this.bones.map((bone) => bone.name).slice(0, 96)
     };
@@ -216,20 +263,166 @@ function normalizeName(name) {
     .replace(/[^a-z0-9]/g, '');
 }
 
+function tokenizeName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+function detectSide(name) {
+  const compact = normalizeName(name);
+  const tokens = tokenizeName(name);
+  if (tokens.includes('left') || tokens.includes('l') || compact.includes('left')) return 'left';
+  if (tokens.includes('right') || tokens.includes('r') || compact.includes('right')) return 'right';
+  if (compact.length > 2 && compact.endsWith('l')) return 'left';
+  if (compact.length > 2 && compact.endsWith('r')) return 'right';
+  return null;
+}
+
+function matchesTerm(term, info) {
+  const normalized = normalizeName(term);
+  if (normalized === 'left' || normalized === 'l') return info.side === 'left';
+  if (normalized === 'right' || normalized === 'r') return info.side === 'right';
+  return info.compact.includes(normalized) || info.tokens.includes(normalized);
+}
+
+function mergeBoneDefs(base, aliases = {}) {
+  const merged = Object.fromEntries(Object.entries(base).map(([key, value]) => [key, [...value]]));
+  for (const [key, value] of Object.entries(aliases || {})) {
+    const entries = normalizeBoneCandidates(value);
+    merged[key] = [...(entries || []), ...(merged[key] || [])].filter(Boolean);
+  }
+  return merged;
+}
+
+function normalizeBoneCandidates(value) {
+  if (!Array.isArray(value)) return [[String(value)]];
+  if (!Array.isArray(value[0])) return [value.map(String)];
+  return value.map((candidate) => candidate.map(String));
+}
+
 function inspectSkin(root) {
   const stats = {
     meshCount: 0,
     skinnedMeshCount: 0,
-    morphTargetCount: 0
+    morphTargetCount: 0,
+    totalVertices: 0,
+    totalTriangles: 0,
+    skinnedVertices: 0,
+    zeroInfluenceVertices: 0,
+    maxInfluencesPerVertex: 0,
+    averageInfluencesPerVertex: 0,
+    textureCount: 0,
+    textureSizes: [],
+    meshes: [],
+    warnings: []
   };
+  const textures = new Map();
+  let influenceSamples = 0;
+  let influenceTotal = 0;
   root.traverse((object) => {
-    if (object.isMesh) stats.meshCount += 1;
-    if (object.isSkinnedMesh) stats.skinnedMeshCount += 1;
+    if (!object.isMesh) return;
+    stats.meshCount += 1;
+    const geometry = object.geometry;
+    const vertices = geometry?.getAttribute('position')?.count || 0;
+    const triangles = geometry?.getIndex()?.count ? geometry.getIndex().count / 3 : vertices / 3;
+    const meshInfo = {
+      name: object.name || 'mesh',
+      type: object.isSkinnedMesh ? 'SkinnedMesh' : 'Mesh',
+      vertices,
+      triangles: Math.round(triangles),
+      bones: object.skeleton?.bones?.length || 0,
+      zeroInfluenceVertices: 0,
+      maxInfluencesPerVertex: 0,
+      averageInfluencesPerVertex: 0
+    };
+    stats.totalVertices += vertices;
+    stats.totalTriangles += triangles;
+    collectMaterialTextures(object.material, textures);
+    if (object.isSkinnedMesh) {
+      stats.skinnedMeshCount += 1;
+      stats.skinnedVertices += vertices;
+      const influenceInfo = inspectInfluences(geometry);
+      Object.assign(meshInfo, influenceInfo);
+      stats.zeroInfluenceVertices += influenceInfo.zeroInfluenceVertices;
+      stats.maxInfluencesPerVertex = Math.max(stats.maxInfluencesPerVertex, influenceInfo.maxInfluencesPerVertex);
+      influenceSamples += influenceInfo.vertexCount;
+      influenceTotal += influenceInfo.influenceTotal;
+    }
     if (object.morphTargetDictionary) {
       stats.morphTargetCount += Object.keys(object.morphTargetDictionary).length;
     }
+    stats.meshes.push(meshInfo);
   });
+  stats.totalTriangles = Math.round(stats.totalTriangles);
+  stats.averageInfluencesPerVertex = influenceSamples ? Number((influenceTotal / influenceSamples).toFixed(2)) : 0;
+  stats.textureCount = textures.size;
+  stats.textureSizes = [...textures.values()].sort();
+  if (stats.meshCount === 0) stats.warnings.push('No renderable mesh was detected.');
+  if (stats.meshCount > 0 && stats.skinnedMeshCount === 0) stats.warnings.push('Static mesh avatar; procedural whole-object fallback will be used.');
+  if (stats.zeroInfluenceVertices > 0) stats.warnings.push(`${stats.zeroInfluenceVertices} skinned vertices have zero weight.`);
   return stats;
+}
+
+function inspectInfluences(geometry) {
+  const skinWeight = geometry?.getAttribute('skinWeight');
+  const vertexCount = skinWeight?.count || 0;
+  let zeroInfluenceVertices = 0;
+  let maxInfluencesPerVertex = 0;
+  let influenceTotal = 0;
+  if (!skinWeight) {
+    return {
+      vertexCount,
+      zeroInfluenceVertices,
+      maxInfluencesPerVertex,
+      averageInfluencesPerVertex: 0,
+      influenceTotal
+    };
+  }
+  for (let i = 0; i < skinWeight.count; i += 1) {
+    let influences = 0;
+    for (let axis = 0; axis < skinWeight.itemSize; axis += 1) {
+      if (skinWeight.getComponent(i, axis) > 0.0001) influences += 1;
+    }
+    if (influences === 0) zeroInfluenceVertices += 1;
+    maxInfluencesPerVertex = Math.max(maxInfluencesPerVertex, influences);
+    influenceTotal += influences;
+  }
+  return {
+    vertexCount,
+    zeroInfluenceVertices,
+    maxInfluencesPerVertex,
+    averageInfluencesPerVertex: vertexCount ? Number((influenceTotal / vertexCount).toFixed(2)) : 0,
+    influenceTotal
+  };
+}
+
+function collectMaterialTextures(material, textures) {
+  const materials = Array.isArray(material) ? material : [material];
+  for (const item of materials) {
+    if (!item) continue;
+    for (const value of Object.values(item)) {
+      if (!value?.isTexture) continue;
+      const image = value.image;
+      const size = image?.width && image?.height ? `${image.width}x${image.height}` : 'unknown';
+      textures.set(value.uuid, size);
+    }
+  }
+}
+
+function normalizeProfile(profile) {
+  return ['rest', 'a-pose', 'relaxed'].includes(profile) ? profile : 'relaxed';
+}
+
+function createTuning(...patches) {
+  const tuning = { ...DEFAULT_RIG_TUNING };
+  for (const patch of patches) {
+    for (const [key, [min, max]] of Object.entries(RIG_TUNING_LIMITS)) {
+      tuning[key] = clampNumber(patch?.[key], tuning[key], min, max);
+    }
+  }
+  return tuning;
 }
 
 function clampNumber(value, fallback, min, max) {

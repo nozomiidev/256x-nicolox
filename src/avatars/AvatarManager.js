@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PlayerAvatar } from './PlayerAvatar.js';
+import { RigPresetStore } from './RigPresetStore.js';
 import { WORLD_CONFIG } from '../config/constants.js';
 
 export class AvatarManager {
@@ -12,6 +13,7 @@ export class AvatarManager {
     this.bus = bus;
     this.labelLayer = labelLayer;
     this.avatars = new Map();
+    this.rigPresets = new RigPresetStore();
   }
 
   async createLocalPlayer(player) {
@@ -23,11 +25,13 @@ export class AvatarManager {
   async createAvatar(player, isLocal = false) {
     const asset = this.registry.getAvatar(player.avatarId);
     const loaded = await this.loader.loadModel(asset);
+    const rigPreset = this.rigPresets.get(asset.id);
     const avatar = new PlayerAvatar({
       player,
       asset,
       scene: loaded.scene,
       animations: loaded.animations || [],
+      rigPreset,
       labelLayer: this.labelLayer,
       isLocal
     });
@@ -90,8 +94,8 @@ export class AvatarManager {
     this.avatars.get(playerId)?.showBubble(message);
   }
 
-  playEmote(playerId, emoteId, duration) {
-    this.avatars.get(playerId)?.playEmote(emoteId, duration);
+  playEmote(playerId, emoteId, duration, motion = null) {
+    this.avatars.get(playerId)?.playEmote(emoteId, duration, motion);
   }
 
   async spawnShowcase() {
@@ -152,5 +156,32 @@ export class AvatarManager {
 
   localRigSummary() {
     return this.localAvatar?.rigSummary() || null;
+  }
+
+  saveLocalRigPreset() {
+    if (!this.localAvatar) return null;
+    const preset = this.rigPresets.save(this.localAvatar.asset.id, this.localAvatar.rigPreset());
+    this.localAvatar.markRigPresetSource('local');
+    return preset;
+  }
+
+  resetLocalRigPreset() {
+    if (!this.localAvatar) return null;
+    this.rigPresets.remove(this.localAvatar.asset.id);
+    this.localAvatar.resetRigPreset();
+    return this.localAvatar.rigSummary();
+  }
+
+  localRigPresetJson() {
+    if (!this.localAvatar) return '';
+    return JSON.stringify(
+      {
+        assetId: this.localAvatar.asset.id,
+        assetName: this.localAvatar.asset.name,
+        ...this.localAvatar.rigPreset()
+      },
+      null,
+      2
+    );
   }
 }

@@ -53,7 +53,7 @@ export class AssetRegistry {
     const id = `local-${Date.now().toString(36)}`;
     const asset = {
       id,
-      name: file.name.replace(/\.(glb|gltf|vrm)$/i, ''),
+      name: file.name.replace(/\.(glb|gltf|vrm|fbx)$/i, ''),
       type: 'avatar',
       format: file.name.split('.').pop().toLowerCase(),
       url: objectUrl,
@@ -71,6 +71,17 @@ export class AssetRegistry {
       textureSize: null,
       files: [file.name],
       material: { baseColor: '#e7c66a', accentColor: '#2f3142' },
+      rig: {
+        profile: 'relaxed',
+        tuning: {
+          armDrop: 1,
+          armX: 0.15,
+          armY: 0.95,
+          armZ: 0.45,
+          walkSwing: 1,
+          idle: 1
+        }
+      },
       conversionNotes: 'Loaded from a local browser object URL. Not persisted.',
       redistribution: 'Not redistributed.',
       notes: 'Temporary avatar disappears on reload.'

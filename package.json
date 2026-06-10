@@ -1,6 +1,6 @@
 {
   "name": "256x-nicolox",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "256fes assets powered static WebRTC 3D social MVP for GitHub Pages.",
   "type": "module",

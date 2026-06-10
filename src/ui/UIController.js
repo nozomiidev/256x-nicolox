@@ -12,6 +12,8 @@ export class UIController {
     this.app = app;
     this.lastAvatarIds = '';
     this.lastChatIds = '';
+    this.lastRigAssetId = '';
+    this.lastMotionHash = '';
     this.toastTimer = null;
     this.unsubscribe = null;
     this.bus.on('ui:toast', (toast) => this.toast(toast.message, toast.tone));
@@ -36,6 +38,21 @@ export class UIController {
       rigSummary: this.root.querySelector('#rig-summary'),
       rigProfile: this.root.querySelector('#rig-profile'),
       showSkeleton: this.root.querySelector('#show-skeleton'),
+      saveRig: this.root.querySelector('#save-rig-preset'),
+      resetRig: this.root.querySelector('#reset-rig-preset'),
+      copyRig: this.root.querySelector('#copy-rig-preset'),
+      motionName: this.root.querySelector('#motion-name'),
+      motionDuration: this.root.querySelector('#motion-duration'),
+      motionLoop: this.root.querySelector('#motion-loop'),
+      motionTime: this.root.querySelector('#motion-time'),
+      motionRootX: this.root.querySelector('#motion-root-x'),
+      motionRootY: this.root.querySelector('#motion-root-y'),
+      motionRootZ: this.root.querySelector('#motion-root-z'),
+      motionRotX: this.root.querySelector('#motion-rot-x'),
+      motionRotY: this.root.querySelector('#motion-rot-y'),
+      motionRotZ: this.root.querySelector('#motion-rot-z'),
+      motionScale: this.root.querySelector('#motion-scale'),
+      motionFrames: this.root.querySelector('#motion-frames'),
       armDrop: this.root.querySelector('#rig-arm-drop'),
       armX: this.root.querySelector('#rig-arm-x'),
       armY: this.root.querySelector('#rig-arm-y'),
@@ -85,6 +102,7 @@ export class UIController {
           <button class="tab is-active" data-tab="room">Room</button>
           <button class="tab" data-tab="chat">Chat</button>
           <button class="tab" data-tab="rig">Rig</button>
+          <button class="tab" data-tab="make">Make</button>
           <button class="tab" data-tab="debug">Debug</button>
         </div>
 
@@ -144,6 +162,11 @@ export class UIController {
             <input id="show-skeleton" type="checkbox" />
             <span>Show skeleton</span>
           </label>
+          <div class="rig-actions">
+            <button id="save-rig-preset">Save preset</button>
+            <button id="reset-rig-preset">Reset</button>
+            <button id="copy-rig-preset">Copy JSON</button>
+          </div>
           <div class="rig-sliders">
             <label>
               <span>Arm scale</span>
@@ -171,6 +194,43 @@ export class UIController {
             </label>
           </div>
           <div id="rig-summary" class="rig-summary"></div>
+        </div>
+
+        <div class="tab-panel" data-panel="make">
+          <label class="field">
+            <span>Motion name</span>
+            <input id="motion-name" maxlength="48" autocomplete="off" />
+          </label>
+          <div class="motion-grid">
+            <label class="field">
+              <span>Duration</span>
+              <input id="motion-duration" type="number" min="0.25" max="12" step="0.05" />
+            </label>
+            <label class="field">
+              <span>Frame time</span>
+              <input id="motion-time" type="number" min="0" max="12" step="0.05" />
+            </label>
+          </div>
+          <label class="toggle-row">
+            <input id="motion-loop" type="checkbox" />
+            <span>Loop playback</span>
+          </label>
+          <div class="motion-sliders">
+            <label><span>Root X</span><input id="motion-root-x" type="range" min="-2" max="2" step="0.05" value="0" /></label>
+            <label><span>Root Y</span><input id="motion-root-y" type="range" min="-1" max="2" step="0.05" value="0" /></label>
+            <label><span>Root Z</span><input id="motion-root-z" type="range" min="-2" max="2" step="0.05" value="0" /></label>
+            <label><span>Lean X</span><input id="motion-rot-x" type="range" min="-2" max="2" step="0.05" value="0" /></label>
+            <label><span>Turn Y</span><input id="motion-rot-y" type="range" min="-6.28" max="6.28" step="0.05" value="0" /></label>
+            <label><span>Tilt Z</span><input id="motion-rot-z" type="range" min="-2" max="2" step="0.05" value="0" /></label>
+            <label><span>Scale</span><input id="motion-scale" type="range" min="0.25" max="2" step="0.01" value="1" /></label>
+          </div>
+          <div class="rig-actions">
+            <button id="capture-motion-frame">Capture frame</button>
+            <button id="play-motion">Play motion</button>
+            <button id="copy-motion-json">Copy JSON</button>
+          </div>
+          <button id="reset-motion" class="wide-button">Reset motion draft</button>
+          <div id="motion-frames" class="motion-frames"></div>
         </div>
 
         <div class="tab-panel" data-panel="debug">
@@ -220,8 +280,33 @@ export class UIController {
     this.nodes.showSkeleton.addEventListener('change', () => {
       this.app.toggleSkeleton(this.nodes.showSkeleton.checked);
     });
+    this.nodes.saveRig.addEventListener('click', () => {
+      this.app.saveRigPreset();
+      this.renderRig();
+    });
+    this.nodes.resetRig.addEventListener('click', () => {
+      this.app.resetRigPreset();
+      this.renderRig();
+    });
+    this.nodes.copyRig.addEventListener('click', () => this.copyRigPreset());
     [this.nodes.armDrop, this.nodes.armX, this.nodes.armY, this.nodes.armZ, this.nodes.walkSwing, this.nodes.idleAmount].forEach((input) => {
       input.addEventListener('input', () => this.applyRigTuning());
+    });
+    [this.nodes.motionName, this.nodes.motionDuration, this.nodes.motionLoop].forEach((input) => {
+      input.addEventListener('input', () => {
+        this.updateMotionDraft();
+        this.renderMotion();
+      });
+    });
+    this.root.querySelector('#capture-motion-frame').addEventListener('click', () => {
+      this.app.addMotionFrame(this.motionFrameFromInputs());
+      this.renderMotion(true);
+    });
+    this.root.querySelector('#play-motion').addEventListener('click', () => this.app.playMotionDraft());
+    this.root.querySelector('#copy-motion-json').addEventListener('click', () => this.copyMotionJson());
+    this.root.querySelector('#reset-motion').addEventListener('click', () => {
+      this.app.resetMotionDraft();
+      this.renderMotion(true);
     });
     this.root.querySelector('#copy-signal').addEventListener('click', () => this.copySignal());
     this.root.querySelector('#clear-signal').addEventListener('click', () => {
@@ -329,6 +414,7 @@ export class UIController {
     this.renderChat(state);
     this.renderNetwork(state);
     this.renderRig();
+    this.renderMotion();
     this.renderDebug(state);
   }
 
@@ -441,6 +527,10 @@ export class UIController {
   renderRig() {
     const summary = this.app.getRigSummary?.();
     if (!summary || !this.nodes.rigSummary) return;
+    if (summary.assetId !== this.lastRigAssetId) {
+      this.lastRigAssetId = summary.assetId;
+      if (this.nodes.showSkeleton.checked) this.app.toggleSkeleton(true);
+    }
     if (this.nodes.rigProfile.value !== summary.profile) {
       this.nodes.rigProfile.value = summary.profile || 'relaxed';
     }
@@ -455,11 +545,16 @@ export class UIController {
       ['Bones', summary.boneCount],
       ['Skinned', summary.skinnedMeshCount],
       ['Meshes', summary.meshCount],
+      ['Verts', summary.skinStats?.totalVertices || 0],
       ['Morphs', summary.morphTargetCount],
       ['Clips', summary.animationClips?.length || 0]
     ];
     const wrap = document.createElement('div');
     wrap.className = 'rig-summary-inner';
+    const preset = document.createElement('p');
+    preset.className = 'rig-preset';
+    preset.textContent = `${summary.assetName || summary.assetId} / ${summary.presetSource || 'runtime'} preset`;
+    wrap.append(preset);
     const grid = document.createElement('div');
     grid.className = 'debug-grid';
     for (const [key, value] of chips) {
@@ -474,11 +569,18 @@ export class UIController {
     wrap.append(grid);
 
     const missing = document.createElement('p');
-    missing.className = summary.missingCoreBones?.length ? 'rig-warning' : 'rig-ok';
-    missing.textContent = summary.missingCoreBones?.length
-      ? `Missing core bones: ${summary.missingCoreBones.join(', ')}`
-      : 'Core humanoid bones detected.';
+    missing.className = summary.warnings?.length ? 'rig-warning' : 'rig-ok';
+    missing.textContent = summary.warnings?.length ? summary.warnings.join(' ') : 'Core humanoid bones and skinned mesh are usable.';
     wrap.append(missing);
+
+    const skin = document.createElement('details');
+    skin.className = 'rig-bones';
+    const skinTitle = document.createElement('summary');
+    skinTitle.textContent = 'Skinning inspector';
+    const skinText = document.createElement('pre');
+    skinText.textContent = this.formatSkinSummary(summary);
+    skin.append(skinTitle, skinText);
+    wrap.append(skin);
 
     const clips = document.createElement('div');
     clips.className = 'rig-list';
@@ -494,12 +596,109 @@ export class UIController {
     const bones = document.createElement('details');
     bones.className = 'rig-bones';
     const title = document.createElement('summary');
-    title.textContent = 'Detected bones';
+    title.textContent = 'Bone map';
     const list = document.createElement('p');
-    list.textContent = summary.boneNames?.join(', ') || 'No bones; pseudo-rig fallback active.';
+    list.textContent = this.formatBoneMap(summary);
     bones.append(title, list);
     wrap.append(bones);
     this.nodes.rigSummary.replaceChildren(wrap);
+  }
+
+  formatSkinSummary(summary) {
+    const stats = summary.skinStats || {};
+    const lines = [
+      `triangles: ${stats.totalTriangles || 0}`,
+      `vertices: ${stats.totalVertices || 0}`,
+      `skinned vertices: ${stats.skinnedVertices || 0}`,
+      `max influences/vertex: ${stats.maxInfluencesPerVertex || 0}`,
+      `avg influences/vertex: ${stats.averageInfluencesPerVertex || 0}`,
+      `zero-weight vertices: ${stats.zeroInfluenceVertices || 0}`,
+      `textures: ${stats.textureCount || 0}${stats.textureSizes?.length ? ` (${stats.textureSizes.join(', ')})` : ''}`
+    ];
+    if (stats.meshes?.length) {
+      lines.push(
+        '',
+        ...stats.meshes.map(
+          (mesh) =>
+            `${mesh.type} ${mesh.name}: ${mesh.triangles} tris / ${mesh.vertices} verts / ${mesh.bones} bones / max ${mesh.maxInfluencesPerVertex} weights`
+        )
+      );
+    }
+    return lines.join('\n');
+  }
+
+  formatBoneMap(summary) {
+    const mapped = Object.entries(summary.mapped || {})
+      .map(([key, value]) => `${key}: ${value || '-'}`)
+      .join(', ');
+    const names = summary.boneNames?.length ? `\n\nAll bones: ${summary.boneNames.join(', ')}` : '';
+    return `${mapped || 'No bones mapped; pseudo-rig fallback active.'}${names}`;
+  }
+
+  renderMotion(force = false) {
+    const motion = this.app.getMotionDraft?.();
+    if (!motion || !this.nodes.motionFrames) return;
+    const hash = JSON.stringify(motion);
+    if (!force && hash === this.lastMotionHash) return;
+    this.lastMotionHash = hash;
+    if (document.activeElement !== this.nodes.motionName) this.nodes.motionName.value = motion.name || '';
+    if (document.activeElement !== this.nodes.motionDuration) this.nodes.motionDuration.value = motion.duration || 2.4;
+    if (document.activeElement !== this.nodes.motionTime) this.nodes.motionTime.max = motion.duration || 12;
+    this.nodes.motionLoop.checked = Boolean(motion.loop);
+    this.nodes.motionFrames.replaceChildren(
+      ...motion.frames.map((frame, index) => {
+        const row = document.createElement('div');
+        row.className = 'motion-frame-row';
+        const label = document.createElement('span');
+        label.textContent = `${index + 1}. ${frame.time.toFixed(2)}s / ${frame.profile}`;
+        const values = document.createElement('small');
+        values.textContent = `root(${frame.root.x.toFixed(2)}, ${frame.root.y.toFixed(2)}, ${frame.root.z.toFixed(2)}) turn ${frame.root.rotY.toFixed(2)}`;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.disabled = motion.frames.length <= 1;
+        remove.addEventListener('click', () => {
+          this.app.removeMotionFrame(index);
+          this.renderMotion(true);
+        });
+        row.append(label, values, remove);
+        return row;
+      })
+    );
+  }
+
+  updateMotionDraft() {
+    this.app.updateMotionDraft?.({
+      name: this.nodes.motionName.value,
+      duration: Number(this.nodes.motionDuration.value),
+      loop: this.nodes.motionLoop.checked
+    });
+  }
+
+  motionFrameFromInputs() {
+    this.updateMotionDraft();
+    const rig = this.app.getRigSummary?.();
+    return {
+      time: Number(this.nodes.motionTime.value),
+      profile: rig?.profile || 'relaxed',
+      root: {
+        x: Number(this.nodes.motionRootX.value),
+        y: Number(this.nodes.motionRootY.value),
+        z: Number(this.nodes.motionRootZ.value),
+        rotX: Number(this.nodes.motionRotX.value),
+        rotY: Number(this.nodes.motionRotY.value),
+        rotZ: Number(this.nodes.motionRotZ.value),
+        scale: Number(this.nodes.motionScale.value)
+      },
+      tuning: {
+        armDrop: Number(this.nodes.armDrop.value),
+        armX: Number(this.nodes.armX.value),
+        armY: Number(this.nodes.armY.value),
+        armZ: Number(this.nodes.armZ.value),
+        walkSwing: Number(this.nodes.walkSwing.value),
+        idle: Number(this.nodes.idleAmount.value)
+      }
+    };
   }
 
   async copySignal() {
@@ -507,6 +706,20 @@ export class UIController {
     if (!text) return;
     await navigator.clipboard?.writeText(text);
     this.toast('Signal copied', 'good');
+  }
+
+  async copyRigPreset() {
+    const text = this.app.exportRigPreset?.();
+    if (!text) return;
+    await navigator.clipboard?.writeText(text);
+    this.toast('Rig JSON copied', 'good');
+  }
+
+  async copyMotionJson() {
+    const text = this.app.exportMotionDraft?.();
+    if (!text) return;
+    await navigator.clipboard?.writeText(text);
+    this.toast('Motion JSON copied', 'good');
   }
 
   async updateQr(text) {

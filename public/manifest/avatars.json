@@ -13,6 +13,18 @@
     "scale": 1,
     "rotationOffset": [0, 0, 0],
     "positionOffset": [0, 0, 0],
+    "rig": {
+      "profile": "relaxed",
+      "tuning": {
+        "armDrop": 1,
+        "armX": 0.15,
+        "armY": 0.95,
+        "armZ": 0.45,
+        "walkSwing": 1,
+        "idle": 1
+      },
+      "notes": "VRM humanoid skeleton is auto-mapped; the relaxed profile lowers the festival T-pose into a readable social avatar stance."
+    },
     "capabilities": ["vrm", "procedural-emotes", "nameplate", "bubble", "bounds"],
     "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
     "polycount": 256,
@@ -40,6 +52,18 @@
     "displayHeight": 1.45,
     "rotationOffset": [0, 0, 0],
     "positionOffset": [0, 0, 0],
+    "rig": {
+      "profile": "relaxed",
+      "tuning": {
+        "armDrop": 0.85,
+        "armX": 0.1,
+        "armY": 0.82,
+        "armZ": 0.34,
+        "walkSwing": 0.9,
+        "idle": 1
+      },
+      "notes": "VRM skeleton is normalized at runtime and can be overridden from the Rig tab."
+    },
     "capabilities": ["vrm", "procedural-emotes", "nameplate", "bubble", "bounds"],
     "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
     "polycount": 256,
@@ -67,6 +91,18 @@
     "displayHeight": 0.72,
     "rotationOffset": [0, 0, 0],
     "positionOffset": [0, 0, 0],
+    "rig": {
+      "profile": "rest",
+      "tuning": {
+        "armDrop": 0,
+        "armX": 0,
+        "armY": 0,
+        "armZ": 0,
+        "walkSwing": 0.55,
+        "idle": 0.7
+      },
+      "notes": "Non-human mascot sample; if no compatible humanoid bones are found, whole-object pseudo emotes remain active."
+    },
     "capabilities": ["fbx", "procedural-emotes", "nameplate", "bubble", "bounds", "shape-key-source"],
     "emotes": ["wave", "clap", "jump", "sit", "dance", "point"],
     "polycount": 256,
@@ -103,6 +139,18 @@
       "baseColor": "#f5a66d",
       "accentColor": "#293241"
     },
+    "rig": {
+      "profile": "rest",
+      "tuning": {
+        "armDrop": 0,
+        "armX": 0,
+        "armY": 0,
+        "armZ": 0,
+        "walkSwing": 0.65,
+        "idle": 0.5
+      },
+      "notes": "Static GLB fallback sample; no bone skinning is expected."
+    },
     "conversionNotes": "Downloaded OBJ through itch.io anonymous free download flow. MTL was referenced but not included, so OBJ was converted to GLB with default material and normalized at runtime to avatar height.",
     "redistribution": "Bundled as converted GLB for this static MVP with attribution; see docs/licenses.md before reuse outside this repository.",
     "notes": "Original page text says the model is for #256fes and can be edited/used."
@@ -129,6 +177,18 @@
     "material": {
       "baseColor": "#78c6a3",
       "accentColor": "#4b2e83"
+    },
+    "rig": {
+      "profile": "rest",
+      "tuning": {
+        "armDrop": 0,
+        "armX": 0,
+        "armY": 0,
+        "armZ": 0,
+        "walkSwing": 0.65,
+        "idle": 0.5
+      },
+      "notes": "Static GLB fallback sample; no bone skinning is expected."
     },
     "conversionNotes": "Downloaded OBJ through itch.io anonymous free download flow. MTL was referenced but not included, so OBJ was converted to GLB with default material and normalized at runtime to avatar height.",
     "redistribution": "Bundled as converted GLB for this static MVP with attribution; see docs/licenses.md before reuse outside this repository.",
