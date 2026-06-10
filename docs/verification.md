@@ -30,6 +30,7 @@ Development server:
 - Rig tab reports bones/skinned meshes for the skinned samples
 - Rig tab reports animation clip count and falls back to procedural animation when the selected sample has no embedded clips
 - Rig tab Retarget Map shows 15 humanoid slots, can set a manual runtime bone override, and reset back to automatic mapping
+- Rig tab Expression morph map was verified on `http://127.0.0.1:5173/?expression-check`: Lowpoly Shii Professor mapped blink/angry/sorrow targets, Friet 256 mapped joy/mouthA/mouthO and listed 40 morph targets, chat send worked, and current-page console errors were empty
 - Held item select changes local state and player list
 - All six standard emote buttons run built-in keyframe motions without console errors
 - Render quality select updates Debug values

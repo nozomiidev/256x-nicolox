@@ -41,6 +41,7 @@ The Rig tab inspects the selected local avatar and shows:
 
 - detected bone count and humanoid bone map
 - skinned mesh count, vertex count, texture sizes, and skin weight statistics
+- morph target count and semantic expression mapping when a model exposes blend shapes
 - loaded animation clips when present
 - idle/walk/emote semantic mapping for embedded animation clips
 - a skeleton overlay for visual debugging
@@ -52,6 +53,8 @@ Per-avatar tuning and manual bone maps can be saved to localStorage, reset to th
 Runtime normalization computes avatar bounds from renderable meshes only. This avoids VRM/Unity helper nodes such as SpringBone colliders while still giving skinned meshes, static meshes, and FBX imports stable floor alignment and display height.
 
 `src/avatars/ClipAnimationController.js` maps embedded animation clip names to idle, walk, and the six baseline emotes. If a clip has quaternion tracks, it is allowed to drive the skeleton and the procedural rig layer stops overwriting those bones. The current bundled 256fes samples expose no usable embedded clips in Three.js, so the default visible animation path is procedural rigging plus authored bone-pose motion frames.
+
+`src/avatars/ExpressionController.js` maps VRM/FBX/glTF morph target names to semantic expressions such as blink, joy, surprise, anger, sorrow, mouth A, and mouth O. Chat bubbles trigger lightweight mouth motion, standard emotes drive matching reaction expressions, and models without morph targets safely no-op while still showing their detected status in the Rig tab.
 
 The six baseline emotes are also defined as built-in keyframe motions in `src/emotes/builtinMotions.js`. Each one carries root motion plus keyed head, spine, arm, and leg poses, so wave, clap, jump, sit, dance, and point read differently on bone-rigged avatars while static meshes still receive whole-object root motion.
 

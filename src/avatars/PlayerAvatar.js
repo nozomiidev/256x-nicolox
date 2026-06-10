@@ -3,6 +3,7 @@ import { EmoteController } from '../emotes/EmoteController.js';
 import { WORLD_CONFIG } from '../config/constants.js';
 import { AttachmentController, normalizeHeldItemId } from './AttachmentController.js';
 import { ClipAnimationController } from './ClipAnimationController.js';
+import { ExpressionController } from './ExpressionController.js';
 import { RigController } from './RigController.js';
 
 export class PlayerAvatar {
@@ -26,6 +27,7 @@ export class PlayerAvatar {
     this.bubbleTimer = 0;
     this.locomotion = { moving: false, grounded: true, speed: 0 };
     this.rig = new RigController(scene, asset.rig || {}, rigPreset);
+    this.expressions = new ExpressionController(scene, asset.expressions || asset.expression || {});
     this.attachments = new AttachmentController({ visual: this.visual, rig: this.rig });
     this.emotes = new EmoteController(this.visual, this.rig, { onEvent: (event) => this.emitMotionEvent(event) });
     this.clipAnimation = new ClipAnimationController(scene, animations, asset.animation || {});
@@ -113,6 +115,7 @@ export class PlayerAvatar {
     this.bubbleNode.textContent = message;
     this.bubbleNode.classList.add('visible');
     this.bubbleTimer = WORLD_CONFIG.bubbleMs / 1000;
+    this.expressions.speak(message);
   }
 
   playEmote(id, duration, motion = null) {
@@ -146,6 +149,11 @@ export class PlayerAvatar {
     this.emotes.update(dt, this.locomotion, {
       applyRig: !clipState.controlsRig,
       rootMotionScale: clipState.controlsRig ? 0.45 : 1
+    });
+    this.expressions.update(dt, {
+      emoteId: this.emotes.active,
+      time: this.emotes.time,
+      duration: this.emotes.duration
     });
     this.attachments.update(dt);
     this.updateLabel(dt, camera);
@@ -218,12 +226,14 @@ export class PlayerAvatar {
 
   rigSummary() {
     const animation = this.clipAnimation.summary();
+    const expressions = this.expressions.summary();
     return {
       assetId: this.asset.id,
       assetName: this.asset.name,
       ...this.rig.summary(),
       animation,
-      animationClips: animation.clips
+      animationClips: animation.clips,
+      expressions
     };
   }
 

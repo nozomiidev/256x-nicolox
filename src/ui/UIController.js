@@ -869,6 +869,7 @@ export class UIController {
       ['Meshes', summary.meshCount],
       ['Verts', summary.skinStats?.totalVertices || 0],
       ['Morphs', summary.morphTargetCount],
+      ['Expr', summary.expressions?.mappedCount || 0],
       ['Clips', summary.animationClips?.length || 0],
       ['Anim', summary.animation?.activeSemantic || summary.animation?.active || 'procedural']
     ];
@@ -904,6 +905,15 @@ export class UIController {
     skinText.textContent = this.formatSkinSummary(summary);
     skin.append(skinTitle, skinText);
     wrap.append(skin);
+
+    const expressionMap = document.createElement('details');
+    expressionMap.className = 'rig-bones';
+    const expressionTitle = document.createElement('summary');
+    expressionTitle.textContent = 'Expression morph map';
+    const expressionText = document.createElement('p');
+    expressionText.textContent = this.formatExpressionSummary(summary);
+    expressionMap.append(expressionTitle, expressionText);
+    wrap.append(expressionMap);
 
     const clips = document.createElement('div');
     clips.className = 'rig-list';
@@ -1027,6 +1037,16 @@ export class UIController {
       .join(', ');
     const names = summary.boneNames?.length ? `\n\nAll bones: ${summary.boneNames.join(', ')}` : '';
     return `${mapped || 'No bones mapped; pseudo-rig fallback active.'}${names}`;
+  }
+
+  formatExpressionSummary(summary) {
+    const expressions = summary.expressions || {};
+    const mapped = Object.entries(expressions.mapped || {})
+      .filter(([, names]) => names?.length)
+      .map(([key, names]) => `${key}: ${names.join(', ')}`)
+      .join(' / ');
+    const targets = expressions.targetNames?.length ? `\n\nMorph targets: ${expressions.targetNames.join(', ')}` : '';
+    return mapped || targets ? `${mapped || 'No expression aliases mapped.'}${targets}` : 'No morph targets detected on this avatar.';
   }
 
   renderMotion(force = false) {
