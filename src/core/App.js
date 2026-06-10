@@ -637,6 +637,16 @@ export class App {
     this.avatars.setLocalRigTuning(patch);
   }
 
+  setRigBoneMap(patch) {
+    this.avatars.setLocalRigBoneMap(patch);
+    this.bus.emit('ui:toast', { tone: 'neutral', message: 'Rig bone map updated' });
+  }
+
+  clearRigBoneMap() {
+    this.avatars.clearLocalRigBoneMap();
+    this.bus.emit('ui:toast', { tone: 'neutral', message: 'Rig bone overrides cleared' });
+  }
+
   saveRigPreset() {
     const preset = this.avatars.saveLocalRigPreset();
     if (preset) this.bus.emit('ui:toast', { tone: 'good', message: 'Rig preset saved' });

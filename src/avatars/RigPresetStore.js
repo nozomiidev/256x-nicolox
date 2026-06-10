@@ -1,3 +1,5 @@
+import { normalizeBoneMap } from './RigController.js';
+
 const STORAGE_PREFIX = '256x:rig-preset:';
 const RIG_PRESET_VERSION = 1;
 
@@ -39,6 +41,7 @@ function normalizePreset(preset = {}) {
   return {
     version: RIG_PRESET_VERSION,
     profile: ['rest', 'a-pose', 'relaxed'].includes(preset.profile) ? preset.profile : 'relaxed',
+    boneMap: normalizeBoneMap(preset.boneMap),
     tuning: {
       armDrop: numberOr(preset.tuning?.armDrop, 1),
       armX: numberOr(preset.tuning?.armX, 0.15),

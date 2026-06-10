@@ -171,6 +171,14 @@ export class AvatarManager {
     this.localAvatar?.setRigTuning(patch);
   }
 
+  setLocalRigBoneMap(patch) {
+    this.localAvatar?.setRigBoneMap(patch);
+  }
+
+  clearLocalRigBoneMap() {
+    this.localAvatar?.clearRigBoneMap();
+  }
+
   toggleLocalSkeleton(visible) {
     this.localAvatar?.toggleSkeleton(visible);
   }

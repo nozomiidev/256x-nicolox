@@ -611,6 +611,63 @@ textarea {
   min-width: 0;
 }
 
+.rig-bone-map-editor {
+  margin: 8px 0 10px;
+}
+
+.rig-bone-map-editor details {
+  border-radius: 8px;
+  padding: 9px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #40504c;
+  font-size: 12px;
+}
+
+.rig-bone-map-editor summary {
+  cursor: pointer;
+  color: #17211f;
+  font-weight: 650;
+}
+
+.rig-bone-map-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.rig-bone-map-grid label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.rig-bone-map-grid span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.rig-bone-map-grid small {
+  color: #52625e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rig-bone-map-grid select {
+  min-width: 0;
+  height: 32px;
+  padding: 0 7px;
+  font-size: 12px;
+}
+
+.rig-map-hint {
+  margin: 8px 0 0;
+  color: #52625e;
+  line-height: 1.4;
+}
+
 .motion-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

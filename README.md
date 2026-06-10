@@ -19,7 +19,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
   - `Free LP Fishbowl` glTF prop.
 - Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
 - Six built-in keyframe emotes for every model: wave, clap, jump, sit, dance, point. Bone-rigged avatars use keyed head/spine/arm/leg poses; static avatars use root motion fallback.
-- Rig tab with humanoid bone mapping, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
+- Rig tab with humanoid bone mapping, manual retarget overrides, skeleton overlay, procedural bone animation tuning, skinning/weight diagnostics, animation clip semantic mapping, and per-avatar local rig preset save/reset/export.
 - Make tab for keyframe-style motion authoring: start from reusable XYZ pose presets, capture root position, facing, center-of-mass bounce, scale, current rig tuning, 15-channel humanoid XYZ keyed poses, per-key interpolation curves, and per-key FX/bubble markers into a reusable JSON motion, mirror/reset poses, select/load/update/duplicate/remove keyframes, scrub a timeline preview, show a 3D root/path overlay, inspect frame/channel/network budgets, save/load/delete local motion library entries, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, coin pickup, synced switch changes, proximity triggers, and equipment changes.
@@ -109,12 +109,15 @@ Each avatar can also carry a `rig` block:
     },
     "boneAliases": {
       "leftUpperArm": [["upperarm", "left"]]
+    },
+    "boneMap": {
+      "rightHand": "J_Bip_R_Hand"
     }
   }
 }
 ```
 
-The Rig tab can save per-avatar overrides to localStorage and copy JSON that can later be folded back into the manifest.
+`boneAliases` improves auto-detection by adding search terms. `boneMap` is an explicit retarget override from a normalized humanoid slot to an actual runtime bone name. The Rig tab exposes the same map as editable selects, can save per-avatar overrides to localStorage, and can copy JSON that can later be folded back into the manifest.
 
 ## Make Motions
 
@@ -138,7 +141,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `rendering/EffectsManager`: transient low-cost VFX for actions and world events.
 - `rendering/MotionPathPreview`: low-cost sampled root trajectory overlay for the in-browser motion editor.
 - `assets`: manifest registry, GLB/glTF/VRM loader, local D&D import.
-- `avatars`: player avatar instances, held item attachments, rig presets, humanoid bone mapping, skinning diagnostics, animation clip semantic mapping, and fallback procedural emotes.
+- `avatars`: player avatar instances, held item attachments, rig presets, editable humanoid retarget maps, skinning diagnostics, animation clip semantic mapping, and fallback procedural emotes.
 - `emotes`: built-in keyframe emote motions plus compact JSON keyframe motion drafts, FX markers, and budget diagnostics for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.

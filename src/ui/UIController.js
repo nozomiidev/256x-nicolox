@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { HELD_ITEMS } from '../avatars/AttachmentController.js';
+import { RIG_BONE_KEYS } from '../avatars/RigController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
@@ -33,6 +34,8 @@ const MIRROR_POSE_PAIRS = [
   ['leftLowerLeg', 'rightLowerLeg'],
   ['leftFoot', 'rightFoot']
 ];
+
+const RIG_BONE_LABELS = Object.fromEntries(POSE_CONTROL_DEFS.map((def) => [def.key, def.label]));
 
 const INTERPOLATION_LABELS = {
   smooth: 'Smooth',
@@ -95,6 +98,8 @@ export class UIController {
       saveRig: this.root.querySelector('#save-rig-preset'),
       resetRig: this.root.querySelector('#reset-rig-preset'),
       copyRig: this.root.querySelector('#copy-rig-preset'),
+      clearRigMap: this.root.querySelector('#clear-rig-map'),
+      rigBoneMap: this.root.querySelector('#rig-bone-map'),
       motionName: this.root.querySelector('#motion-name'),
       motionDuration: this.root.querySelector('#motion-duration'),
       motionLoop: this.root.querySelector('#motion-loop'),
@@ -273,6 +278,12 @@ export class UIController {
               <input id="rig-idle" type="range" min="0" max="2" step="0.05" value="1" />
             </label>
           </div>
+          <div class="section-head">
+            <strong>Retarget Map</strong>
+            <span>humanoid bones</span>
+          </div>
+          <div id="rig-bone-map" class="rig-bone-map-editor"></div>
+          <button id="clear-rig-map" class="wide-button" type="button">Clear bone overrides</button>
           <div id="rig-summary" class="rig-summary"></div>
         </div>
 
@@ -489,6 +500,16 @@ export class UIController {
       this.renderRig();
     });
     this.nodes.copyRig.addEventListener('click', () => this.copyRigPreset());
+    this.nodes.clearRigMap.addEventListener('click', () => {
+      this.app.clearRigBoneMap();
+      this.renderRig();
+    });
+    this.nodes.rigBoneMap.addEventListener('change', (event) => {
+      const select = event.target.closest('[data-rig-bone-slot]');
+      if (!select) return;
+      this.app.setRigBoneMap({ [select.dataset.rigBoneSlot]: select.value });
+      this.renderRig();
+    });
     [this.nodes.armDrop, this.nodes.armX, this.nodes.armY, this.nodes.armZ, this.nodes.walkSwing, this.nodes.idleAmount].forEach((input) => {
       input.addEventListener('input', () => this.applyRigTuning());
     });
@@ -816,9 +837,11 @@ export class UIController {
     if (document.activeElement !== this.nodes.armZ) this.nodes.armZ.value = summary.tuning?.armZ ?? 0.45;
     if (document.activeElement !== this.nodes.walkSwing) this.nodes.walkSwing.value = summary.tuning?.walkSwing ?? 1;
     if (document.activeElement !== this.nodes.idleAmount) this.nodes.idleAmount.value = summary.tuning?.idle ?? 1;
+    this.renderRigBoneMap(summary);
     const chips = [
       ['Type', summary.type],
       ['Bones', summary.boneCount],
+      ['Mapped', `${summary.mappedBoneCount || 0}/${RIG_BONE_KEYS.length}`],
       ['Skinned', summary.skinnedMeshCount],
       ['Meshes', summary.meshCount],
       ['Verts', summary.skinStats?.totalVertices || 0],
@@ -894,6 +917,62 @@ export class UIController {
     bones.append(title, list);
     wrap.append(bones);
     this.nodes.rigSummary.replaceChildren(wrap);
+  }
+
+  renderRigBoneMap(summary) {
+    if (!this.nodes.rigBoneMap) return;
+    if (document.activeElement?.closest?.('#rig-bone-map')) return;
+    const boneNames = summary.boneNames || [];
+    const manual = summary.manualBoneMap || {};
+    const mapped = summary.mapped || {};
+    const sources = summary.mapSources || {};
+    const open = Object.keys(manual).length > 0 || summary.missingCoreBones?.length > 0;
+    const details = document.createElement('details');
+    details.open = open;
+    const title = document.createElement('summary');
+    title.textContent = `${summary.mappedBoneCount || 0}/${RIG_BONE_KEYS.length} slots mapped, ${Object.keys(manual).length} manual`;
+    details.append(title);
+    const grid = document.createElement('div');
+    grid.className = 'rig-bone-map-grid';
+    for (const slot of RIG_BONE_KEYS) {
+      const label = document.createElement('label');
+      const meta = document.createElement('span');
+      const name = document.createElement('strong');
+      name.textContent = RIG_BONE_LABELS[slot] || slot;
+      const note = document.createElement('small');
+      const resolved = mapped[slot] || '-';
+      note.textContent = `${sources[slot] || 'missing'} -> ${resolved}`;
+      meta.append(name, note);
+      const select = document.createElement('select');
+      select.dataset.rigBoneSlot = slot;
+      const auto = document.createElement('option');
+      auto.value = '';
+      auto.textContent = `Auto (${resolved})`;
+      select.append(auto);
+      if (manual[slot] && !boneNames.includes(manual[slot])) {
+        const invalid = document.createElement('option');
+        invalid.value = manual[slot];
+        invalid.textContent = `${manual[slot]} (missing)`;
+        select.append(invalid);
+      }
+      for (const boneName of boneNames) {
+        const option = document.createElement('option');
+        option.value = boneName;
+        option.textContent = boneName;
+        select.append(option);
+      }
+      select.value = manual[slot] || '';
+      label.append(meta, select);
+      grid.append(label);
+    }
+    details.append(grid);
+    const hint = document.createElement('p');
+    hint.className = 'rig-map-hint';
+    hint.textContent = boneNames.length
+      ? 'Manual overrides are saved with the rig preset and let mixed VRM/FBX/GLB avatars share authored motions.'
+      : 'This avatar has no runtime bones, so pseudo-rig root motion is used.';
+    details.append(hint);
+    this.nodes.rigBoneMap.replaceChildren(details);
   }
 
   formatSkinSummary(summary) {

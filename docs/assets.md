@@ -26,7 +26,7 @@ The BOOTH samples marked as private-development samples are bundled so the curre
 2. Add a record to `public/manifest/avatars.json`.
 3. Set `scale`, `rotationOffset`, and `positionOffset` until the avatar stands on the floor at roughly 1.45m runtime height.
 4. Include at least `wave`, `clap`, `jump`, `sit`, `dance`, and `point` in `emotes`. The runtime fallback works even without model animation clips.
-5. Add an optional `rig` block with a pose `profile`, `tuning`, and `boneAliases` when the model uses non-standard bone names.
+5. Add an optional `rig` block with a pose `profile`, `tuning`, `boneAliases`, and explicit `boneMap` entries when the model uses non-standard bone names.
 6. Add source, generated files, permission summary, and conversion notes to `public/assets/licenses/assets.json`.
 7. Run `npm run validate:assets` before committing.
 8. Before a public production release, run `npm run validate:public-release` and remove or clear any private-development samples it reports.
@@ -45,8 +45,9 @@ The Rig tab inspects the selected local avatar and shows:
 - idle/walk/emote semantic mapping for embedded animation clips
 - a skeleton overlay for visual debugging
 - pose/tuning sliders for procedural animation
+- an editable retarget map that binds normalized humanoid slots to actual runtime bone names
 
-Per-avatar tuning can be saved to localStorage, reset to the manifest default, or copied as JSON. This keeps MVP iteration fast while preserving a clean path to move good presets back into `public/manifest/avatars.json`.
+Per-avatar tuning and manual bone maps can be saved to localStorage, reset to the manifest default, or copied as JSON. `boneAliases` is best for improving automatic detection across a family of similarly named models; `boneMap` is best when a concrete VRM/FBX/GLB sample needs an exact slot-to-bone override. This keeps MVP iteration fast while preserving a clean path to move good presets back into `public/manifest/avatars.json`.
 
 Runtime normalization computes avatar bounds from renderable meshes only. This avoids VRM/Unity helper nodes such as SpringBone colliders while still giving skinned meshes, static meshes, and FBX imports stable floor alignment and display height.
 

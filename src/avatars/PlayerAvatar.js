@@ -192,6 +192,14 @@ export class PlayerAvatar {
     this.rig.setTuning(patch);
   }
 
+  setRigBoneMap(patch) {
+    this.rig.setBoneMap(patch);
+  }
+
+  clearRigBoneMap() {
+    this.rig.clearBoneMap();
+  }
+
   resetRigPreset() {
     this.rig.resetToConfig();
   }

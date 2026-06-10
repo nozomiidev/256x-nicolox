@@ -40,28 +40,49 @@ const DEFAULT_BONE_DEFS = {
   rightFoot: [['foot', 'right'], ['foot', 'r'], ['bip', 'r', 'foot']]
 };
 
+export const RIG_BONE_KEYS = Object.keys(DEFAULT_BONE_DEFS);
+
 export class RigController {
   constructor(scene, rigConfig = {}, savedPreset = null) {
     this.scene = scene;
     this.config = rigConfig || {};
     this.bones = collectBones(scene);
+    this.manualBoneMap = normalizeBoneMap({ ...(this.config.boneMap || {}), ...(savedPreset?.boneMap || {}) });
     this.map = this.mapBones();
     this.rest = new Map(this.bones.map((bone) => [bone, bone.quaternion.clone()]));
     this.available = this.bones.length > 0;
     this.profile = normalizeProfile(savedPreset?.profile || this.config.profile || 'relaxed');
     this.tuning = createTuning(this.config.tuning, savedPreset?.tuning);
-    this.presetSource = savedPreset ? 'local' : this.config.profile || this.config.tuning ? 'manifest' : 'runtime-default';
+    this.presetSource = savedPreset ? 'local' : this.config.profile || this.config.tuning || this.config.boneMap ? 'manifest' : 'runtime-default';
     this.skeletonHelper = null;
     this.skinStats = inspectSkin(scene);
   }
 
   mapBones() {
     const map = {};
+    this.mapSources = {};
+    this.invalidManualBoneMap = {};
     const defs = mergeBoneDefs(DEFAULT_BONE_DEFS, this.config.boneAliases);
     for (const [key, candidates] of Object.entries(defs)) {
+      const manualName = this.manualBoneMap[key];
+      const manual = manualName ? this.findBoneByName(manualName) : null;
+      if (manual) {
+        map[key] = manual;
+        this.mapSources[key] = 'manual';
+        continue;
+      }
+      if (manualName) this.invalidManualBoneMap[key] = manualName;
       map[key] = this.findBone(candidates);
+      this.mapSources[key] = map[key] ? 'auto' : 'missing';
     }
     return map;
+  }
+
+  findBoneByName(name) {
+    const rawName = String(name || '');
+    if (!rawName) return null;
+    const compact = normalizeName(rawName);
+    return this.bones.find((bone) => bone.name === rawName) || this.bones.find((bone) => normalizeName(bone.name) === compact) || null;
   }
 
   findBone(candidates) {
@@ -201,7 +222,30 @@ export class RigController {
   resetToConfig() {
     this.profile = normalizeProfile(this.config.profile || 'relaxed');
     this.tuning = createTuning(this.config.tuning);
-    this.presetSource = this.config.profile || this.config.tuning ? 'manifest' : 'runtime-default';
+    this.manualBoneMap = normalizeBoneMap(this.config.boneMap);
+    this.map = this.mapBones();
+    this.presetSource = this.config.profile || this.config.tuning || this.config.boneMap ? 'manifest' : 'runtime-default';
+    this.reset();
+  }
+
+  setBoneMap(patch = {}) {
+    const next = { ...this.manualBoneMap };
+    for (const [key, value] of Object.entries(patch || {})) {
+      if (!RIG_BONE_KEYS.includes(key)) continue;
+      const clean = String(value || '').trim();
+      if (clean) next[key] = clean.slice(0, 96);
+      else delete next[key];
+    }
+    this.manualBoneMap = normalizeBoneMap(next);
+    this.map = this.mapBones();
+    this.presetSource = 'edited';
+    this.reset();
+  }
+
+  clearBoneMap() {
+    this.manualBoneMap = {};
+    this.map = this.mapBones();
+    this.presetSource = 'edited';
     this.reset();
   }
 
@@ -213,7 +257,8 @@ export class RigController {
     return {
       version: RIG_SCHEMA_VERSION,
       profile: this.profile,
-      tuning: { ...this.tuning }
+      tuning: { ...this.tuning },
+      boneMap: { ...this.manualBoneMap }
     };
   }
 
@@ -234,15 +279,23 @@ export class RigController {
     const required = ['hips', 'spine', 'head', 'leftUpperArm', 'rightUpperArm', 'leftUpperLeg', 'rightUpperLeg'];
     const missingCoreBones = required.filter((key) => !this.map[key]);
     const warnings = [...this.skinStats.warnings];
+    for (const [key, boneName] of Object.entries(this.invalidManualBoneMap || {})) {
+      warnings.push(`Manual ${key} mapping points to missing bone: ${boneName}`);
+    }
     if (!this.available) warnings.push('No bones detected. Whole-object pseudo emotes are used.');
     if (this.available && this.skinStats.skinnedMeshCount === 0) warnings.push('Bones exist but no skinned mesh was detected.');
     if (missingCoreBones.length) warnings.push(`Missing humanoid core bones: ${missingCoreBones.join(', ')}`);
+    const mappedCount = RIG_BONE_KEYS.filter((key) => this.map[key]).length;
     return {
       type: this.available ? 'bone-rig' : 'static-mesh-pseudo-rig',
       profile: this.profile,
       tuning: { ...this.tuning },
+      manualBoneMap: { ...this.manualBoneMap },
+      mapSources: { ...this.mapSources },
       presetSource: this.presetSource,
       boneCount: this.bones.length,
+      mappedBoneCount: mappedCount,
+      mappingCoverage: Number((mappedCount / RIG_BONE_KEYS.length).toFixed(2)),
       skinnedMeshCount: this.skinStats.skinnedMeshCount,
       meshCount: this.skinStats.meshCount,
       morphTargetCount: this.skinStats.morphTargetCount,
@@ -302,6 +355,7 @@ function matchesTerm(term, info) {
 function mergeBoneDefs(base, aliases = {}) {
   const merged = Object.fromEntries(Object.entries(base).map(([key, value]) => [key, [...value]]));
   for (const [key, value] of Object.entries(aliases || {})) {
+    if (!RIG_BONE_KEYS.includes(key)) continue;
     const entries = normalizeBoneCandidates(value);
     merged[key] = [...(entries || []), ...(merged[key] || [])].filter(Boolean);
   }
@@ -435,6 +489,15 @@ function createTuning(...patches) {
     }
   }
   return tuning;
+}
+
+export function normalizeBoneMap(map = {}) {
+  const normalized = {};
+  for (const key of RIG_BONE_KEYS) {
+    const value = String(map?.[key] || '').trim();
+    if (value) normalized[key] = value.slice(0, 96);
+  }
+  return normalized;
 }
 
 function clampNumber(value, fallback, min, max) {

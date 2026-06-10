@@ -29,6 +29,7 @@ Development server:
 - new BOOTH samples load: `annie-256`, `uo-170`, `friet-256`, `onebu-256`, `arona-256`
 - Rig tab reports bones/skinned meshes for the skinned samples
 - Rig tab reports animation clip count and falls back to procedural animation when the selected sample has no embedded clips
+- Rig tab Retarget Map shows 15 humanoid slots, can set a manual runtime bone override, and reset back to automatic mapping
 - Held item select changes local state and player list
 - All six standard emote buttons run built-in keyframe motions without console errors
 - Render quality select updates Debug values
@@ -62,6 +63,7 @@ Production preview:
 - Make tab per-key curve select was verified by saving a `hold` key, exporting JSON, importing it back, and replaying with no console errors
 - Make tab frame event marker was verified by saving a `motion` FX plus bubble, replaying, exporting JSON, and checking Motion Budget event count with no console errors
 - Make tab Motion Budget panel was verified in production preview and updated after pose/keyframe edits with no console errors
+- Rig tab Retarget Map was verified on `http://127.0.0.1:5173/?rig-retarget-check`: 15 slots rendered, a temporary `rightHand -> Head` override showed as 1 manual mapping, reset returned to 0 manual mappings, and current-page console errors were empty
 
 ## P2P Smoke
 
