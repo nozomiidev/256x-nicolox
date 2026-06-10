@@ -45,6 +45,7 @@ The Rig tab inspects the selected local avatar and shows:
 - morph target count and semantic expression mapping when a model exposes blend shapes
 - loaded animation clips when present
 - idle/walk/emote semantic mapping for embedded animation clips
+- a Clip workbench that can Preview, Loop, or return embedded clips to Auto idle/walk control
 - skeleton and mapped local-axis overlays for visual debugging
 - pose/tuning sliders for procedural animation, including stride, knee lift, foot roll, hip bounce, and body lean
 - an editable retarget map that binds normalized humanoid slots to actual runtime bone names
@@ -61,7 +62,7 @@ The Rig tab can also render local XYZ axes on the mapped humanoid bones. These h
 
 `src/avatars/MaterialController.js` preserves source material clones and can switch the selected avatar between Source, Flat PBR, Toon, Unlit, and Clay display modes at runtime. The Rig tab reports material count, material types, texture sizes, transparency, flat-shading, unlit count, and lightweight warnings such as oversized textures or unusually high material counts. The selected mode is stored per avatar in localStorage so 256fes samples can be inspected, normalized, or stylized without changing the source assets.
 
-`src/avatars/ClipAnimationController.js` maps embedded animation clip names to idle, walk, and the six baseline emotes. If a clip has quaternion tracks, it is allowed to drive the skeleton and the procedural rig layer stops overwriting those bones. The current bundled 256fes samples expose no usable embedded clips in Three.js, so the default visible animation path is procedural rigging plus authored bone-pose motion frames.
+`src/avatars/ClipAnimationController.js` maps embedded animation clip names to idle, walk, and the six baseline emotes. If a clip has quaternion tracks, it is allowed to drive the skeleton and the procedural rig layer stops overwriting those bones. The Rig tab exposes the same clip list as a Clip workbench: Preview restarts a one-shot clip, Loop keeps the selected clip active for inspection, and Auto returns control to idle/walk selection. The current bundled 256fes samples expose no usable embedded clips in Three.js, so the default visible animation path is procedural rigging plus authored bone-pose motion frames.
 
 `src/avatars/ExpressionController.js` maps VRM/FBX/glTF morph target names to semantic expressions such as blink, joy, surprise, anger, sorrow, mouth A, and mouth O. Chat bubbles trigger lightweight mouth motion, standard emotes drive matching reaction expressions, and models without morph targets safely no-op while still showing their detected status in the Rig tab.
 

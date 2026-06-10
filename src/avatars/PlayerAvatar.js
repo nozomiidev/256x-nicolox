@@ -230,6 +230,10 @@ export class PlayerAvatar {
     return this.clipAnimation.playByName(name, false);
   }
 
+  playClipByIndex(index, loop = false) {
+    return this.clipAnimation.playByIndex(index, loop);
+  }
+
   playClip(clip, loop) {
     return this.clipAnimation.play(clip, { loop });
   }

@@ -21,6 +21,8 @@ export class ClipAnimationController {
     this.semantic = this.mapSemantics();
     this.current = null;
     this.emoteUntil = 0;
+    this.manualPreview = false;
+    this.manualUntil = 0;
     this.clock = 0;
   }
 
@@ -35,6 +37,14 @@ export class ClipAnimationController {
       this.emoteUntil = 0;
     }
 
+    if (this.manualPreview) {
+      if (this.manualUntil === Infinity) return this.state();
+      this.manualUntil -= dt;
+      if (this.manualUntil > 0) return this.state();
+      this.manualPreview = false;
+      this.manualUntil = 0;
+    }
+
     const locomotionClip = locomotion.moving ? this.semantic.walk : this.semantic.idle;
     if (locomotionClip) this.play(locomotionClip, { loop: true });
     return this.state();
@@ -43,12 +53,16 @@ export class ClipAnimationController {
   playEmote(id, duration = 1.2) {
     const clip = this.semantic[id];
     if (!clip) return false;
-    this.play(clip, { loop: false, duration });
+    this.manualPreview = false;
+    this.manualUntil = 0;
+    this.play(clip, { loop: false, duration, restart: true });
     this.emoteUntil = Math.min(duration || clip.duration, clip.duration || duration || 1.2);
     return true;
   }
 
   playDefault() {
+    this.manualPreview = false;
+    this.manualUntil = 0;
     const clip = this.semantic.idle || this.clips[0];
     if (clip) this.play(clip, { loop: true });
   }
@@ -56,13 +70,29 @@ export class ClipAnimationController {
   playByName(name, loop = false) {
     const clip = this.findByText(String(name || ''));
     if (!clip) return false;
-    this.play(clip, { loop });
+    this.playPreview(clip, { loop });
     return true;
   }
 
-  play(clip, { loop = true, duration = null } = {}) {
+  playByIndex(index, loop = false) {
+    const clip = this.clips[Number(index)];
+    if (!clip) return false;
+    this.playPreview(clip, { loop });
+    return true;
+  }
+
+  playPreview(clip, { loop = false } = {}) {
+    const action = this.play(clip, { loop, restart: true });
+    if (!action) return null;
+    this.emoteUntil = 0;
+    this.manualPreview = true;
+    this.manualUntil = loop ? Infinity : Math.max(0.05, clip.duration || 1);
+    return action;
+  }
+
+  play(clip, { loop = true, duration = null, restart = false } = {}) {
     if (!this.mixer || !clip) return null;
-    if (this.current?.clip === clip && this.current?.loop === loop) return this.current.action;
+    if (!restart && this.current?.clip === clip && this.current?.loop === loop) return this.current.action;
     if (this.current?.action) this.current.action.fadeOut(0.14);
     const action = this.actions.get(clip) || this.mixer.clipAction(clip);
     this.actions.set(clip, action);
@@ -83,6 +113,9 @@ export class ClipAnimationController {
       active: clip?.name || '',
       semantic: this.semanticNameForClip(clip),
       controlsRig: Boolean(clip && clipControlsRig(clip)),
+      manualPreview: this.manualPreview,
+      manualLoop: this.manualUntil === Infinity,
+      manualRemaining: this.manualUntil === Infinity ? null : Number(Math.max(0, this.manualUntil).toFixed(3)),
       clip
     };
   }
@@ -93,6 +126,9 @@ export class ClipAnimationController {
       activeSemantic: this.semanticNameForClip(this.current?.clip),
       hasMixer: Boolean(this.mixer),
       clipCount: this.clips.length,
+      manualPreview: this.manualPreview,
+      manualLoop: this.manualUntil === Infinity,
+      manualRemaining: this.manualUntil === Infinity ? null : Number(Math.max(0, this.manualUntil).toFixed(3)),
       mapped: Object.fromEntries(Object.entries(this.semantic).map(([key, clip]) => [key, clip?.name || null])),
       clips: this.clips.map((clip) => ({
         name: clip.name || 'clip',

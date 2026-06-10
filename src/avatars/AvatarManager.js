@@ -110,6 +110,15 @@ export class AvatarManager {
     this.avatars.get(playerId)?.playEmote(emoteId, duration, motion);
   }
 
+  playLocalClip(index, loop = false) {
+    if (!this.localAvatar) return false;
+    return this.localAvatar.playClipByIndex(index, loop);
+  }
+
+  playLocalDefaultClip() {
+    this.localAvatar?.playDefaultClip();
+  }
+
   setHeldItem(playerId, itemId) {
     return this.avatars.get(playerId)?.setHeldItem(itemId) || 'none';
   }

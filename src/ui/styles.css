@@ -761,6 +761,28 @@ textarea {
   grid-template-columns: minmax(0, 1fr) 58px 64px;
 }
 
+.clip-workbench-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.clip-workbench-row {
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 0.42fr);
+}
+
+.clip-workbench-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.clip-workbench-actions button {
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 .motion-frame-meta {
   display: grid;
   min-width: 0;

@@ -378,6 +378,20 @@ export class App {
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion playback started' });
   }
 
+  playAnimationClip(index, loop = false) {
+    const ok = this.avatars.playLocalClip(index, loop);
+    this.bus.emit('ui:toast', {
+      tone: ok ? 'good' : 'bad',
+      message: ok ? `Clip ${Number(index) + 1} preview` : 'Clip unavailable'
+    });
+    return ok;
+  }
+
+  playDefaultAnimationClip() {
+    this.avatars.playLocalDefaultClip();
+    this.bus.emit('ui:toast', { tone: 'neutral', message: 'Clip auto mode' });
+  }
+
   previewMotionAt(time) {
     const motion = this.motionStudio.getMotion();
     const sample = sampleMotion(motion, Number(time) || 0);

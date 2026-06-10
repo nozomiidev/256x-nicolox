@@ -1045,6 +1045,7 @@ export class UIController {
       : 'Procedural rig animation only';
     clips.append(clipTitle, clipText);
     wrap.append(clips);
+    wrap.append(this.renderClipWorkbench(summary));
 
     if (summary.animation?.clipCount) {
       const clipMap = document.createElement('details');
@@ -1068,6 +1069,67 @@ export class UIController {
     bones.append(title, list);
     wrap.append(bones);
     this.nodes.rigSummary.replaceChildren(wrap);
+  }
+
+  renderClipWorkbench(summary) {
+    const details = document.createElement('details');
+    details.className = 'rig-bones';
+    details.open = true;
+    const title = document.createElement('summary');
+    title.textContent = 'Clip workbench';
+    details.append(title);
+    if (!summary.animationClips?.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No embedded animation clips detected; procedural rig motions are active.';
+      details.append(empty);
+      return details;
+    }
+    const controls = document.createElement('div');
+    controls.className = 'clip-workbench-actions';
+    const auto = document.createElement('button');
+    auto.type = 'button';
+    auto.textContent = 'Auto idle/walk';
+    auto.addEventListener('click', () => {
+      this.app.playDefaultAnimationClip?.();
+      this.renderRig();
+    });
+    controls.append(auto);
+    details.append(controls);
+    const list = document.createElement('div');
+    list.className = 'clip-workbench-list';
+    summary.animationClips.forEach((clip, index) => {
+      const row = document.createElement('div');
+      row.className = 'motion-frame-row clip-workbench-row';
+      const meta = document.createElement('div');
+      meta.className = 'motion-frame-meta';
+      const name = document.createElement('span');
+      name.textContent = `${clip.semantic || 'clip'} / ${clip.name}`;
+      const stats = document.createElement('small');
+      const active = summary.animation?.active === clip.name ? 'active / ' : '';
+      stats.textContent = `${active}${clip.duration}s / ${clip.tracks} tracks / ${clip.boneTracks} bone / ${clip.morphTracks} morph`;
+      meta.append(name, stats);
+      const actions = document.createElement('div');
+      actions.className = 'motion-frame-actions';
+      const preview = document.createElement('button');
+      preview.type = 'button';
+      preview.textContent = 'Preview';
+      preview.addEventListener('click', () => {
+        this.app.playAnimationClip?.(index, false);
+        this.renderRig();
+      });
+      const loop = document.createElement('button');
+      loop.type = 'button';
+      loop.textContent = 'Loop';
+      loop.addEventListener('click', () => {
+        this.app.playAnimationClip?.(index, true);
+        this.renderRig();
+      });
+      actions.append(preview, loop);
+      row.append(meta, actions);
+      list.append(row);
+    });
+    details.append(list);
+    return details;
   }
 
   renderRigBoneMap(summary) {
