@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { HELD_ITEMS } from '../avatars/AttachmentController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
+import { POSE_PRESETS } from '../emotes/posePresets.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
 export class UIController {
@@ -48,6 +49,7 @@ export class UIController {
       motionDuration: this.root.querySelector('#motion-duration'),
       motionLoop: this.root.querySelector('#motion-loop'),
       motionTime: this.root.querySelector('#motion-time'),
+      motionTimeline: this.root.querySelector('#motion-timeline'),
       motionRootX: this.root.querySelector('#motion-root-x'),
       motionRootY: this.root.querySelector('#motion-root-y'),
       motionRootZ: this.root.querySelector('#motion-root-z'),
@@ -239,6 +241,11 @@ export class UIController {
             <input id="motion-loop" type="checkbox" />
             <span>Loop playback</span>
           </label>
+          <label class="field">
+            <span>Timeline preview</span>
+            <input id="motion-timeline" type="range" min="0" max="2.4" step="0.05" value="0" />
+          </label>
+          <button id="preview-motion-frame" class="wide-button">Preview timeline frame</button>
           <div class="motion-sliders">
             <label><span>Root X</span><input id="motion-root-x" type="range" min="-2" max="2" step="0.05" value="0" /></label>
             <label><span>Root Y</span><input id="motion-root-y" type="range" min="-1" max="2" step="0.05" value="0" /></label>
@@ -251,6 +258,9 @@ export class UIController {
           <div class="section-head">
             <strong>Bone Pose</strong>
             <span>keyed</span>
+          </div>
+          <div class="pose-presets">
+            ${POSE_PRESETS.map((preset) => `<button type="button" data-pose-preset="${preset.id}">${preset.label}</button>`).join('')}
           </div>
           <div class="motion-sliders">
             <label><span>Head Y</span><input id="motion-head-y" type="range" min="-1.2" max="1.2" step="0.05" value="0" /></label>
@@ -391,6 +401,15 @@ export class UIController {
         this.updateMotionDraft();
         this.renderMotion();
       });
+    });
+    this.nodes.motionTimeline.addEventListener('input', () => {
+      this.nodes.motionTime.value = Number(this.nodes.motionTimeline.value).toFixed(2);
+    });
+    this.root.querySelector('#preview-motion-frame').addEventListener('click', () => {
+      this.app.previewMotionAt(Number(this.nodes.motionTimeline.value));
+    });
+    this.root.querySelectorAll('[data-pose-preset]').forEach((button) => {
+      button.addEventListener('click', () => this.applyPosePreset(button.dataset.posePreset));
     });
     this.root.querySelector('#capture-motion-frame').addEventListener('click', () => {
       this.app.addMotionFrame(this.motionFrameFromInputs());
@@ -795,6 +814,10 @@ export class UIController {
     if (document.activeElement !== this.nodes.motionName) this.nodes.motionName.value = motion.name || '';
     if (document.activeElement !== this.nodes.motionDuration) this.nodes.motionDuration.value = motion.duration || 2.4;
     if (document.activeElement !== this.nodes.motionTime) this.nodes.motionTime.max = motion.duration || 12;
+    if (document.activeElement !== this.nodes.motionTimeline) {
+      this.nodes.motionTimeline.max = motion.duration || 12;
+      this.nodes.motionTimeline.value = Math.min(Number(this.nodes.motionTimeline.value) || 0, motion.duration || 12);
+    }
     this.nodes.motionLoop.checked = Boolean(motion.loop);
     const editFrame = motion.frames[motion.frames.length - 1] || motion.frames[0];
     if (editFrame?.pose) this.syncPoseInputs(editFrame.pose);
@@ -912,6 +935,29 @@ export class UIController {
     for (const [input, value] of pairs) {
       if (document.activeElement !== input) input.value = value;
     }
+  }
+
+  applyPosePreset(id) {
+    const preset = POSE_PRESETS.find((item) => item.id === id);
+    if (!preset) return;
+    const set = (input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    set(this.nodes.motionRootX, preset.root.x);
+    set(this.nodes.motionRootY, preset.root.y);
+    set(this.nodes.motionRootZ, preset.root.z);
+    set(this.nodes.motionRotX, preset.root.rotX);
+    set(this.nodes.motionRotY, preset.root.rotY);
+    set(this.nodes.motionRotZ, preset.root.rotZ);
+    set(this.nodes.motionScale, preset.root.scale);
+    set(this.nodes.motionHeadY, preset.controls.headY);
+    set(this.nodes.motionSpineZ, preset.controls.spineZ);
+    set(this.nodes.motionLeftArmX, preset.controls.leftArmX);
+    set(this.nodes.motionRightArmX, preset.controls.rightArmX);
+    set(this.nodes.motionLeftLegX, preset.controls.leftLegX);
+    set(this.nodes.motionRightLegX, preset.controls.rightLegX);
+    this.toast(`Pose preset: ${preset.label}`, 'neutral');
   }
 
   updateMotionDraft() {

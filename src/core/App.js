@@ -6,7 +6,7 @@ import { normalizeHeldItemId } from '../avatars/AttachmentController.js';
 import { ChatManager } from '../chat/ChatManager.js';
 import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
-import { MotionStudio } from '../emotes/MotionStudio.js';
+import { MotionStudio, sampleMotion } from '../emotes/MotionStudio.js';
 import { ActionMacroStudio, createActionMacroDraft, normalizeActionMacro } from '../game/ActionMacroStudio.js';
 import { WorldInteractions } from '../game/WorldInteractions.js';
 import { NetworkAdapter } from '../network/NetworkAdapter.js';
@@ -358,6 +358,23 @@ export class App {
     this.network.send('emote', { id: 'motion', duration: motion.duration, motion });
     this.emitLocalEffect('motion');
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion playback started' });
+  }
+
+  previewMotionAt(time) {
+    const motion = this.motionStudio.getMotion();
+    const sample = sampleMotion(motion, Number(time) || 0);
+    const preview = {
+      version: motion.version,
+      id: `${motion.id}-preview`,
+      name: `${motion.name} preview`,
+      duration: 0.42,
+      loop: false,
+      frames: [{ ...sample.frame, time: 0 }]
+    };
+    const local = this.store.get().localPlayer;
+    this.avatars.playEmote(local.id, 'motion', preview.duration, preview);
+    this.bus.emit('ui:toast', { tone: 'neutral', message: `Preview ${sample.frame.time.toFixed(2)}s` });
+    return preview;
   }
 
   saveActionMacroDraft(options = {}) {

@@ -526,6 +526,20 @@ textarea {
   font-size: 12px;
 }
 
+.pose-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.pose-presets button {
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
 .rig-sliders {
   display: grid;
   gap: 8px;

@@ -64,6 +64,8 @@ The Make tab stores a compact local motion draft under `localStorage`. A motion 
 - keyed bone poses for head, spine, upper arms, and upper legs
 - the current rig profile and tuning per frame
 
+Pose presets in `src/emotes/posePresets.js` provide reusable starting points for neutral, wave, crouch, point, dance, and sit poses. The Make tab can also scrub a timeline preview by sampling the current draft through the same normalized motion sampler used for playback, which makes frame-by-frame authoring practical without adding a separate animation engine.
+
 Playback interpolates these frames and applies them through the same avatar/emote path used by networked actions. Motion JSON can be copied out or pasted back into the Make tab; imports are normalized to the same duration, frame, root, profile, and tuning limits before playback. The local motion library stores up to 12 drafts in localStorage so actions can be iterated, loaded, deleted, and later promoted into packaged emotes. This keeps authored motions small enough for WebRTC DataChannel sync and gives bone-rigged and static fallback avatars a shared action format.
 
 ## Action Macros

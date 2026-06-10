@@ -1,6 +1,6 @@
 # Verification
 
-Last local verification: 2026-06-10 JST.
+Last local verification: 2026-06-11 JST.
 
 ## Commands
 
@@ -34,6 +34,7 @@ Development server:
 - Render quality select updates Debug values
 - Motion JSON paste/import/play path works
 - Bone pose keyframes can be captured from the Make tab and replayed as authored motion
+- Pose preset buttons and timeline frame preview work in the Make tab
 - Motion library save/load/delete path works in the Make tab
 - Action Macro draft run, save, and delete paths work in the Make tab
 - fishbowl glTF repair introduced no new post-reload console warnings
@@ -45,6 +46,7 @@ Production preview:
 - UI version: `v0.2.0`
 - `./site.webmanifest` is linked
 - `dist/sw.js`, `dist/site.webmanifest`, and `dist/icons/nicolox-icon.svg` are emitted
+- Make tab pose presets and `Preview timeline frame` were verified with no console errors
 
 ## P2P Smoke
 
