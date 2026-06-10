@@ -201,6 +201,10 @@ textarea {
   font-size: 13px;
 }
 
+.compact-head {
+  margin-top: 8px;
+}
+
 .avatar-list {
   display: grid;
   gap: 8px;
@@ -526,18 +530,24 @@ textarea {
   font-size: 12px;
 }
 
-.pose-presets {
+.pose-presets,
+.motion-template-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin: 4px 0 10px;
 }
 
-.pose-presets button {
+.pose-presets button,
+.motion-template-row button {
   min-width: 0;
   min-height: 30px;
   padding: 0 6px;
   font-size: 12px;
+}
+
+.motion-template-row {
+  margin-bottom: 12px;
 }
 
 .pose-action-row {

@@ -5,6 +5,7 @@ import { AvatarManager } from '../avatars/AvatarManager.js';
 import { normalizeHeldItemId } from '../avatars/AttachmentController.js';
 import { ChatManager } from '../chat/ChatManager.js';
 import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
+import { builtInMotionForEmote } from '../emotes/builtinMotions.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
 import { MotionStudio, sampleMotion } from '../emotes/MotionStudio.js';
 import { ActionMacroStudio, createActionMacroDraft, normalizeActionMacro } from '../game/ActionMacroStudio.js';
@@ -539,6 +540,19 @@ export class App {
     const motion = this.motionStudio.reset();
     this.refreshMotionPathPreview(0);
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Motion draft reset' });
+    return motion;
+  }
+
+  loadBuiltInMotionDraft(emoteId) {
+    const template = builtInMotionForEmote(emoteId);
+    if (!template) return this.motionStudio.getMotion();
+    const motion = this.motionStudio.loadMotion({
+      ...template,
+      id: `editable-${template.id}`,
+      name: `${template.name.replace(/^Built-in /, '')} editable`
+    });
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', { tone: 'good', message: `${motion.name} loaded` });
     return motion;
   }
 

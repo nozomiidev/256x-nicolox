@@ -8,6 +8,7 @@
 - Added embedded animation clip semantic mapping so future GLB/glTF/FBX clips can drive bones without procedural rig overwrite.
 - Reworked the six standard emotes into built-in keyframe motions with distinct root and bone poses.
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
+- Added editable Motion Templates that load the six built-in emotes into the Make tab for remixing and action authoring.
 - Added pose presets and timeline frame preview to make custom motion authoring faster.
 - Added Make tab keyframe selection, in-place update, duplication, and row-level editing controls.
 - Added per-key motion interpolation curves for smooth, linear, ease-in, ease-out, hold, and snap timing.

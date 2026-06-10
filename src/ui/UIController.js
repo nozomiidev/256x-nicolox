@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { HELD_ITEMS } from '../avatars/AttachmentController.js';
 import { RIG_BONE_KEYS } from '../avatars/RigController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
+import { BUILTIN_MOTION_IDS } from '../emotes/builtinMotions.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
 import { MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
@@ -351,6 +352,13 @@ export class UIController {
             <strong>Bone Pose</strong>
             <span>keyed</span>
           </div>
+          <div class="section-head compact-head">
+            <strong>Motion Templates</strong>
+            <span>editable</span>
+          </div>
+          <div class="motion-template-row">
+            ${BUILTIN_MOTION_IDS.map((id) => `<button type="button" data-motion-template="${id}">${EMOTE_LABELS[id] || id}</button>`).join('')}
+          </div>
           <div class="pose-presets">
             ${POSE_PRESETS.map((preset) => `<button type="button" data-pose-preset="${preset.id}">${preset.label}</button>`).join('')}
           </div>
@@ -539,6 +547,9 @@ export class UIController {
     });
     this.root.querySelectorAll('[data-pose-preset]').forEach((button) => {
       button.addEventListener('click', () => this.applyPosePreset(button.dataset.posePreset));
+    });
+    this.root.querySelectorAll('[data-motion-template]').forEach((button) => {
+      button.addEventListener('click', () => this.loadMotionTemplate(button.dataset.motionTemplate));
     });
     this.nodes.mirrorMotionPose.addEventListener('click', () => this.mirrorMotionPose());
     this.nodes.resetMotionPose.addEventListener('click', () => this.resetMotionPose());
@@ -1391,6 +1402,14 @@ export class UIController {
     set(this.nodes.motionScale, preset.root.scale);
     this.setPoseInputs(this.poseFromPreset(preset), { force: true });
     this.toast(`Pose preset: ${preset.label}`, 'neutral');
+  }
+
+  loadMotionTemplate(id) {
+    const motion = this.app.loadBuiltInMotionDraft?.(id);
+    if (!motion) return;
+    this.selectedMotionFrameIndex = 0;
+    this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false });
+    this.renderMotion(true);
   }
 
   updateMotionDraft() {

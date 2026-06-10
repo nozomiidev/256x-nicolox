@@ -11,9 +11,15 @@ const BASE_TUNING = {
   idle: 0.8
 };
 
+export const BUILTIN_MOTION_IDS = ['wave', 'clap', 'jump', 'sit', 'dance', 'point'];
+
 export function builtInMotionForEmote(id) {
   const factory = MOTIONS[id];
   return factory ? normalizeMotion(factory()) : null;
+}
+
+export function builtInMotionCatalog() {
+  return BUILTIN_MOTION_IDS.map((id) => builtInMotionForEmote(id)).filter(Boolean);
 }
 
 const MOTIONS = {

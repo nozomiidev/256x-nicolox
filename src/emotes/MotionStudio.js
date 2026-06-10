@@ -49,6 +49,12 @@ export class MotionStudio {
     return this.getMotion();
   }
 
+  loadMotion(motion) {
+    this.motion = normalizeMotion(motion);
+    this.save();
+    return this.getMotion();
+  }
+
   addFrame(frame) {
     const motion = this.getMotion();
     motion.frames.push(normalizeFrame(frame, motion.duration));
@@ -112,9 +118,7 @@ export class MotionStudio {
 
   importJson(text) {
     const parsed = JSON.parse(String(text || ''));
-    this.motion = normalizeMotion(parsed);
-    this.save();
-    return this.getMotion();
+    return this.loadMotion(parsed);
   }
 
   listLibrary() {

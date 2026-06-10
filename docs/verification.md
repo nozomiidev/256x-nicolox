@@ -38,6 +38,7 @@ Development server:
 - Motion JSON paste/import/play path works
 - Bone pose keyframes can be captured from the Make tab and replayed as authored motion
 - Make tab exposes 45 XYZ controls for hips, spine, head, arms, hands, legs, and feet
+- Make tab Motion Templates can load editable wave/clap/jump/sit/dance/point drafts
 - Make tab pose mirror and reset helpers update the keyed pose controls
 - Pose preset buttons and timeline frame preview work in the Make tab
 - Make tab curve select stores per-key interpolation modes and exported/imported motion JSON keeps them
@@ -61,6 +62,7 @@ Production preview:
 - Make tab pose presets and `Preview timeline frame` were verified with no console errors
 - Make tab `3D path preview` toggle was verified in production preview with no console errors
 - Make tab `Onion skin poses` toggle was verified on `http://127.0.0.1:5173/?onion-skin-check-2`; Debug reported `Overlay 85 pose segments` and current-page console errors were empty
+- Make tab `Motion Templates` were verified by loading `Dance`; the draft became `Dance editable` with 5 frames, 2.35s duration, and no current-page console errors
 - Make tab 45-channel humanoid XYZ pose controls were captured into motion JSON with 15 pose keys per frame and verified in production preview with no console errors
 - Make tab per-key curve select was verified by saving a `hold` key, exporting JSON, importing it back, and replaying with no console errors
 - Make tab frame event marker was verified by saving a `motion` FX plus bubble, replaying, exporting JSON, and checking Motion Budget event count with no console errors
