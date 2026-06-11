@@ -31,27 +31,28 @@ No secrets are required.
 
 If you change static asset names or want to force clients to refresh cached runtime files, bump `CACHE_NAME` in `public/sw.js`.
 
-Before publishing a public build, run:
+Before publishing or pushing to a public repository, run:
 
 ```bash
+npm run validate:public-safety
 npm run validate:public-release
 ```
 
-This intentionally fails while private-development BOOTH samples remain bundled. Remove those samples, obtain permission, or keep the repository/private deployment restricted before enabling a public Pages release.
+`validate:public-safety` checks for accidental email addresses, local user paths, non-localhost IPs, signed/private URL markers, common token shapes, private key blocks, and non-noreply Git author emails. `validate:public-release` intentionally fails while private-development BOOTH samples remain bundled. Remove those samples, obtain permission, or keep the Pages release restricted before enabling a production public Pages release.
 
-## Private Repository Bootstrap
+## Repository Bootstrap
 
-When GitHub CLI is available, this is the shortest private-repo path:
+When GitHub CLI is available, this is the shortest path after creating or choosing a GitHub repository:
 
 ```bash
 gh auth login
-gh repo create nozomiidev/256x-nicolox --private --source . --remote origin --push
+gh repo create OWNER/REPO --public --source . --remote origin --push
 ```
 
 If you create the repository in the GitHub web UI instead:
 
 ```bash
-git remote add origin https://github.com/nozomiidev/256x-nicolox.git
+git remote add origin https://github.com/OWNER/REPO.git
 git push -u origin codex/256x-nicolox-productization
 ```
 
