@@ -1287,12 +1287,28 @@ export class UIController {
         this.app.playAnimationClip?.(index, true);
         this.renderRig();
       });
-      actions.append(preview, loop);
+      const make = document.createElement('button');
+      make.type = 'button';
+      make.textContent = 'Make';
+      make.disabled = !clip.boneTracks;
+      make.title = clip.boneTracks ? 'Bake this embedded clip into editable motion keys' : 'No bone quaternion tracks to bake';
+      make.addEventListener('click', () => this.bakeClipToMotion(index));
+      actions.append(preview, loop, make);
       row.append(meta, actions);
       list.append(row);
     });
     details.append(list);
     return details;
+  }
+
+  bakeClipToMotion(index) {
+    const result = this.app.bakeAnimationClipToMotion?.(index, Number(this.readMotionFrameRate()));
+    if (!result?.motion?.frames?.length) return;
+    this.selectedMotionFrameIndex = 0;
+    this.loadMotionFrameIntoInputs(0, result.motion, { render: false, toast: false });
+    this.setMotionEditorTime(0);
+    this.renderMotion(true);
+    this.selectTab('make');
   }
 
   renderRigBoneMap(summary) {

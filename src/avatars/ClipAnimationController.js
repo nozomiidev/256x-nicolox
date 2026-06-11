@@ -81,6 +81,10 @@ export class ClipAnimationController {
     return true;
   }
 
+  clipByIndex(index) {
+    return this.clips[Number(index)] || null;
+  }
+
   playPreview(clip, { loop = false } = {}) {
     const action = this.play(clip, { loop, restart: true });
     if (!action) return null;

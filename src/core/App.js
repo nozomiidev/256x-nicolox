@@ -394,6 +394,22 @@ export class App {
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Clip auto mode' });
   }
 
+  bakeAnimationClipToMotion(index, frameRate) {
+    const source = this.avatars.bakeLocalClipToMotion(index, { frameRate, maxFrames: 16 });
+    if (!source) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Clip bake unavailable' });
+      return null;
+    }
+    let { motion, budget } = this.fitMotionToActionBudget(source, frameRate);
+    motion = this.motionStudio.loadMotion(motion);
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', {
+      tone: 'good',
+      message: `Clip baked to ${motion.frames.length} keys / P2P ${Math.round(budget.networkUsage * 100)}%`
+    });
+    return { motion, budget };
+  }
+
   previewMotionAt(time) {
     const motion = this.motionStudio.getMotion();
     const sample = sampleMotion(motion, Number(time) || 0);

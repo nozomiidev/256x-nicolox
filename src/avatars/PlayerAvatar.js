@@ -3,6 +3,7 @@ import { EmoteController } from '../emotes/EmoteController.js';
 import { WORLD_CONFIG } from '../config/constants.js';
 import { AttachmentController, normalizeHeldItemId } from './AttachmentController.js';
 import { ClipAnimationController } from './ClipAnimationController.js';
+import { bakeAnimationClipToMotion } from './ClipMotionBaker.js';
 import { ExpressionController } from './ExpressionController.js';
 import { FootContactStabilizer } from './FootContactStabilizer.js';
 import { MaterialController } from './MaterialController.js';
@@ -239,6 +240,17 @@ export class PlayerAvatar {
 
   playClip(clip, loop) {
     return this.clipAnimation.play(clip, { loop });
+  }
+
+  bakeClipToMotion(index, options = {}) {
+    const clip = this.clipAnimation.clipByIndex(index);
+    if (!clip) return null;
+    return bakeAnimationClipToMotion({
+      clip,
+      rig: this.rig,
+      frameRate: options.frameRate,
+      maxFrames: options.maxFrames
+    });
   }
 
   captureRuntimeMotionFrame(time = 0) {

@@ -119,6 +119,10 @@ export class AvatarManager {
     this.localAvatar?.playDefaultClip();
   }
 
+  bakeLocalClipToMotion(index, options = {}) {
+    return this.localAvatar?.bakeClipToMotion(index, options) || null;
+  }
+
   captureLocalRuntimeMotionFrame(time = 0) {
     return this.localAvatar?.captureRuntimeMotionFrame(time) || null;
   }

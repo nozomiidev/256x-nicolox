@@ -13,6 +13,7 @@
 - Added per-avatar material mode switching and Rig tab material diagnostics for Source, Flat PBR, Toon, Unlit, and Clay inspection.
 - Added embedded animation clip semantic mapping so future GLB/glTF/FBX clips can drive bones without procedural rig overwrite.
 - Added Rig tab Clip workbench controls for embedded animation clip Preview, Loop, and Auto idle/walk inspection.
+- Added embedded AnimationClip baking so rigged GLB/glTF/VRM/FBX clips can become editable Make tab motions with P2P budget fitting.
 - Added morph-target expression animation for blink, chat mouth motion, and emote reactions on compatible VRM/FBX/glTF avatars.
 - Reworked the six standard emotes into built-in keyframe motions with distinct root and bone poses.
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
