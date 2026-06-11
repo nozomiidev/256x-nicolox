@@ -21,6 +21,7 @@
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
 - Added BVH motion import using Three.js `BVHLoader`, with common BVH bone-name retargeting into editable 15-slot humanoid motion keys.
 - Added local GLB/glTF/VRM/FBX animation-asset import that bakes embedded clips into editable Make motions through a generic humanoid retarget map.
+- Added an Imported Clips session shelf so multi-clip animation assets can be previewed, loaded, macro-prepped, or removed after import.
 - Added a runtime secondary-motion animation layer that adds velocity, yaw, airborne, and emote-driven follow-through to mapped humanoid bones.
 - Added Make tab Live key capture for converting the current runtime skeleton pose into editable motion keyframes.
 - Added Make tab Live take recording for sampling short runtime or draft-sampler motion passes into budget-aware editable keyframes.

@@ -84,6 +84,7 @@ export class UIController {
     this.lastRigAssetId = '';
     this.lastMotionHash = '';
     this.lastMotionLibraryHash = '';
+    this.lastImportedClipHash = '';
     this.lastActionLibraryHash = '';
     this.selectedMotionFrameIndex = 0;
     this.toastTimer = null;
@@ -163,6 +164,7 @@ export class UIController {
       motionJsonInput: this.root.querySelector('#motion-json-input'),
       motionBvhFile: this.root.querySelector('#motion-bvh-file'),
       motionAssetFile: this.root.querySelector('#motion-asset-file'),
+      motionAssetClips: this.root.querySelector('#motion-asset-clips'),
       motionFrames: this.root.querySelector('#motion-frames'),
       motionLibrary: this.root.querySelector('#motion-library'),
       captureRuntimeFrame: this.root.querySelector('#capture-runtime-frame'),
@@ -576,6 +578,13 @@ export class UIController {
             <input id="motion-asset-file" type="file" accept=".glb,.gltf,.vrm,.fbx" />
             <span>Import GLB/FBX clip asset</span>
           </label>
+          <div class="section-head compact-head">
+            <strong>Imported Clips</strong>
+            <span>session</span>
+          </div>
+          <div id="motion-asset-clips" class="motion-library">
+            <p class="empty-note">Imported animation clips appear here for this session.</p>
+          </div>
           <div class="section-head">
             <strong>Motion Library</strong>
             <span>local</span>
@@ -1689,6 +1698,7 @@ export class UIController {
     const hash = JSON.stringify(motion);
     if (!force && hash === this.lastMotionHash) {
       this.syncMotionHistoryControls();
+      this.renderImportedClipShelf(false);
       return;
     }
     this.lastMotionHash = hash;
@@ -1786,6 +1796,7 @@ export class UIController {
     this.renderMotionBudget(motion);
     this.syncMotionHistoryControls();
     this.app.refreshMotionPathPreview(Number(this.nodes.motionTimeline.value));
+    this.renderImportedClipShelf(force);
     this.renderMotionLibrary(force);
   }
 
@@ -2063,6 +2074,76 @@ export class UIController {
     this.renderMotion(true);
     this.renderActionMacros(true);
     this.toast('Motion ready for macro', 'good');
+  }
+
+  prepareActionMacroFromImportedClip(id) {
+    const result = this.app.loadImportedAnimationMotion?.(id);
+    const motion = result?.motion;
+    if (!motion) return;
+    this.selectedMotionFrameIndex = 0;
+    this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false });
+    this.nodes.actionName.value = motion.name || 'Imported clip action';
+    this.nodes.actionEffect.value = 'motion';
+    this.nodes.actionHeldItem.value = this.store.get().localPlayer?.heldItemId || 'none';
+    this.renderMotion(true);
+    this.renderActionMacros(true);
+    this.toast('Imported clip ready for macro', 'good');
+  }
+
+  renderImportedClipShelf(force = false) {
+    if (!this.nodes.motionAssetClips) return;
+    const clips = this.app.listImportedAnimationMotions?.() || [];
+    const hash = clips
+      .map((entry) => `${entry.id}:${entry.motion?.name}:${entry.importedAt}:${entry.budget?.actionBytes}`)
+      .join('|');
+    if (!force && hash === this.lastImportedClipHash) return;
+    this.lastImportedClipHash = hash;
+    if (!clips.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-note';
+      empty.textContent = 'Imported animation clips appear here for this session.';
+      this.nodes.motionAssetClips.replaceChildren(empty);
+      return;
+    }
+    this.nodes.motionAssetClips.replaceChildren(
+      ...clips.map((entry) => {
+        const motion = entry.motion || {};
+        const row = document.createElement('div');
+        row.className = 'motion-library-row has-motion-actions';
+        const meta = document.createElement('span');
+        const p2p = Math.round((entry.budget?.networkUsage || 0) * 100);
+        meta.textContent = `${motion.name || entry.clipName} / ${motion.frames?.length || 0} keys / ${p2p}% P2P / ${entry.sourceName}`;
+        meta.title = `${entry.clipName} (${entry.clipIndex + 1}/${entry.clipCount}) from ${entry.sourceName}`;
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.textContent = 'Play';
+        play.addEventListener('click', () => this.app.playImportedAnimationMotion?.(entry.id));
+        const macro = document.createElement('button');
+        macro.type = 'button';
+        macro.textContent = 'Macro';
+        macro.addEventListener('click', () => this.prepareActionMacroFromImportedClip(entry.id));
+        const load = document.createElement('button');
+        load.type = 'button';
+        load.textContent = 'Load';
+        load.addEventListener('click', () => {
+          const result = this.app.loadImportedAnimationMotion?.(entry.id);
+          if (result?.motion) {
+            this.selectedMotionFrameIndex = 0;
+            this.loadMotionFrameIntoInputs(0, result.motion, { render: false, toast: false, force: true });
+            this.renderMotion(true);
+          }
+        });
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', () => {
+          this.app.deleteImportedAnimationMotion?.(entry.id);
+          this.renderImportedClipShelf(true);
+        });
+        row.append(meta, play, macro, load, remove);
+        return row;
+      })
+    );
   }
 
   loadActionMacroIntoInputs(macro) {

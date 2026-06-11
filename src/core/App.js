@@ -49,6 +49,7 @@ export class App {
     this.network = new NetworkAdapter({ rtc: this.rtc, bus: this.bus, store: this.store });
     this.motionStudio = new MotionStudio();
     this.actionMacros = new ActionMacroStudio();
+    this.importedAnimationMotions = [];
     this.keys = new Set();
     this.touchMove = new THREE.Vector2();
     this.jumpQueued = false;
@@ -792,6 +793,7 @@ export class App {
         .map((clip, index) => ({ clip, index, score: importedClipScore(clip) }))
         .filter((item) => item.score > 0)
         .sort((a, b) => b.score - a.score);
+      const imported = [];
       for (const item of candidates) {
         const source = bakeImportedAnimationClipToMotion({
           clip: item.clip,
@@ -801,13 +803,28 @@ export class App {
         });
         if (!source) continue;
         let { motion, budget } = this.fitMotionToActionBudget(source, frameRate);
-        motion = this.motionStudio.loadMotion(motion);
-        this.refreshMotionPathPreview(0);
-        this.bus.emit('ui:toast', {
-          tone: 'good',
-          message: `Asset clip ${item.index + 1}/${clips.length} loaded ${motion.frames.length} keys / P2P ${Math.round(budget.networkUsage * 100)}%`
+        motion = {
+          ...motion,
+          id: `${motion.id}-${item.index}`,
+          name: `${motion.name}${clips.length > 1 ? ` #${item.index + 1}` : ''}`.slice(0, 48)
+        };
+        imported.push({
+          id: `imported-${Date.now().toString(36)}-${item.index}`,
+          sourceName: file.name,
+          clipName: item.clip.name || `Clip ${item.index + 1}`,
+          clipIndex: item.index,
+          clipCount: clips.length,
+          motion,
+          budget,
+          importedAt: Date.now()
         });
-        return { motion, budget, clip: item.clip, clipIndex: item.index, clipCount: clips.length };
+      }
+      if (imported.length) {
+        this.importedAnimationMotions = [...imported, ...this.importedAnimationMotions].slice(0, 12);
+        const result = this.loadImportedAnimationMotion(imported[0].id, {
+          message: `Asset clip shelf: ${imported.length}/${clips.length} usable clips`
+        });
+        return { ...result, clips: this.listImportedAnimationMotions(), importedCount: imported.length, clipCount: clips.length };
       }
       this.bus.emit('ui:toast', { tone: 'bad', message: clips.length ? 'No humanoid bone tracks found in animation asset' : 'No animation clips found in asset' });
       return null;
@@ -818,6 +835,61 @@ export class App {
       disposeLoadedScene(loaded?.scene);
       URL.revokeObjectURL(objectUrl);
     }
+  }
+
+  listImportedAnimationMotions() {
+    return this.importedAnimationMotions.map((entry) => ({
+      id: entry.id,
+      sourceName: entry.sourceName,
+      clipName: entry.clipName,
+      clipIndex: entry.clipIndex,
+      clipCount: entry.clipCount,
+      importedAt: entry.importedAt,
+      motion: entry.motion,
+      budget: {
+        actionBytes: entry.budget?.actionBytes || 0,
+        networkUsage: entry.budget?.networkUsage || 0
+      }
+    }));
+  }
+
+  loadImportedAnimationMotion(id, options = {}) {
+    const entry = this.importedAnimationMotions.find((item) => item.id === id);
+    if (!entry) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Imported clip unavailable' });
+      return null;
+    }
+    const motion = this.motionStudio.loadMotion(entry.motion);
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', {
+      tone: 'good',
+      message: options.message || `Imported clip loaded: ${entry.clipName}`
+    });
+    return { motion, budget: entry.budget, entry };
+  }
+
+  playImportedAnimationMotion(id) {
+    const entry = this.importedAnimationMotions.find((item) => item.id === id);
+    if (!entry) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Imported clip unavailable' });
+      return null;
+    }
+    const local = this.store.get().localPlayer;
+    this.avatars.playEmote(local.id, 'motion', entry.motion.duration, entry.motion);
+    this.network.send('emote', { id: 'motion', duration: entry.motion.duration, motion: entry.motion });
+    this.emitLocalEffect('motion');
+    this.bus.emit('ui:toast', { tone: 'good', message: `Imported clip: ${entry.clipName}` });
+    return entry.motion;
+  }
+
+  deleteImportedAnimationMotion(id) {
+    const before = this.importedAnimationMotions.length;
+    this.importedAnimationMotions = this.importedAnimationMotions.filter((entry) => entry.id !== id);
+    this.bus.emit('ui:toast', {
+      tone: before === this.importedAnimationMotions.length ? 'bad' : 'neutral',
+      message: before === this.importedAnimationMotions.length ? 'Imported clip unavailable' : 'Imported clip removed'
+    });
+    return this.listImportedAnimationMotions();
   }
 
   listMotionLibrary() {
