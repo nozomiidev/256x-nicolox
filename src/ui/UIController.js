@@ -6,6 +6,7 @@ import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { BUILTIN_MOTION_IDS } from '../emotes/builtinMotions.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { createHeldItemActionMotion, getHeldItemPosePreset } from '../emotes/HeldItemPoses.js';
+import { LOCOMOTION_MOTION_IDS, LOCOMOTION_MOTION_LABELS } from '../emotes/locomotionMotions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
 import { MOTION_POLISH_PRESETS } from '../emotes/MotionPolish.js';
 import { DEFAULT_MOTION_TRANSITION, MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
@@ -484,6 +485,9 @@ export class UIController {
           <div class="motion-template-row">
             ${BUILTIN_MOTION_IDS.map((id) => `<button type="button" data-motion-template="${id}">${EMOTE_LABELS[id] || id}</button>`).join('')}
           </div>
+          <div class="motion-template-row compact">
+            ${LOCOMOTION_MOTION_IDS.map((id) => `<button type="button" data-locomotion-template="${id}">${LOCOMOTION_MOTION_LABELS[id] || id}</button>`).join('')}
+          </div>
           <div class="pose-presets">
             ${POSE_PRESETS.map((preset) => `<button type="button" data-pose-preset="${preset.id}">${preset.label}</button>`).join('')}
           </div>
@@ -814,6 +818,9 @@ export class UIController {
     });
     this.root.querySelectorAll('[data-motion-template]').forEach((button) => {
       button.addEventListener('click', () => this.loadMotionTemplate(button.dataset.motionTemplate));
+    });
+    this.root.querySelectorAll('[data-locomotion-template]').forEach((button) => {
+      button.addEventListener('click', () => this.loadLocomotionTemplate(button.dataset.locomotionTemplate));
     });
     this.nodes.applyMotionPolish.addEventListener('click', () => this.applyMotionPolish());
     this.nodes.mirrorMotionPose.addEventListener('click', () => this.mirrorMotionPose());
@@ -2516,6 +2523,15 @@ export class UIController {
     if (!motion) return;
     this.selectedMotionFrameIndex = 0;
     this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false });
+    this.renderMotion(true);
+  }
+
+  loadLocomotionTemplate(id) {
+    const motion = this.app.loadLocomotionMotionDraft?.(id);
+    if (!motion) return;
+    this.selectedMotionFrameIndex = 0;
+    this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false });
+    this.setMotionEditorTime(0);
     this.renderMotion(true);
   }
 

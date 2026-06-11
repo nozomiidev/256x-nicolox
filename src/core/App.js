@@ -10,6 +10,7 @@ import { builtInMotionForEmote } from '../emotes/builtinMotions.js';
 import { importBvhMotion } from '../emotes/BvhMotionImporter.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
+import { locomotionMotionForTemplate } from '../emotes/locomotionMotions.js';
 import { getMotionPolishPreset, polishMotion } from '../emotes/MotionPolish.js';
 import { MOTION_POSE_KEYS, MotionStudio, resampleMotionToFrameGrid, sampleMotion } from '../emotes/MotionStudio.js';
 import { ActionMacroStudio, createActionMacroDraft, normalizeActionMacro } from '../game/ActionMacroStudio.js';
@@ -746,6 +747,19 @@ export class App {
       ...template,
       id: `editable-${template.id}`,
       name: `${template.name.replace(/^Built-in /, '')} editable`
+    });
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', { tone: 'good', message: `${motion.name} loaded` });
+    return motion;
+  }
+
+  loadLocomotionMotionDraft(templateId) {
+    const template = locomotionMotionForTemplate(templateId);
+    if (!template) return this.motionStudio.getMotion();
+    const motion = this.motionStudio.loadMotion({
+      ...template,
+      id: `editable-${template.id}`,
+      name: `${template.name.replace(/^Template /, '')} editable`
     });
     this.refreshMotionPathPreview(0);
     this.bus.emit('ui:toast', { tone: 'good', message: `${motion.name} loaded` });
