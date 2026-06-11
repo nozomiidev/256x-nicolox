@@ -13,7 +13,7 @@
     "scale": 1,
     "rotationOffset": [0, 0, 0],
     "positionOffset": [0, 0, 0],
-    "capabilities": ["spawn-points", "coins", "switch", "proximity-trigger", "click-trigger", "manifest-objects", "jump-pad"],
+    "capabilities": ["spawn-points", "coins", "switch", "proximity-trigger", "click-trigger", "manifest-objects", "jump-pad", "moving-platform"],
     "files": ["assets/props/fishbowl/scene.gltf"],
     "objects": [
       {
@@ -42,6 +42,20 @@
         "physics": { "type": "box", "solid": true },
         "interaction": { "action": "message", "message": "Motion Studio anchor" },
         "notes": "Static manifest-authored workbench sample."
+      },
+      {
+        "id": "moving-platform",
+        "name": "Moving Platform",
+        "type": "worldObject",
+        "primitive": "box",
+        "size": [1.85, 0.22, 1.05],
+        "position": [-0.55, 0.11, 3.65],
+        "rotation": [0, 0.18, 0],
+        "color": "#f4a261",
+        "physics": { "type": "box", "solid": true },
+        "motion": { "type": "oscillate", "axis": [1, 0, 0], "distance": 1.25, "period": 5.2, "phase": 0.1, "rotateY": 0.08 },
+        "interaction": { "action": "message", "message": "Moving platform is manifest-driven" },
+        "notes": "Manifest-authored moving collision sample. The physics box is updated each frame and can carry grounded players."
       },
       {
         "id": "launch-pad",

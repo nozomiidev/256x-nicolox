@@ -42,6 +42,8 @@ export class WorldInteractions {
         spec,
         object,
         colorIndex: 0,
+        basePosition: object.position.clone(),
+        baseRotation: object.rotation.clone(),
         baseScale: object.scale.clone(),
         triggerCooldownMs: Math.max(120, Number(spec.trigger?.cooldownMs) || 1000),
         lastLocalTriggerAt: -Infinity,
@@ -148,7 +150,7 @@ export class WorldInteractions {
       coin.rotation.z += dt * 2.5;
       coin.position.y = 0.45 + Math.sin(performance.now() * 0.003 + coin.position.x) * 0.08;
     }
-    this.updateManifestObjectAnimation();
+    this.updateManifestObjectAnimation(dt);
     const local = this.avatars.localObject();
     if (!local) return;
     if (!this.proximityShown && local.position.distanceTo(new THREE.Vector3(0, 0, -5.9)) < 1.7) {
@@ -251,6 +253,7 @@ export class WorldInteractions {
   updateManifestObjectAnimation() {
     const now = performance.now();
     for (const entry of this.objects.values()) {
+      this.updateManifestObjectMotion(entry, now * 0.001);
       if (entry.spec.interaction?.action !== 'jump-pad') continue;
       const elapsed = now - entry.lastActivatedAt;
       const burst = elapsed >= 0 && elapsed < 520 ? Math.sin((1 - elapsed / 520) * Math.PI) : 0;
@@ -264,6 +267,25 @@ export class WorldInteractions {
       if (material?.emissiveIntensity !== undefined) {
         material.emissiveIntensity = 0.22 + burst * 1.4;
       }
+    }
+  }
+
+  updateManifestObjectMotion(entry, timeSeconds) {
+    const motion = entry.spec.motion;
+    if (motion?.type !== 'oscillate') return;
+    const axis = new THREE.Vector3(...(motion.axis || [1, 0, 0]));
+    if (axis.lengthSq() === 0) axis.set(1, 0, 0);
+    axis.normalize();
+    const distance = Math.max(0, Number(motion.distance) || 1);
+    const period = Math.max(0.5, Number(motion.period) || 4);
+    const phase = Number(motion.phase) || 0;
+    const offset = Math.sin((timeSeconds / period + phase) * Math.PI * 2) * distance;
+    entry.object.position.copy(entry.basePosition).addScaledVector(axis, offset);
+    if (motion.rotateY) {
+      entry.object.rotation.y = entry.baseRotation.y + Math.sin((timeSeconds / period + phase) * Math.PI * 2) * Number(motion.rotateY);
+    }
+    if (entry.spec.physics?.solid && entry.spec.physics?.type === 'box') {
+      this.physics.updateStaticBox(entry.spec.id, entry.object.position.toArray(), entry.spec.size || [1, 1, 1]);
     }
   }
 

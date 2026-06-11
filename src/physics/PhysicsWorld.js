@@ -32,12 +32,31 @@ export class PhysicsWorld {
     const entry = {
       center: new THREE.Vector3(center[0], center[1], center[2]),
       size: new THREE.Vector3(size[0], size[1], size[2]),
-      tag
+      tag,
+      delta: new THREE.Vector3()
     };
+    this.refreshStaticBox(entry);
+    this.staticBoxes.push(entry);
+    return entry;
+  }
+
+  updateStaticBox(tag, center, size = null) {
+    let entry = this.staticBoxes.find((box) => box.tag === tag);
+    if (!entry) {
+      return this.addStaticBox(center, size || [1, 1, 1], tag);
+    }
+    const nextCenter = new THREE.Vector3(center[0], center[1], center[2]);
+    entry.delta.copy(nextCenter).sub(entry.center);
+    entry.center.copy(nextCenter);
+    if (size) entry.size.set(size[0], size[1], size[2]);
+    this.refreshStaticBox(entry);
+    return entry;
+  }
+
+  refreshStaticBox(entry) {
     entry.half = entry.size.clone().multiplyScalar(0.5);
     entry.min = entry.center.clone().sub(entry.half);
     entry.max = entry.center.clone().add(entry.half);
-    this.staticBoxes.push(entry);
   }
 
   launchPlayer(body, impulse = [0, WORLD_CONFIG.jumpSpeed, 0], surface = 'launcher') {
@@ -58,8 +77,9 @@ export class PhysicsWorld {
   }
 
   stepPlayer(body, input, dt) {
-    const previousPosition = body.position.clone();
     const wasGrounded = body.grounded;
+    if (wasGrounded) this.applyGroundCarrier(body);
+    const previousPosition = body.position.clone();
     const desired = input.move.clone();
     if (desired.lengthSq() > 1) desired.normalize();
     desired.multiplyScalar(WORLD_CONFIG.moveSpeed);
@@ -91,6 +111,14 @@ export class PhysicsWorld {
     body.position.x = clamp(body.position.x, -limit, limit);
     body.position.z = clamp(body.position.z, -limit, limit);
     this.resolveStatic(body, previousPosition, wasGrounded);
+  }
+
+  applyGroundCarrier(body) {
+    if (!body.groundedSurface || body.groundedSurface === 'floor') return;
+    const box = this.staticBoxes.find((entry) => entry.tag === body.groundedSurface);
+    if (!box?.delta || box.delta.lengthSq() === 0) return;
+    body.position.add(box.delta);
+    body.carriedBy = box.tag;
   }
 
   resolveStatic(body, previousPosition, wasGrounded) {

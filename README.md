@@ -25,7 +25,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Lightweight VFX for emotes, authored motions, motion-strength trails/impacts, footstep contacts, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Morph-target expression animation for avatars that expose compatible targets: automatic blink, chat mouth motion, and emote-driven joy/surprise/anger reactions.
 - Action Macro workflow that packages the current motion draft with VFX, held item changes, and optional overhead bubble text, then copies/loads JSON packages, saves/runs/loads/deletes macros locally, and syncs execution over P2P.
-- Manifest-authored world objects for walkable static collision, click/proximity actions, VFX, synced color-cycle game events, and a data-driven jump pad that launches the local player while syncing effects over P2P.
+- Manifest-authored world objects for walkable/static or moving collision, click/proximity actions, VFX, synced color-cycle game events, a moving platform, and a data-driven jump pad that launches the local player while syncing effects over P2P.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
 - Synced message types for hello/join/leave/state/transform/chat/emote/action/interaction/gameEvent/ping/pong, with RTT shown in Debug.
 - PWA manifest and production Service Worker for static-core caching after first load.
@@ -158,8 +158,8 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `emotes`: built-in keyframe emote motions, BVH motion import, IK Assist, Motion Polish, held-item pose generation, compact JSON keyframe motion drafts, FX markers, and budget diagnostics for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.
-- `game`: synced switch, coins, prop inspection, proximity trigger, local Action Macro storage, and manifest-authored world object actions including color-cycle pads and jump pads.
-- `physics`: lightweight movement, gravity, jump, launch impulses, bounds, static boxes with walkable top surfaces and side push-out.
+- `game`: synced switch, coins, prop inspection, proximity trigger, local Action Macro storage, and manifest-authored world object actions including color-cycle pads, moving platforms, and jump pads.
+- `physics`: lightweight movement, gravity, jump, launch impulses, bounds, moving/static boxes with walkable top surfaces, carried grounded players, and side push-out.
 - `ui`: DOM HUD with no backend dependencies.
 
 ## Known Constraints
