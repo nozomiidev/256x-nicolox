@@ -743,6 +743,10 @@ export class UIController {
     this.root.querySelectorAll('[data-ik-preset]').forEach((button) => {
       button.addEventListener('click', () => this.applyIKPose(button.dataset.ikPreset));
     });
+    [this.nodes.ikLimb, this.nodes.ikReach, this.nodes.ikHeight, this.nodes.ikSide, this.nodes.ikBend].forEach((input) => {
+      input.addEventListener('input', () => this.previewIKTarget());
+      input.addEventListener('change', () => this.previewIKTarget());
+    });
     this.nodes.poseMaskFromValues.addEventListener('click', () => {
       this.setPoseMaskInputs(this.activePoseKeys(this.poseFromInputs()), { force: true });
       this.toast('Pose mask updated', 'neutral');
@@ -2127,7 +2131,18 @@ export class UIController {
     });
     this.setPoseInputs(result.pose, { force: true });
     this.setPoseMaskInputs([...new Set([...this.checkedPoseMaskKeys(), ...(result.poseMask || [])])], { force: true });
+    this.previewIKTarget();
     this.toast(preset ? `IK preset: ${preset.label}` : `IK applied: ${result.label}`, 'neutral');
+  }
+
+  previewIKTarget() {
+    this.app.setIKTargetPreview?.({
+      limb: this.nodes.ikLimb.value,
+      reach: Number(this.nodes.ikReach.value),
+      height: Number(this.nodes.ikHeight.value),
+      side: Number(this.nodes.ikSide.value),
+      bend: Number(this.nodes.ikBend.value)
+    });
   }
 
   poseFromPreset(preset) {

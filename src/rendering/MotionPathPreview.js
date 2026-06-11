@@ -45,7 +45,10 @@ export class MotionPathPreview {
       facing: new THREE.LineBasicMaterial({ color: '#3d405b', transparent: true, opacity: 0.85 }),
       ghost: new THREE.LineBasicMaterial({ color: '#365d7d', transparent: true, opacity: 0.33, depthWrite: false }),
       ghostKey: new THREE.LineBasicMaterial({ color: '#2a9d8f', transparent: true, opacity: 0.62, depthWrite: false }),
-      ghostCursor: new THREE.LineBasicMaterial({ color: '#e76f51', transparent: true, opacity: 0.88, depthWrite: false })
+      ghostCursor: new THREE.LineBasicMaterial({ color: '#e76f51', transparent: true, opacity: 0.88, depthWrite: false }),
+      ikLine: new THREE.LineBasicMaterial({ color: '#8e44ad', transparent: true, opacity: 0.86, depthWrite: false }),
+      ikTarget: new THREE.MeshBasicMaterial({ color: '#b05bd3', transparent: true, opacity: 0.92, depthWrite: false }),
+      ikOrigin: new THREE.MeshBasicMaterial({ color: '#f6c453', transparent: true, opacity: 0.95, depthWrite: false })
     };
   }
 
@@ -53,7 +56,17 @@ export class MotionPathPreview {
     this.group.visible = Boolean(visible);
   }
 
-  update({ samples = [], keyframes = [], cursor = null, anchor = null, poseFrames = [], cursorFrame = null, showPath = true, showPoseGhosts = false } = {}) {
+  update({
+    samples = [],
+    keyframes = [],
+    cursor = null,
+    anchor = null,
+    poseFrames = [],
+    cursorFrame = null,
+    ikTarget = null,
+    showPath = true,
+    showPoseGhosts = false
+  } = {}) {
     this.clear();
     this.follow(anchor);
     if (showPath && samples.length) {
@@ -68,6 +81,7 @@ export class MotionPathPreview {
       if (cursor) this.addCursor(toVector(cursor));
     }
     if (showPoseGhosts) this.addPoseGhosts(poseFrames, cursorFrame);
+    if (ikTarget) this.addIKTarget(ikTarget);
   }
 
   follow(anchor) {
@@ -137,12 +151,41 @@ export class MotionPathPreview {
     this.group.add(lines);
   }
 
+  addIKTarget(target = {}) {
+    const points = ikTargetPoints(target);
+    const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([points.origin, points.target]), this.materials.ikLine);
+    line.name = 'MotionIKTargetLine';
+    line.frustumCulled = false;
+    this.group.add(line);
+
+    const origin = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), this.materials.ikOrigin);
+    origin.name = 'MotionIKTargetOrigin';
+    origin.position.copy(points.origin);
+    origin.frustumCulled = false;
+    this.group.add(origin);
+
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), this.materials.ikTarget);
+    marker.name = 'MotionIKTarget';
+    marker.position.copy(points.target);
+    marker.frustumCulled = false;
+    this.group.add(marker);
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.01, 6, 28), this.materials.ikTarget);
+    ring.name = 'MotionIKTargetRing';
+    ring.position.copy(points.target);
+    ring.rotation.x = Math.PI / 2;
+    ring.frustumCulled = false;
+    this.group.add(ring);
+  }
+
   summary() {
-    if (!this.group.visible) return { label: 'hidden', visible: false, children: 0, poseGhostSegments: 0 };
+    if (!this.group.visible) return { label: 'hidden', visible: false, children: 0, poseGhostSegments: 0, ikTarget: false };
     let hasPath = false;
+    let hasIKTarget = false;
     let poseGhostSegments = 0;
     for (const child of this.group.children) {
       if (child.name.startsWith('MotionPath')) hasPath = true;
+      if (child.name.startsWith('MotionIKTarget')) hasIKTarget = true;
       if (child.name.startsWith('MotionPoseGhost')) {
         poseGhostSegments += Math.round((child.geometry?.attributes?.position?.count || 0) / 2);
       }
@@ -150,11 +193,13 @@ export class MotionPathPreview {
     const parts = [];
     if (hasPath) parts.push('path');
     if (poseGhostSegments) parts.push(`${poseGhostSegments} pose segments`);
+    if (hasIKTarget) parts.push('ik target');
     return {
       label: parts.length ? parts.join(' + ') : 'empty',
       visible: true,
       children: this.group.children.length,
-      poseGhostSegments
+      poseGhostSegments,
+      ikTarget: hasIKTarget
     };
   }
 }
@@ -248,4 +293,33 @@ function rotationFor(rotation = {}) {
   return new THREE.Quaternion().setFromEuler(
     new THREE.Euler(Number(rotation.x) || 0, Number(rotation.y) || 0, Number(rotation.z) || 0, 'XYZ')
   );
+}
+
+function ikTargetPoints(target = {}) {
+  const limb = String(target.limb || 'rightArm');
+  const isLeft = limb.startsWith('left');
+  const isLeg = limb.endsWith('Leg');
+  const reach = clamp(Number(target.reach), 0.75, 0, 1);
+  const height = clamp(Number(target.height), 0, -1, 1);
+  const side = clamp(Number(target.side), 0, -1, 1);
+  const origin = vectorFrom(ikOriginFor(limb));
+  const sideBase = isLeft ? -1 : 1;
+  const targetPoint = origin.clone();
+  targetPoint.x += side * 0.42 + sideBase * reach * (isLeg ? 0.04 : 0.1);
+  targetPoint.y += isLeg ? -0.28 + height * 0.48 : height * 0.45;
+  targetPoint.z += reach * (isLeg ? 0.58 : 0.74) + (isLeg ? -0.1 : 0.1);
+  return { origin, target: targetPoint };
+}
+
+function ikOriginFor(limb) {
+  if (limb === 'leftArm') return PREVIEW_RIG.leftShoulder;
+  if (limb === 'rightLeg') return PREVIEW_RIG.rightHip;
+  if (limb === 'leftLeg') return PREVIEW_RIG.leftHip;
+  return PREVIEW_RIG.rightShoulder;
+}
+
+function clamp(value, fallback, min, max) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(min, Math.min(max, number));
 }

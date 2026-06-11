@@ -54,6 +54,7 @@ export class App {
     this.fpsLast = performance.now();
     this.fps = 0;
     this.liveTakeRecording = false;
+    this.ikTargetPreview = null;
   }
 
   async start() {
@@ -549,6 +550,19 @@ export class App {
     this.bus.emit('ui:toast', { tone: 'neutral', message: motionOnionSkin ? 'Onion skin visible' : 'Onion skin hidden' });
   }
 
+  setIKTargetPreview(target = null) {
+    this.ikTargetPreview = target
+      ? {
+          limb: String(target.limb || 'rightArm'),
+          reach: clampNumber(target.reach, 0.75, 0, 1),
+          height: clampNumber(target.height, 0, -1, 1),
+          side: clampNumber(target.side, 0, -1, 1),
+          bend: clampNumber(target.bend, 0.35, -1, 1)
+        }
+      : null;
+    this.refreshMotionPathPreview();
+  }
+
   applyStoredSettings() {
     const renderQuality = this.renderer.setQualityProfile(localStorage.getItem('256x:render-quality') || 'balanced');
     const motionPathPreview = localStorage.getItem('256x:motion-path-preview') === 'true';
@@ -785,7 +799,7 @@ export class App {
     const settings = this.store.get().settings || {};
     const showPath = Boolean(settings.motionPathPreview);
     const showPoseGhosts = Boolean(settings.motionOnionSkin);
-    const enabled = showPath || showPoseGhosts;
+    const enabled = showPath || showPoseGhosts || Boolean(this.ikTargetPreview);
     this.motionPathPreview?.setVisible(enabled);
     if (!enabled || !this.motionPathPreview || !this.avatars) return;
     const motion = this.motionStudio.getMotion();
@@ -804,6 +818,7 @@ export class App {
       cursor,
       poseFrames: motion.frames,
       cursorFrame,
+      ikTarget: this.ikTargetPreview,
       showPath,
       showPoseGhosts,
       anchor: this.avatars.localObject()
