@@ -182,6 +182,7 @@ export class UIController {
     this.poseInputs = this.collectPoseInputs();
     this.poseMaskInputs = this.collectPoseMaskInputs();
     this.bind();
+    document.addEventListener('keydown', (event) => this.handleKeyboardShortcut(event));
     this.unsubscribe = this.store.subscribe((state) => this.render(state));
   }
 
@@ -885,6 +886,32 @@ export class UIController {
       console.warn(error);
       this.toast(error.message || 'Action failed', 'bad');
     }
+  }
+
+  handleKeyboardShortcut(event) {
+    if (!this.isMakePanelActive()) return;
+    if (this.isTextEntryTarget(event.target)) return;
+    const key = String(event.key || '').toLowerCase();
+    const primary = event.ctrlKey || event.metaKey;
+    if (!primary) return;
+    if (key === 'z') {
+      event.preventDefault();
+      this.restoreMotionFromHistory(event.shiftKey ? 'redo' : 'undo');
+    } else if (key === 'y') {
+      event.preventDefault();
+      this.restoreMotionFromHistory('redo');
+    }
+  }
+
+  isMakePanelActive() {
+    return this.root.querySelector('[data-panel="make"]')?.classList.contains('is-active') ?? false;
+  }
+
+  isTextEntryTarget(target) {
+    if (!target || target === document.body) return false;
+    if (target.tagName === 'TEXTAREA') return true;
+    if (target.tagName !== 'INPUT') return false;
+    return ['text', 'number', 'search', 'url', 'email', 'password', ''].includes(String(target.type || '').toLowerCase());
   }
 
   render(state) {
