@@ -1585,8 +1585,11 @@ export class UIController {
     const weight = Number(locomotion.weight || 0).toFixed(2);
     const target = Number(locomotion.targetWeight || 0).toFixed(2);
     const speed = Number(locomotion.speed || 0).toFixed(2);
+    const forward = Number(locomotion.forward || 0).toFixed(2);
+    const strafe = Number(locomotion.strafe || 0).toFixed(2);
+    const turn = Number(locomotion.turn || 0).toFixed(2);
     const localTime = Number(locomotion.localTime || 0).toFixed(2);
-    return `${state} / template ${locomotion.template || 'idle'} / weight ${weight}->${target} / speed ${speed} / time ${localTime} / mask ${locomotion.poseMask || 0}`;
+    return `${state} / template ${locomotion.template || 'idle'} / weight ${weight}->${target} / speed ${speed} / dir ${forward}/${strafe}/${turn} / time ${localTime} / mask ${locomotion.poseMask || 0}`;
   }
 
   formatSecondaryMotionSummary(summary) {

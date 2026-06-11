@@ -136,7 +136,7 @@ export class RigController {
     if (profile === 'a-pose') this.applyAPose();
     this.applyIdle(time);
     if (locomotion?.grounded === false) this.applyAirborne(locomotion.speed || 0);
-    else if (locomotion?.moving) this.applyWalk(time, locomotion.speed || 1);
+    else if (locomotion?.moving) this.applyWalk(time, locomotion.speed || 1, locomotion);
     if (emote?.id) this.applyEmote(emote.id, emote.phase, emote.beat);
     if (poseOverride?.pose) this.applyPose(poseOverride.pose, poseWeight, poseOverride.poseMask);
     this.tuning = baseTuning;
@@ -163,8 +163,14 @@ export class RigController {
     this.rotate('head', -breath * 0.4, Math.sin(time * 0.7) * 0.035, 0);
   }
 
-  applyWalk(time, speed) {
+  applyWalk(time, speed, locomotion = {}) {
     const speedScale = Math.min(1.5, Math.max(0.35, Number(speed) || 1));
+    const forwardIntent = clampNumber(locomotion.forward, 1, -1, 1);
+    const lateralIntent = clampNumber(locomotion.strafe, 0, -1, 1);
+    const turnIntent = clampNumber(locomotion.turn, 0, -1, 1);
+    const reverse = Math.max(0, -forwardIntent);
+    const directionStrength = Math.min(1, Math.max(Math.abs(forwardIntent), Math.abs(lateralIntent), Math.abs(turnIntent) * 0.75));
+    const strideDirection = forwardIntent < -0.15 ? -1 : 1;
     const t = time * (7.5 + speedScale * 1.4);
     const rawSwing = Math.sin(t);
     const rawCounter = Math.sin(t + Math.PI);
@@ -179,18 +185,20 @@ export class RigController {
     const rightForward = Math.max(0, swing);
     const leftBack = Math.max(0, swing);
     const rightBack = Math.max(0, counter);
+    const sideStep = lateralIntent * directionStrength;
+    const turnLean = turnIntent * directionStrength;
 
-    this.additiveRotate('hips', bounce * 0.035 * speedScale, 0, sway * 0.045);
-    this.additiveRotate('spine', -0.035 * this.tuning.bodyLean * speedScale, -sway * 0.055, -sway * 0.035);
-    this.additiveRotate('head', 0.02 * this.tuning.bodyLean * speedScale, sway * 0.035, sway * 0.025);
-    this.rotate('leftUpperArm', this.tuning.armX + swing * 0.34, this.tuning.armY, this.tuning.armZ);
-    this.rotate('rightUpperArm', this.tuning.armX + counter * 0.34, -this.tuning.armY, -this.tuning.armZ);
-    this.rotate('leftUpperLeg', counter * stride + leftForward * 0.16, 0, -sway * 0.035);
-    this.rotate('rightUpperLeg', swing * stride + rightForward * 0.16, 0, -sway * 0.035);
+    this.additiveRotate('hips', bounce * 0.035 * speedScale - reverse * 0.025, turnLean * 0.035, sway * 0.045 + sideStep * 0.08);
+    this.additiveRotate('spine', -0.035 * this.tuning.bodyLean * speedScale + reverse * 0.06, -sway * 0.055 - turnLean * 0.08, -sway * 0.035 - sideStep * 0.12);
+    this.additiveRotate('head', 0.02 * this.tuning.bodyLean * speedScale - reverse * 0.03, sway * 0.035 + turnLean * 0.09, sway * 0.025 + sideStep * 0.08);
+    this.rotate('leftUpperArm', this.tuning.armX + swing * 0.34 * strideDirection + sideStep * 0.08, this.tuning.armY, this.tuning.armZ + sideStep * 0.12);
+    this.rotate('rightUpperArm', this.tuning.armX + counter * 0.34 * strideDirection - sideStep * 0.08, -this.tuning.armY, -this.tuning.armZ + sideStep * 0.12);
+    this.rotate('leftUpperLeg', strideDirection * (counter * stride + leftForward * 0.16), 0, -sway * 0.035 + sideStep * 0.16);
+    this.rotate('rightUpperLeg', strideDirection * (swing * stride + rightForward * 0.16), 0, -sway * 0.035 + sideStep * 0.16);
     this.rotate('leftLowerLeg', leftForward * knee + leftBack * 0.14, 0, 0);
     this.rotate('rightLowerLeg', rightForward * knee + rightBack * 0.14, 0, 0);
-    this.rotate('leftFoot', -leftForward * foot + leftBack * foot * 0.35, 0, 0);
-    this.rotate('rightFoot', -rightForward * foot + rightBack * foot * 0.35, 0, 0);
+    this.rotate('leftFoot', -leftForward * foot + leftBack * foot * 0.35, 0, sideStep * 0.08);
+    this.rotate('rightFoot', -rightForward * foot + rightBack * foot * 0.35, 0, sideStep * 0.08);
   }
 
   applyAirborne(speed) {

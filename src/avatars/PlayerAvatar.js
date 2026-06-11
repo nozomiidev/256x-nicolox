@@ -32,7 +32,7 @@ export class PlayerAvatar {
     this.labelLayer = labelLayer;
     this.label = this.createLabel();
     this.bubbleTimer = 0;
-    this.locomotion = { moving: false, grounded: true, speed: 0 };
+    this.locomotion = { moving: false, grounded: true, speed: 0, forward: 0, strafe: 0, turn: 0 };
     this.footsteps = { phase: 0, lastAt: 0, active: false, nextSide: 'right' };
     this.motionFx = {
       previousLocal: new THREE.Vector3(),
@@ -121,14 +121,14 @@ export class PlayerAvatar {
     this.nameNode.textContent = name;
   }
 
-  setTransform({ position, rotationY, moving, speed, grounded }) {
+  setTransform({ position, rotationY, moving, speed, grounded, forward, strafe, turn }) {
     if (position) this.targetPosition.set(position[0], position[1], position[2]);
     if (Number.isFinite(rotationY)) this.targetRotationY = rotationY;
     if (typeof moving === 'boolean' || Number.isFinite(speed)) {
-      this.setLocomotion(speed || (moving ? 1 : 0), grounded ?? true);
+      this.setLocomotion(speed || (moving ? 1 : 0), grounded ?? true, { forward, strafe, turn });
     } else if (position) {
       const distance = this.root.position.distanceTo(this.targetPosition);
-      this.setLocomotion(distance > 0.025 ? 1 : 0, true);
+      this.setLocomotion(distance > 0.025 ? 1 : 0, true, { forward: distance > 0.025 ? 1 : 0, strafe: 0, turn: 0 });
     }
   }
 
@@ -160,10 +160,13 @@ export class PlayerAvatar {
     });
   }
 
-  setLocomotion(speed = 0, grounded = true) {
-    this.locomotion.speed = speed;
+  setLocomotion(speed = 0, grounded = true, intent = {}) {
+    this.locomotion.speed = Math.max(0, Number(speed) || 0);
     this.locomotion.grounded = grounded;
-    this.locomotion.moving = speed > 0.05;
+    this.locomotion.moving = this.locomotion.speed > 0.05;
+    this.locomotion.forward = clampSigned(intent.forward, this.locomotion.moving ? 1 : 0);
+    this.locomotion.strafe = clampSigned(intent.strafe, 0);
+    this.locomotion.turn = clampSigned(intent.turn, 0);
   }
 
   update(dt, camera) {
@@ -476,4 +479,10 @@ function angleDelta(a = 0, b = 0) {
 
 function clamp01(value) {
   return Math.max(0, Math.min(1, Number(value) || 0));
+}
+
+function clampSigned(value, fallback = 0) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(-1, Math.min(1, number));
 }

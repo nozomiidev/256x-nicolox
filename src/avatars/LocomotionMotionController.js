@@ -38,6 +38,9 @@ export class LocomotionMotionController {
       targetWeight: 0,
       localTime: 0,
       speed: 0,
+      forward: 0,
+      strafe: 0,
+      turn: 0,
       poseMask: 0
     };
   }
@@ -121,6 +124,9 @@ export class LocomotionMotionController {
         blendWeight: clamp01(weight),
         smoothedSpeed: round(this.smoothedSpeed),
         speed: Number(locomotion.speed) || 0,
+        forward: clampSigned(locomotion.forward, 0),
+        strafe: clampSigned(locomotion.strafe, 0),
+        turn: clampSigned(locomotion.turn, 0),
         grounded: locomotion.grounded !== false
       }
     };
@@ -136,6 +142,9 @@ export class LocomotionMotionController {
       targetWeight: round(targetWeight),
       localTime: round(localTime),
       speed: round(this.smoothedSpeed),
+      forward: round(frame?.runtimeLocomotion?.forward || 0),
+      strafe: round(frame?.runtimeLocomotion?.strafe || 0),
+      turn: round(frame?.runtimeLocomotion?.turn || 0),
       poseMask: frame?.poseMask?.length || 0
     };
     return {
@@ -158,6 +167,12 @@ function round(value) {
 
 function clamp01(value) {
   return Math.max(0, Math.min(1, Number(value) || 0));
+}
+
+function clampSigned(value, fallback = 0) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(-1, Math.min(1, number));
 }
 
 function approach(current, target, dt, duration) {

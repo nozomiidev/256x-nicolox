@@ -272,6 +272,11 @@ export class App {
       (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
       (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) +
       this.touchMove.x;
+    const inputLength = Math.hypot(x, z);
+    const intent = {
+      forward: inputLength > 0.001 ? clampNumber(z / inputLength, 0, -1, 1) : 0,
+      strafe: inputLength > 0.001 ? clampNumber(x / inputLength, 0, -1, 1) : 0
+    };
     const move = forward.multiplyScalar(z).add(right.multiplyScalar(x));
     const wasGrounded = this.localBody.grounded;
     this.physics.stepPlayer(this.localBody, { move, jump: this.jumpQueued }, dt);
@@ -282,7 +287,7 @@ export class App {
         position: this.localBody.position
       });
     }
-    this.avatars.setLocalFromBody(this.localBody, move);
+    this.avatars.setLocalFromBody(this.localBody, move, intent, dt);
   }
 
   syncTransform() {

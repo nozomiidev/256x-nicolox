@@ -15,7 +15,7 @@ npm run check
 Observed result:
 
 - asset validation: 10 avatars, 1 world, 6 emotes
-- locomotion motion validation: walk blend-in, run promotion, stop fade-out, jump, landing, and emote-blocked fallback pass
+- locomotion motion validation: walk blend-in, run promotion, stop fade-out, jump, landing, direction metadata, P2P transform clamping, and emote-blocked fallback pass
 - production build: success
 - fishbowl material repair: 3 legacy SpecGloss materials converted to standard PBR
 - chunk split: app chunk, `vendor-ui`, and `vendor-3d`
@@ -42,7 +42,7 @@ Development server:
 - Rig tab Skin weight overlay was verified on `http://127.0.0.1:5173/?skin-weight-check`: `Show skin weights` rendered, enabling it reported one active weight overlay and `1 overlay meshes / 768 vertices / zero 0 / weak 0 / avg max 1`, the screenshot pixel check was nonblank, and fresh console errors were empty
 - Rig tab foot-contact stabilization was verified on `http://127.0.0.1:5173/?foot-contact-check`: Rig summary reported `Foot contact grounded / correction +0.000m / mesh minY 0.000 / height 1.45m`, and current-page console errors were empty
 - Runtime secondary-motion layer was verified on `http://127.0.0.1:5173/?secondary-motion-check`: playing `Dance` and opening the Rig tab reported `Layer 0.932`, `Secondary motion active / intensity 0.93 / yaw 6.25`, 10 avatar cards rendered, and current-page console errors were empty
-- Runtime locomotion motion layer was verified with `npm run validate:motion` for walk blend-in, run promotion, stop fade-out, jump, landing, and blocked-emote fallback. Browser UI was checked on `http://127.0.0.1:5173/?runtime-locomotion-check`: Rig tab reported `Locomotion motion`, the `Loc` chip rendered, and current-page console errors were empty
+- Runtime locomotion motion layer was verified with `npm run validate:motion` for walk blend-in, run promotion, stop fade-out, jump, landing, forward/strafe/turn metadata, P2P transform clamping, and blocked-emote fallback. Browser UI was checked on `http://127.0.0.1:5173/?direction-locomotion-check`: Rig tab reported `Locomotion motion`, `weight`, `speed`, and `dir` fields rendered, and current-page console errors were empty
 - Footstep contact VFX was verified on mobile viewport `http://127.0.0.1:5173/?footstep-mobile-check`: virtual stick drag produced Debug `Footsteps 0/10` after decals faded, with fresh console errors empty
 - Motion-strength VFX was verified on `http://127.0.0.1:5173/?motion-fx-check`: loading `Dance`, applying `Subtle arcs`, and pressing `Play motion` produced `Dance editable polished`, Debug `FX2` and `Trails 2/34` during playback, with current-page console errors empty
 - Explicit keyed VFX markers were verified on `http://127.0.0.1:5173/?keyed-fx-check`: `Frame FX` listed `Motion trail` and `Impact sparks`, updating a `Wave` key to each value and pressing `Play motion` produced rising Debug FX/Trail counters, with current-page console errors empty

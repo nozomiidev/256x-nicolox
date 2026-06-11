@@ -68,7 +68,10 @@ function cleanPayload(type, payload = {}) {
       rotationY: finiteNumber(payload.rotationY, 0),
       grounded: Boolean(payload.grounded),
       moving: Boolean(payload.moving),
-      speed: finiteNumber(payload.speed, 0)
+      speed: finiteNumber(payload.speed, 0),
+      forward: clampNumber(payload.forward, 0, -1, 1),
+      strafe: clampNumber(payload.strafe, 0, -1, 1),
+      turn: clampNumber(payload.turn, 0, -1, 1)
     };
   }
   if (type === 'emote') {

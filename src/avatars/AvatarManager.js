@@ -85,13 +85,21 @@ export class AvatarManager {
     this.avatars.delete(id);
   }
 
-  setLocalFromBody(body, moveVector) {
+  setLocalFromBody(body, moveVector, intent = {}, dt = 0) {
     if (!this.localAvatar) return;
     this.localAvatar.root.position.copy(body.position);
-    this.localAvatar.setLocomotion(moveVector.length(), body.grounded);
+    const previousRotation = this.localAvatar.root.rotation.y;
+    let nextRotation = previousRotation;
     if (moveVector.lengthSq() > 0.01) {
-      this.localAvatar.root.rotation.y = Math.atan2(moveVector.x, moveVector.z);
+      nextRotation = Math.atan2(moveVector.x, moveVector.z);
+      this.localAvatar.root.rotation.y = nextRotation;
     }
+    const turn = clamp(angleDelta(nextRotation, previousRotation) / Math.max(0.016, Number(dt) || 0.016) / 8, -1, 1);
+    this.localAvatar.setLocomotion(moveVector.length(), body.grounded, {
+      forward: intent.forward,
+      strafe: intent.strafe,
+      turn
+    });
     this.localAvatar.targetPosition.copy(this.localAvatar.root.position);
     this.localAvatar.targetRotationY = this.localAvatar.root.rotation.y;
   }
@@ -172,6 +180,9 @@ export class AvatarManager {
       grounded: avatar.locomotion?.grounded ?? avatar.root.position.y <= 0.001,
       moving: Boolean(avatar.locomotion?.moving),
       speed: Number((avatar.locomotion?.speed || 0).toFixed(3)),
+      forward: Number((avatar.locomotion?.forward || 0).toFixed(3)),
+      strafe: Number((avatar.locomotion?.strafe || 0).toFixed(3)),
+      turn: Number((avatar.locomotion?.turn || 0).toFixed(3)),
       height: WORLD_CONFIG.avatarHeight
     };
   }
@@ -266,6 +277,14 @@ function writeMaterialMode(assetId, mode) {
 
 function materialKey(assetId) {
   return `256x:material-mode:${assetId}`;
+}
+
+function angleDelta(next, previous) {
+  return Math.atan2(Math.sin(next - previous), Math.cos(next - previous));
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, Number(value) || 0));
 }
 
 function canUseStorage() {
