@@ -33,6 +33,8 @@ export class App {
     this.labelLayer = labelLayer;
     this.bus = new EventBus();
     this.bus.on('avatar:motion-event', (event) => this.handleAvatarMotionEvent(event));
+    this.bus.on('avatar:motion-trail', (event) => this.handleAvatarMotionTrail(event));
+    this.bus.on('avatar:motion-impact', (event) => this.handleAvatarMotionImpact(event));
     this.bus.on('avatar:footstep', (event) => this.handleAvatarFootstep(event));
     this.store = new StateStore();
     this.registry = new AssetRegistry({ store: this.store, bus: this.bus });
@@ -310,6 +312,7 @@ export class App {
         quality: frame.quality,
         effects: effects.active,
         footsteps: `${effects.footsteps}/${effects.totalFootsteps}`,
+        trails: `${effects.trails}/${effects.totalTrails}`,
         peers: state.peers.size,
         surface: this.localBody?.groundedSurface || (this.localBody?.grounded ? 'floor' : 'air'),
         motionOverlay: this.motionPathPreview?.summary?.().label || 'hidden'
@@ -945,13 +948,36 @@ export class App {
     if (!object) return;
     const position = object.position.clone();
     this.bus.emit('fx:ring', { kind, position });
-    if (kind !== 'emote') this.bus.emit('fx:burst', { kind, position, count: 7 });
+    if (kind !== 'emote') {
+      this.bus.emit('fx:burst', { kind, position, count: 7 });
+      this.bus.emit('fx:impact', { kind, position, rotationY: object.rotation.y, intensity: 0.72 });
+    }
   }
 
   handleAvatarMotionEvent({ playerId, event }) {
     if (!playerId || !event) return;
     if (event.bubble) this.avatars?.showBubble(playerId, event.bubble);
     if (event.effect && event.effect !== 'none') this.emitPlayerEffect(playerId, event.effect);
+  }
+
+  handleAvatarMotionTrail(event = {}) {
+    if (!event.position) return;
+    this.bus.emit('fx:motionTrail', {
+      position: event.position,
+      rotationY: event.rotationY || 0,
+      intensity: event.intensity || 0.35,
+      kind: normalizeEffectKind(event.kind)
+    });
+  }
+
+  handleAvatarMotionImpact(event = {}) {
+    if (!event.position) return;
+    this.bus.emit('fx:impact', {
+      position: event.position,
+      rotationY: event.rotationY || 0,
+      intensity: event.intensity || 0.55,
+      kind: normalizeEffectKind(event.kind)
+    });
   }
 
   handleAvatarFootstep(event) {
@@ -1037,4 +1063,10 @@ function clampNumber(value, fallback, min, max) {
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
   return Math.max(min, Math.min(max, number));
+}
+
+function normalizeEffectKind(kind) {
+  if (kind === 'jump' || kind === 'motion') return 'motion';
+  if (['coin', 'switch', 'prop', 'equip', 'near', 'footstep'].includes(kind)) return kind;
+  return 'emote';
 }

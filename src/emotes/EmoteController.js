@@ -30,6 +30,21 @@ export class EmoteController {
     this.clipDriven = Boolean(value);
   }
 
+  motionState() {
+    const duration = Math.max(0.001, Number(this.motion?.duration) || this.duration || 1);
+    const localTime = this.motion?.loop ? ((this.time % duration) + duration) % duration : Math.min(duration, Math.max(0, this.time));
+    return {
+      active: this.active,
+      hasMotion: Boolean(this.motion),
+      clipDriven: this.clipDriven,
+      time: this.time,
+      localTime,
+      duration,
+      phase: localTime / duration,
+      weight: this.motion ? motionWeight(this.motion, this.time) : this.active ? 1 : 0
+    };
+  }
+
   update(dt, locomotion = {}, { applyRig = true, rootMotionScale = 1 } = {}) {
     this.clock += dt;
     this.previousTime = this.time;

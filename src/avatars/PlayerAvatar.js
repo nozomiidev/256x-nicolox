@@ -9,6 +9,8 @@ import { FootContactStabilizer } from './FootContactStabilizer.js';
 import { MaterialController } from './MaterialController.js';
 import { RigController } from './RigController.js';
 
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+
 export class PlayerAvatar {
   constructor({ player, asset, scene, animations = [], rigPreset = null, materialMode = 'source', labelLayer, isLocal = false, bus = null }) {
     this.player = player;
@@ -30,6 +32,14 @@ export class PlayerAvatar {
     this.bubbleTimer = 0;
     this.locomotion = { moving: false, grounded: true, speed: 0 };
     this.footsteps = { phase: 0, lastAt: 0, active: false, nextSide: 'right' };
+    this.motionFx = {
+      previousLocal: new THREE.Vector3(),
+      previousRotation: new THREE.Euler(),
+      initialized: false,
+      lastTrailAt: 0,
+      lastImpactAt: 0,
+      beatIndex: -1
+    };
     this.rig = new RigController(scene, asset.rig || {}, rigPreset);
     this.expressions = new ExpressionController(scene, asset.expressions || asset.expression || {});
     this.attachments = new AttachmentController({ visual: this.visual, rig: this.rig });
@@ -156,6 +166,7 @@ export class PlayerAvatar {
       applyRig: !clipState.controlsRig,
       rootMotionScale: clipState.controlsRig ? 0.45 : 1
     });
+    this.updateMotionFx(dt, clipState);
     this.footContact.update(dt, this.locomotion);
     this.expressions.update(dt, {
       emoteId: this.emotes.active,
@@ -165,6 +176,82 @@ export class PlayerAvatar {
     this.updateFootsteps(dt);
     this.attachments.update(dt);
     this.updateLabel(dt, camera);
+  }
+
+  updateMotionFx(dt, clipState = {}) {
+    if (!this.bus) return;
+    const state = this.emotes.motionState();
+    const clipActive = Boolean(clipState.manualPreview || clipState.semantic || clipState.active);
+    if (!state.active && !clipActive) {
+      this.motionFx.initialized = false;
+      this.motionFx.beatIndex = -1;
+      return;
+    }
+
+    const local = this.visual.position.clone();
+    const rotation = this.visual.rotation.clone();
+    if (!this.motionFx.initialized) {
+      this.motionFx.previousLocal.copy(local);
+      this.motionFx.previousRotation.copy(rotation);
+      this.motionFx.initialized = true;
+      return;
+    }
+
+    const localDelta = local.distanceTo(this.motionFx.previousLocal);
+    const verticalDelta = Math.abs(local.y - this.motionFx.previousLocal.y);
+    const rotationDelta =
+      Math.abs(angleDelta(rotation.x, this.motionFx.previousRotation.x)) * 0.45 +
+      Math.abs(angleDelta(rotation.y, this.motionFx.previousRotation.y)) * 0.65 +
+      Math.abs(angleDelta(rotation.z, this.motionFx.previousRotation.z)) * 0.45;
+    const clipBoost = clipState.controlsRig || clipState.manualPreview ? 0.18 : 0;
+    const authoredBoost = state.hasMotion ? 0.16 : 0;
+    const locomotionBoost = this.locomotion.moving ? Math.min(0.22, this.locomotion.speed * 0.12) : 0;
+    const effectWeight = state.active ? state.weight : clipActive ? 0.65 : 0;
+    const intensity = clamp01(localDelta * 12 + verticalDelta * 7 + rotationDelta + authoredBoost + clipBoost + locomotionBoost) * effectWeight;
+    const now = performance.now();
+
+    if (intensity > 0.13) {
+      const interval = Math.max(58, 150 - intensity * 70);
+      if (now - this.motionFx.lastTrailAt > interval) {
+        this.motionFx.lastTrailAt = now;
+        const heading = this.root.rotation.y + this.visual.rotation.y;
+        const side = Math.sin((state.time || this.clipAnimation.clock || 0) * 13.5) * 0.14;
+        const lift = 0.5 + Math.min(0.54, Math.abs(local.y) * 0.65) + Math.min(0.2, intensity * 0.12);
+        const offset = new THREE.Vector3(side, lift, -0.08).applyAxisAngle(Y_AXIS, this.root.rotation.y);
+        this.bus.emit('avatar:motion-trail', {
+          playerId: this.player.id,
+          playerName: this.player.name,
+          kind: state.active === 'motion' ? 'motion' : state.active || clipState.semantic || 'motion',
+          intensity,
+          rotationY: heading,
+          position: this.root.position.clone().add(offset).toArray(),
+          direction: [Math.sin(heading), 0, Math.cos(heading)]
+        });
+      }
+    }
+
+    const beatIndex = Math.floor(((state.phase || 0) % 1) * 4);
+    const strongBeat = beatIndex !== this.motionFx.beatIndex && beatIndex >= 0;
+    const strongMotion = intensity > 0.72;
+    if ((strongBeat && intensity > 0.34) || strongMotion) {
+      if (now - this.motionFx.lastImpactAt > 260) {
+        this.motionFx.lastImpactAt = now;
+        this.motionFx.beatIndex = beatIndex;
+        this.bus.emit('avatar:motion-impact', {
+          playerId: this.player.id,
+          playerName: this.player.name,
+          kind: state.active === 'motion' ? 'motion' : state.active || 'motion',
+          intensity,
+          rotationY: this.root.rotation.y,
+          position: this.root.position.clone().add(new THREE.Vector3(0, 0.04, 0)).toArray()
+        });
+      }
+    } else if (strongBeat) {
+      this.motionFx.beatIndex = beatIndex;
+    }
+
+    this.motionFx.previousLocal.copy(local);
+    this.motionFx.previousRotation.copy(rotation);
   }
 
   updateFootsteps(dt) {
@@ -365,4 +452,12 @@ function computeMeshBounds(root) {
   });
   if (hasMesh && Number.isFinite(bounds.min.x) && Number.isFinite(bounds.max.x)) return bounds;
   return new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, WORLD_CONFIG.avatarHeight, 0.5));
+}
+
+function angleDelta(a = 0, b = 0) {
+  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
+}
+
+function clamp01(value) {
+  return Math.max(0, Math.min(1, Number(value) || 0));
 }

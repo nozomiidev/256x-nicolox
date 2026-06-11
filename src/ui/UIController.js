@@ -1110,6 +1110,7 @@ export class UIController {
       ['Surface', debug.surface || 'floor'],
       ['Overlay', debug.motionOverlay || 'hidden'],
       ['FX', debug.effects || 0],
+      ['Trails', debug.trails || 0],
       ['Footsteps', debug.footsteps || 0],
       ['Assets', state.assets.avatars.length]
     ];

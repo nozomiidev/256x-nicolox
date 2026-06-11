@@ -16,10 +16,14 @@ export class EffectsManager {
     this.renderer = renderer;
     this.scene = renderer.scene;
     this.effects = [];
-    this.stats = { bursts: 0, rings: 0, footsteps: 0 };
+    this.trailGeometry = new THREE.PlaneGeometry(1, 1);
+    this.impactGeometry = new THREE.ConeGeometry(0.045, 0.2, 5, 1);
+    this.stats = { bursts: 0, rings: 0, footsteps: 0, trails: 0, impacts: 0 };
     bus.on('fx:burst', (event) => this.burst(event));
     bus.on('fx:ring', (event) => this.ring(event));
     bus.on('fx:footstep', (event) => this.footstep(event));
+    bus.on('fx:motionTrail', (event) => this.motionTrail(event));
+    bus.on('fx:impact', (event) => this.impact(event));
   }
 
   burst({ position = [0, 0, 0], kind = 'emote', count = 9, color } = {}) {
@@ -97,6 +101,72 @@ export class EffectsManager {
     }
   }
 
+  motionTrail({ position = [0, 0, 0], rotationY = 0, kind = 'motion', intensity = 0.5, color } = {}) {
+    if (this.effects.length > 180) return;
+    this.stats.trails += 1;
+    const safeIntensity = clamp(Number(intensity) || 0.5, 0.15, 1);
+    const tint = color || COLOR_BY_KIND[kind] || COLOR_BY_KIND.motion;
+    const mesh = new THREE.Mesh(
+      this.trailGeometry,
+      new THREE.MeshBasicMaterial({
+        color: tint,
+        transparent: true,
+        opacity: 0.26 + safeIntensity * 0.24,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    mesh.userData.sharedGeometry = true;
+    mesh.position.copy(toVector(position));
+    mesh.rotation.set(0, Math.PI / 2 - rotationY, 0);
+    mesh.scale.set(0.2 + safeIntensity * 0.52, 0.055 + safeIntensity * 0.075, 1);
+    this.scene.add(mesh);
+    this.effects.push({
+      object: mesh,
+      age: 0,
+      life: 0.28 + safeIntensity * 0.2,
+      kind: 'trail',
+      baseScale: mesh.scale.clone(),
+      drift: new THREE.Vector3(0, 0.18 + safeIntensity * 0.12, 0)
+    });
+  }
+
+  impact({ position = [0, 0, 0], rotationY = 0, kind = 'motion', intensity = 0.65, color } = {}) {
+    if (this.effects.length > 180) return;
+    this.stats.impacts += 1;
+    const safeIntensity = clamp(Number(intensity) || 0.65, 0.25, 1);
+    const tint = color || COLOR_BY_KIND[kind] || COLOR_BY_KIND.motion;
+    const origin = toVector(position).add(new THREE.Vector3(0, 0.08, 0));
+    this.ring({ position: origin, kind, color: tint });
+    const count = 3 + Math.round(safeIntensity * 4);
+    for (let i = 0; i < count; i += 1) {
+      const mesh = new THREE.Mesh(
+        this.impactGeometry,
+        new THREE.MeshBasicMaterial({
+          color: tint,
+          transparent: true,
+          opacity: 0.62,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      mesh.userData.sharedGeometry = true;
+      const angle = rotationY + (Math.PI * 2 * i) / count;
+      mesh.position.copy(origin).add(new THREE.Vector3(Math.sin(angle) * 0.08, 0.02, Math.cos(angle) * 0.08));
+      mesh.rotation.set(0.35 + safeIntensity * 0.25, angle, 0);
+      mesh.scale.setScalar(0.8 + safeIntensity * 0.8);
+      this.scene.add(mesh);
+      this.effects.push({
+        object: mesh,
+        age: 0,
+        life: 0.38,
+        kind: 'impact',
+        velocity: new THREE.Vector3(Math.sin(angle) * 0.18, 0.42 + safeIntensity * 0.2, Math.cos(angle) * 0.18)
+      });
+    }
+  }
+
   update(dt) {
     for (let i = this.effects.length - 1; i >= 0; i -= 1) {
       const effect = this.effects[i];
@@ -112,6 +182,14 @@ export class EffectsManager {
       } else if (effect.kind === 'footstep') {
         effect.object.scale.x *= 1 + dt * 0.18;
         effect.object.scale.y *= 1 + dt * 0.08;
+      } else if (effect.kind === 'trail') {
+        effect.object.position.addScaledVector(effect.drift, dt);
+        effect.object.scale.x = effect.baseScale.x * (1 + t * 0.45);
+        effect.object.scale.y = effect.baseScale.y * (1 - t * 0.2);
+      } else if (effect.kind === 'impact') {
+        effect.velocity.y -= 0.8 * dt;
+        effect.object.position.addScaledVector(effect.velocity, dt);
+        effect.object.rotation.x += dt * 1.8;
       }
       const materials = Array.isArray(effect.object.material) ? effect.object.material : [effect.object.material];
       materials.forEach((material) => {
@@ -129,7 +207,11 @@ export class EffectsManager {
       active: this.effects.length,
       footsteps: this.effects.filter((effect) => effect.kind === 'footstep').length,
       particles: this.effects.filter((effect) => effect.kind === 'particle').length,
-      totalFootsteps: this.stats.footsteps
+      trails: this.effects.filter((effect) => effect.kind === 'trail').length,
+      impacts: this.effects.filter((effect) => effect.kind === 'impact').length,
+      totalFootsteps: this.stats.footsteps,
+      totalTrails: this.stats.trails,
+      totalImpacts: this.stats.impacts
     };
   }
 }
@@ -144,8 +226,12 @@ function toVector(value) {
 function disposeObject(object) {
   object.removeFromParent();
   object.traverse((child) => {
-    child.geometry?.dispose?.();
+    if (!child.userData?.sharedGeometry) child.geometry?.dispose?.();
     if (Array.isArray(child.material)) child.material.forEach((material) => material.dispose?.());
     else child.material?.dispose?.();
   });
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
 }
