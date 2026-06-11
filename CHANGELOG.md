@@ -16,6 +16,7 @@
 - Added morph-target expression animation for blink, chat mouth motion, and emote reactions on compatible VRM/FBX/glTF avatars.
 - Reworked the six standard emotes into built-in keyframe motions with distinct root and bone poses.
 - Added Make tab keyframe motion authoring with root motion, bone-pose keys, JSON export/import, and P2P motion playback.
+- Added Make tab Live key capture for converting the current runtime skeleton pose into editable motion keyframes.
 - Added per-motion fade in/out envelopes that blend root motion, bone poses, and rig tuning during playback.
 - Added sparse motion `poseMask` playback so authored actions no longer overwrite unkeyed idle/walk bones.
 - Added Make tab Pose Mask controls for explicit keyed-bone masks, including zero-return limb keys.

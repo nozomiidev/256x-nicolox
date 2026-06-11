@@ -5,6 +5,7 @@ const TMP_EULER = new THREE.Euler();
 const TMP_QUAT = new THREE.Quaternion();
 const TMP_TARGET_QUAT = new THREE.Quaternion();
 const RIG_SCHEMA_VERSION = 1;
+const CAPTURE_EPSILON = 0.001;
 
 export const DEFAULT_RIG_TUNING = {
   armDrop: 1,
@@ -277,6 +278,31 @@ export class RigController {
 
   bone(key) {
     return this.map[key] || null;
+  }
+
+  capturePose() {
+    const pose = Object.fromEntries(RIG_BONE_KEYS.map((key) => [key, { x: 0, y: 0, z: 0 }]));
+    const poseMask = [];
+    let mappedCount = 0;
+    for (const key of RIG_BONE_KEYS) {
+      const bone = this.map[key];
+      const rest = bone ? this.rest.get(bone) : null;
+      if (!bone || !rest) continue;
+      mappedCount += 1;
+      TMP_QUAT.copy(rest).invert().multiply(bone.quaternion);
+      TMP_EULER.setFromQuaternion(TMP_QUAT, 'XYZ');
+      pose[key] = {
+        x: clampNumber(TMP_EULER.x, 0, -1.75, 1.75),
+        y: clampNumber(TMP_EULER.y, 0, -1.75, 1.75),
+        z: clampNumber(TMP_EULER.z, 0, -1.75, 1.75)
+      };
+      if (poseKeyActiveWithEpsilon(pose[key], CAPTURE_EPSILON)) poseMask.push(key);
+    }
+    return {
+      pose,
+      poseMask,
+      mappedCount
+    };
   }
 
   setProfile(profile) {
@@ -669,6 +695,14 @@ function blendTuning(from, to, weight = 1) {
 
 function poseKeyActive(rotation = {}) {
   return Math.abs(Number(rotation.x) || 0) > 0.001 || Math.abs(Number(rotation.y) || 0) > 0.001 || Math.abs(Number(rotation.z) || 0) > 0.001;
+}
+
+function poseKeyActiveWithEpsilon(rotation = {}, epsilon = 0.001) {
+  return (
+    Math.abs(Number(rotation.x) || 0) > epsilon ||
+    Math.abs(Number(rotation.y) || 0) > epsilon ||
+    Math.abs(Number(rotation.z) || 0) > epsilon
+  );
 }
 
 function lerp(a, b, amount) {

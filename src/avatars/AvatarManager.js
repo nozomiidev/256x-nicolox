@@ -119,6 +119,10 @@ export class AvatarManager {
     this.localAvatar?.playDefaultClip();
   }
 
+  captureLocalRuntimeMotionFrame(time = 0) {
+    return this.localAvatar?.captureRuntimeMotionFrame(time) || null;
+  }
+
   setHeldItem(playerId, itemId) {
     return this.avatars.get(playerId)?.setHeldItem(itemId) || 'none';
   }

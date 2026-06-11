@@ -241,6 +241,35 @@ export class PlayerAvatar {
     return this.clipAnimation.play(clip, { loop });
   }
 
+  captureRuntimeMotionFrame(time = 0) {
+    const captured = this.rig.capturePose();
+    const scale = (this.visual.scale.x + this.visual.scale.y + this.visual.scale.z) / 3;
+    return {
+      time: Number(time) || 0,
+      profile: this.rig.profile || 'relaxed',
+      interpolation: 'smooth',
+      event: { effect: 'none', bubble: '' },
+      root: {
+        x: this.visual.position.x,
+        y: this.visual.position.y,
+        z: this.visual.position.z,
+        rotX: this.visual.rotation.x,
+        rotY: this.visual.rotation.y,
+        rotZ: this.visual.rotation.z,
+        scale: Number.isFinite(scale) ? scale : 1
+      },
+      pose: captured.pose,
+      poseMask: captured.poseMask,
+      tuning: { ...this.rig.tuning },
+      capture: {
+        source: 'runtime-bones',
+        mappedCount: captured.mappedCount,
+        assetId: this.asset.id,
+        activeEmote: this.emotes.active || null
+      }
+    };
+  }
+
   setRigProfile(profile) {
     this.rig.setProfile(profile);
   }

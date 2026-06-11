@@ -561,6 +561,21 @@ export class App {
     return motion;
   }
 
+  captureRuntimeMotionFrame(time = 0) {
+    const frame = this.avatars.captureLocalRuntimeMotionFrame(Number(time) || 0);
+    if (!frame) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Runtime pose unavailable' });
+      return null;
+    }
+    const motion = this.motionStudio.addFrame(frame);
+    this.refreshMotionPathPreview(frame.time);
+    this.bus.emit('ui:toast', {
+      tone: 'good',
+      message: `Runtime pose captured / ${frame.poseMask?.length || 0} bones`
+    });
+    return { motion, frame };
+  }
+
   updateMotionFrame(index, frame) {
     const motion = this.motionStudio.updateFrame(index, frame);
     this.refreshMotionPathPreview(frame?.time);
