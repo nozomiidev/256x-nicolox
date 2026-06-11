@@ -3,6 +3,7 @@
 ## 0.2.0 - 2026-06-10
 
 - Expanded bundled 256fes avatar samples to 10 entries across VRM, FBX, and GLB.
+- Added session-only ZIP avatar import for BOOTH-style packs containing VRM, GLB, glTF, or FBX files.
 - Added runtime rig inspection, skinning diagnostics, saved rig presets, and skeleton overlay support.
 - Added mapped local XYZ rig-axis overlays for runtime bone orientation debugging.
 - Added a 3D skin-weight heatmap overlay for inspecting skinned mesh vertex influence strength.

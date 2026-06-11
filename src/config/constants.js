@@ -14,6 +14,8 @@ export const DEFAULT_PLAYER = {
 
 export const PERFORMANCE_BUDGET = {
   maxLocalAssetBytes: 8 * 1024 * 1024,
+  maxLocalZipEntries: 512,
+  maxLocalZipExtractedBytes: 24 * 1024 * 1024,
   maxRemoteAssetBytes: 4 * 1024 * 1024,
   softTriangleLimitAvatar: 2500,
   transformHz: 12,

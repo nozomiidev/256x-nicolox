@@ -47,6 +47,7 @@ Development server:
 - Render quality select updates Debug values
 - Debug reports local physics surface as floor, air, or a named static box
 - Static box physics supports walkable tops, side push-out, and falling off platforms
+- ZIP avatar import UI was verified on `http://127.0.0.1:5173/?zip-import-ui-check`: the drop zone accept list is `.glb,.gltf,.vrm,.fbx,.zip`, the visible label includes `ZIP`, 10 bundled avatar cards still render, and current-page console errors were empty
 - Motion JSON paste/import/play path works
 - Bone pose keyframes can be captured from the Make tab and replayed as authored motion
 - Make tab exposes 45 XYZ controls for hips, spine, head, arms, hands, legs, and feet

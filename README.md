@@ -17,7 +17,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
   - `Basic figure 241 tris` GLB converted from OBJ.
   - `Basic mesh 186 tris` GLB converted from OBJ.
   - `Free LP Fishbowl` glTF prop.
-- Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, nameplate, chat log, overhead bubbles, player list, score, debug stats.
+- Avatar selection, local GLB/glTF/VRM/FBX drag-and-drop, BOOTH-style ZIP pack import, nameplate, chat log, overhead bubbles, player list, score, debug stats.
 - Six built-in keyframe emotes for every model: wave, clap, jump, sit, dance, point. Bone-rigged avatars use keyed head/spine/arm/leg poses; static avatars use root motion fallback.
 - Rig tab with humanoid bone mapping, manual retarget overrides, skeleton, rig-axis, and skin-weight heatmap overlays, procedural bone animation tuning, gait controls for stride/knee/foot/hip/body lean, skinning/weight diagnostics, material mode and texture diagnostics, expression morph diagnostics, animation clip semantic mapping, embedded-clip Preview/Loop/Auto workbench, embedded clip-to-Make baking, and per-avatar local rig preset save/reset/export.
 - Make tab for keyframe-style motion authoring: load editable versions of the six built-in emotes, start from reusable XYZ pose presets, polish sparse motions with additive arcs/counter-motion, generate arm/leg IK Assist reach poses with a 3D target overlay, key held-item action poses, capture root position, facing, center-of-mass bounce, scale, current rig tuning, sparse humanoid XYZ pose masks, live runtime skeleton poses and short Live Take recordings, per-key interpolation curves, per-motion fade in/out envelopes, and per-key FX/bubble markers into a reusable JSON motion, mirror/reset poses, select/load/update/duplicate/remove keyframes, snap or nudge selected keys on an FPS frame grid, bake the current motion into budget-aware dense editable grid keys, undo/redo draft edits, inspect a dope-sheet key timeline, scrub a timeline preview, show 3D root/path and onion-skin pose overlays, inspect frame/channel/network budgets, save/play/load/delete local motion library entries, turn a saved motion into an Action Macro draft, paste/import motion JSON, preview locally, and sync over P2P as an emote payload.
@@ -79,7 +79,9 @@ See `CHANGELOG.md` for the v0.2.0 release notes.
 
 ## Add Assets
 
-Add runtime files under:
+For quick local testing, drag a `.glb`, `.gltf`, `.vrm`, `.fbx`, or `.zip` onto the avatar drop zone. ZIP imports are session-only: the browser scans for the best supported model file, patches relative glTF resources to object URLs, resolves FBX texture references by path/basename, enforces zip entry/extracted-size budgets, and does not persist or redistribute the dropped files.
+
+For bundled assets, add runtime files under:
 
 - `public/assets/avatars`
 - `public/assets/worlds`

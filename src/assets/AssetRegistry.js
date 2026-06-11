@@ -49,18 +49,20 @@ export class AssetRegistry {
     return this.emotes.get(id);
   }
 
-  registerTemporaryAvatar(file, objectUrl) {
+  registerTemporaryAvatar(file, objectUrl, options = {}) {
     const id = `local-${Date.now().toString(36)}`;
+    const format = options.format || file.name.split('.').pop().toLowerCase();
+    const name = options.name || file.name.replace(/\.(glb|gltf|vrm|fbx)$/i, '');
     const asset = {
       id,
-      name: file.name.replace(/\.(glb|gltf|vrm|fbx)$/i, ''),
+      name,
       type: 'avatar',
-      format: file.name.split('.').pop().toLowerCase(),
+      format,
       url: objectUrl,
       author: 'Local drop',
       license: 'Local session only',
-      source: 'local-file',
-      tags: ['local', 'temporary'],
+      source: options.source || 'local-file',
+      tags: ['local', 'temporary', ...(options.tags || [])],
       thumbnail: null,
       scale: 1,
       rotationOffset: [0, 0, 0],
@@ -69,7 +71,7 @@ export class AssetRegistry {
       emotes: ['wave', 'clap', 'jump', 'sit', 'dance', 'point'],
       polycount: null,
       textureSize: null,
-      files: [file.name],
+      files: options.files || [file.name],
       material: { baseColor: '#e7c66a', accentColor: '#2f3142' },
       rig: {
         profile: 'relaxed',
@@ -87,7 +89,7 @@ export class AssetRegistry {
           idle: 1
         }
       },
-      conversionNotes: 'Loaded from a local browser object URL. Not persisted.',
+      conversionNotes: options.conversionNotes || 'Loaded from a local browser object URL. Not persisted.',
       redistribution: 'Not redistributed.',
       notes: 'Temporary avatar disappears on reload.'
     };

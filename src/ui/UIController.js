@@ -226,8 +226,8 @@ export class UIController {
         </div>
         <div id="avatar-list" class="avatar-list"></div>
         <label id="drop-zone" class="drop-zone">
-          <input id="avatar-file" type="file" accept=".glb,.gltf,.vrm,.fbx" />
-          <span>Drop GLB / glTF / VRM / FBX</span>
+          <input id="avatar-file" type="file" accept=".glb,.gltf,.vrm,.fbx,.zip" />
+          <span>Drop GLB / glTF / VRM / FBX / ZIP</span>
         </label>
         <p id="error-line" class="inline-error"></p>
       </section>
