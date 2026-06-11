@@ -7,7 +7,8 @@ import { ChatManager } from '../chat/ChatManager.js';
 import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
 import { builtInMotionForEmote } from '../emotes/builtinMotions.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
-import { MotionStudio, sampleMotion } from '../emotes/MotionStudio.js';
+import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
+import { MotionStudio, resampleMotionToFrameGrid, sampleMotion } from '../emotes/MotionStudio.js';
 import { ActionMacroStudio, createActionMacroDraft, normalizeActionMacro } from '../game/ActionMacroStudio.js';
 import { WorldInteractions } from '../game/WorldInteractions.js';
 import { NetworkAdapter } from '../network/NetworkAdapter.js';
@@ -581,6 +582,28 @@ export class App {
   removeMotionFrame(index) {
     const motion = this.motionStudio.removeFrame(index);
     this.refreshMotionPathPreview(motion.frames[Math.min(index, motion.frames.length - 1)]?.time);
+    return motion;
+  }
+
+  bakeMotionToFrameGrid(frameRate) {
+    const source = this.motionStudio.getMotion();
+    let motion = resampleMotionToFrameGrid(source, frameRate, 16);
+    let budget = analyzeMotionBudget(motion);
+    for (let maxFrames = 15; budget.networkUsage > 0.9 && maxFrames >= 4; maxFrames -= 1) {
+      const candidate = resampleMotionToFrameGrid(source, frameRate, maxFrames);
+      const candidateBudget = analyzeMotionBudget(candidate);
+      if (candidateBudget.networkUsage <= budget.networkUsage) {
+        motion = candidate;
+        budget = candidateBudget;
+      }
+      if (candidateBudget.networkUsage <= 0.9) break;
+    }
+    motion = this.motionStudio.loadMotion(motion);
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', {
+      tone: 'good',
+      message: `Motion baked to ${motion.frames.length} keys / P2P ${Math.round(budget.networkUsage * 100)}%`
+    });
     return motion;
   }
 

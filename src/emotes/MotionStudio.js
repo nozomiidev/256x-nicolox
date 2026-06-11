@@ -3,6 +3,7 @@ import { DEFAULT_RIG_TUNING, normalizeRigTuning } from '../avatars/RigController
 const STORAGE_KEY = '256x:motion-draft';
 const LIBRARY_KEY = '256x:motion-library';
 const MOTION_VERSION = 1;
+const MOTION_FRAME_LIMIT = 16;
 export const MOTION_INTERPOLATION_MODES = ['smooth', 'linear', 'ease-in', 'ease-out', 'hold', 'snap'];
 export const MOTION_EVENT_EFFECTS = ['none', 'emote', 'motion', 'equip', 'coin', 'switch', 'prop', 'near'];
 export const DEFAULT_MOTION_TRANSITION = {
@@ -124,6 +125,14 @@ export class MotionStudio {
     if (motion.frames.length <= 1) return motion;
     motion.frames.splice(index, 1);
     this.motion = normalizeMotion(motion);
+    this.recordHistory(previous);
+    this.save();
+    return this.getMotion();
+  }
+
+  bakeToFrameGrid(frameRate = 12) {
+    const previous = this.captureHistory();
+    this.motion = resampleMotionToFrameGrid(this.getMotion(), frameRate);
     this.recordHistory(previous);
     this.save();
     return this.getMotion();
@@ -302,8 +311,35 @@ export function normalizeMotion(motion = {}) {
     duration,
     loop: Boolean(motion.loop),
     transition: normalizeTransition(motion.transition),
-    frames: normalizedFrames.slice(0, 16)
+    frames: normalizedFrames.slice(0, MOTION_FRAME_LIMIT)
   };
+}
+
+export function resampleMotionToFrameGrid(motion = {}, frameRate = 12, maxFrames = MOTION_FRAME_LIMIT) {
+  const normalized = normalizeMotion(motion);
+  const duration = Math.max(0.25, Number(normalized.duration) || 2.4);
+  const times = frameGridTimes(duration, frameRate, maxFrames);
+  const frames = times.map((time) => {
+    const sample = sampleMotion(normalized, time).frame;
+    return normalizeFrame(
+      {
+        ...sample,
+        time,
+        interpolation: 'linear',
+        event: { effect: 'none', bubble: '' },
+        root: { ...sample.root },
+        pose: clonePose(sample.pose),
+        poseMask: [...(sample.poseMask || [])],
+        tuning: { ...sample.tuning }
+      },
+      duration
+    );
+  });
+  preserveFrameEvents(normalized.frames, frames);
+  return normalizeMotion({
+    ...normalized,
+    frames
+  });
 }
 
 export function normalizeFrame(frame = {}, duration = 2.4) {
@@ -393,6 +429,62 @@ function isPoseActive(rotation = {}) {
 
 function mergePoseMasks(a = [], b = []) {
   return [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].filter((key) => MOTION_POSE_KEYS.includes(key)))];
+}
+
+function frameGridTimes(duration, frameRate = 12, maxFrames = MOTION_FRAME_LIMIT) {
+  const safeDuration = clampNumber(duration, 2.4, 0.25, 12);
+  const safeFps = clampNumber(Math.round(Number(frameRate) || 12), 12, 4, 60);
+  const safeMax = clampNumber(Math.round(Number(maxFrames) || MOTION_FRAME_LIMIT), MOTION_FRAME_LIMIT, 2, MOTION_FRAME_LIMIT);
+  const frameCount = Math.max(1, Math.ceil(safeDuration * safeFps));
+  const stride = Math.max(1, Math.ceil(frameCount / Math.max(1, safeMax - 1)));
+  const times = [];
+  for (let frame = 0; frame <= frameCount; frame += stride) {
+    times.push(roundFrameTime(Math.min(safeDuration, frame / safeFps)));
+  }
+  const last = times[times.length - 1];
+  if (Math.abs(last - safeDuration) > 0.001) times.push(roundFrameTime(safeDuration));
+  const unique = [...new Set(times)].sort((a, b) => a - b);
+  while (unique.length > safeMax) unique.splice(Math.max(1, unique.length - 2), 1);
+  if (unique[0] !== 0) unique.unshift(0);
+  unique[unique.length - 1] = roundFrameTime(safeDuration);
+  return unique;
+}
+
+function preserveFrameEvents(sourceFrames = [], targetFrames = []) {
+  sourceFrames.forEach((source) => {
+    if (!hasFrameEvent(source)) return;
+    const target = nearestFrameByTime(targetFrames, source.time);
+    if (!target) return;
+    target.event = mergeFrameEvent(target.event, source.event);
+  });
+}
+
+function nearestFrameByTime(frames = [], time = 0) {
+  let nearest = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  frames.forEach((frame) => {
+    const distance = Math.abs((Number(frame.time) || 0) - (Number(time) || 0));
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      nearest = frame;
+    }
+  });
+  return nearest;
+}
+
+function hasFrameEvent(frame = {}) {
+  return Boolean(frame.event?.bubble || (frame.event?.effect && frame.event.effect !== 'none'));
+}
+
+function mergeFrameEvent(target = {}, source = {}) {
+  return normalizeFrameEvent({
+    effect: source.effect && source.effect !== 'none' ? source.effect : target.effect,
+    bubble: source.bubble || target.bubble
+  });
+}
+
+function roundFrameTime(value) {
+  return Number((Number(value) || 0).toFixed(3));
 }
 
 function lerpPose(a = {}, b = {}, alpha) {

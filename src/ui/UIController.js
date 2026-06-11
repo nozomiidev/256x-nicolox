@@ -130,6 +130,7 @@ export class UIController {
       motionSnapKey: this.root.querySelector('#motion-snap-key'),
       motionNudgeKeyBack: this.root.querySelector('#motion-nudge-key-back'),
       motionNudgeKeyForward: this.root.querySelector('#motion-nudge-key-forward'),
+      motionBakeGrid: this.root.querySelector('#motion-bake-grid'),
       motionPathPreview: this.root.querySelector('#motion-path-preview'),
       motionOnionSkin: this.root.querySelector('#motion-onion-skin'),
       motionBudget: this.root.querySelector('#motion-budget'),
@@ -418,6 +419,7 @@ export class UIController {
             <button id="motion-snap-key" type="button">Snap key</button>
             <button id="motion-nudge-key-back" type="button">Key -1</button>
             <button id="motion-nudge-key-forward" type="button">Key +1</button>
+            <button id="motion-bake-grid" type="button">Bake grid</button>
           </div>
           <div id="motion-dopesheet" class="motion-dopesheet" aria-label="Motion dope sheet"></div>
           <label class="toggle-row">
@@ -688,6 +690,7 @@ export class UIController {
     this.nodes.motionSnapKey.addEventListener('click', () => this.snapSelectedMotionFrameToGrid());
     this.nodes.motionNudgeKeyBack.addEventListener('click', () => this.shiftSelectedMotionFrame(-1));
     this.nodes.motionNudgeKeyForward.addEventListener('click', () => this.shiftSelectedMotionFrame(1));
+    this.nodes.motionBakeGrid.addEventListener('click', () => this.bakeMotionToGrid());
     this.nodes.motionPathPreview.addEventListener('change', () => {
       this.app.setMotionPathPreview(this.nodes.motionPathPreview.checked);
     });
@@ -1510,6 +1513,15 @@ export class UIController {
     this.setMotionEditorTime(target);
     this.renderMotion(true);
     this.toast(message, 'neutral');
+  }
+
+  bakeMotionToGrid() {
+    const motion = this.app.bakeMotionToFrameGrid?.(Number(this.readMotionFrameRate()));
+    if (!motion?.frames?.length) return;
+    this.selectedMotionFrameIndex = 0;
+    this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false });
+    this.setMotionEditorTime(0);
+    this.renderMotion(true);
   }
 
   renderMotion(force = false) {
