@@ -34,6 +34,7 @@
 - Added a local motion library for saving, loading, and deleting authored motion drafts.
 - Added Motion Library Play and Macro actions so saved motions can be replayed or turned into Action Macro drafts.
 - Added Action Macros that package motion drafts with VFX, held item changes, bubbles, local storage, and P2P replay.
+- Added Action Macro JSON package copy/load support for portable UGC action sharing.
 - Added held item attachments, action VFX, render quality profiles, material repair, and manifest-driven world objects.
 - Added walkable static-box physics, side push-out, landing feedback, and Debug surface reporting.
 - Added a glTF SpecGloss-to-standard-PBR repair workflow and converted the bundled fishbowl prop.

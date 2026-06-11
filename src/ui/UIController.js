@@ -153,6 +153,7 @@ export class UIController {
       actionBubble: this.root.querySelector('#action-bubble'),
       actionEffect: this.root.querySelector('#action-effect'),
       actionHeldItem: this.root.querySelector('#action-held-item'),
+      actionJsonInput: this.root.querySelector('#action-json-input'),
       actionLibrary: this.root.querySelector('#action-library'),
       undoMotion: this.root.querySelector('#undo-motion'),
       redoMotion: this.root.querySelector('#redo-motion'),
@@ -537,6 +538,7 @@ export class UIController {
                 <option value="coin">Coin pop</option>
                 <option value="switch">Switch flash</option>
                 <option value="prop">Prop inspect</option>
+                <option value="near">Near pulse</option>
               </select>
             </label>
             <label class="field">
@@ -550,7 +552,13 @@ export class UIController {
             <button id="run-action-draft">Run draft</button>
             <button id="save-action-macro">Save macro</button>
             <button id="reset-action-fields">Clear</button>
+            <button id="copy-action-json">Copy JSON</button>
+            <button id="load-action-json">Load JSON</button>
           </div>
+          <label class="field">
+            <span>Action JSON</span>
+            <textarea id="action-json-input" spellcheck="false" placeholder="Paste action macro JSON"></textarea>
+          </label>
           <div id="action-library" class="motion-library"></div>
           <div id="motion-frames" class="motion-frames"></div>
         </div>
@@ -767,6 +775,14 @@ export class UIController {
       this.nodes.actionEffect.value = 'motion';
       this.nodes.actionHeldItem.value = this.store.get().localPlayer?.heldItemId || 'none';
       this.renderActionMacros(true);
+    });
+    this.root.querySelector('#copy-action-json').addEventListener('click', () => this.copyActionJson());
+    this.root.querySelector('#load-action-json').addEventListener('click', () => {
+      this.runAction(() => {
+        const result = this.app.importActionMacroJson(this.nodes.actionJsonInput.value);
+        if (result?.macro) this.loadActionMacroIntoInputs(result.macro);
+        this.renderActionMacros(true);
+      });
     });
     this.root.querySelector('#copy-signal').addEventListener('click', () => this.copySignal());
     this.root.querySelector('#clear-signal').addEventListener('click', () => {
@@ -1764,13 +1780,21 @@ export class UIController {
     this.nodes.actionLibrary.replaceChildren(
       ...library.map((macro) => {
         const row = document.createElement('div');
-        row.className = 'motion-library-row';
+        row.className = 'motion-library-row has-action-actions';
         const meta = document.createElement('span');
         meta.textContent = `${macro.name} / ${macro.effect} / ${macro.heldItemId}`;
         const run = document.createElement('button');
         run.type = 'button';
         run.textContent = 'Run';
         run.addEventListener('click', () => this.app.runSavedActionMacro(macro.id));
+        const load = document.createElement('button');
+        load.type = 'button';
+        load.textContent = 'Load';
+        load.addEventListener('click', () => this.loadActionMacroIntoInputs(macro));
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.textContent = 'Copy';
+        copy.addEventListener('click', () => this.copyActionJson(macro));
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.textContent = 'Delete';
@@ -1778,7 +1802,7 @@ export class UIController {
           this.app.deleteActionMacro(macro.id);
           this.renderActionMacros(true);
         });
-        row.append(meta, run, remove);
+        row.append(meta, run, load, copy, remove);
         return row;
       })
     );
@@ -1841,6 +1865,21 @@ export class UIController {
     this.renderMotion(true);
     this.renderActionMacros(true);
     this.toast('Motion ready for macro', 'good');
+  }
+
+  loadActionMacroIntoInputs(macro) {
+    if (!macro) return;
+    this.nodes.actionName.value = macro.name || 'Action macro';
+    this.nodes.actionBubble.value = macro.bubble || '';
+    this.nodes.actionEffect.value = macro.effect || 'motion';
+    this.nodes.actionHeldItem.value = macro.heldItemId || this.store.get().localPlayer?.heldItemId || 'none';
+    if (macro.motion) {
+      const motion = this.app.importMotionDraft?.(JSON.stringify(macro.motion));
+      this.selectedMotionFrameIndex = 0;
+      this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false });
+      this.renderMotion(true);
+    }
+    this.toast('Action macro loaded into editor', 'good');
   }
 
   formatBytes(bytes) {
@@ -2094,6 +2133,13 @@ export class UIController {
     const text = this.app.exportMotionDraft?.();
     if (!text) return;
     await this.copyText(text, 'Motion JSON copied');
+  }
+
+  async copyActionJson(macro = null) {
+    const text = macro ? this.app.exportActionMacro?.(macro) : this.app.exportActionMacroDraft?.(this.actionMacroFromInputs());
+    if (!text) return;
+    if (this.nodes.actionJsonInput) this.nodes.actionJsonInput.value = text;
+    await this.copyText(text, 'Action JSON copied');
   }
 
   async copyText(text, successMessage) {

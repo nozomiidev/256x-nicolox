@@ -82,6 +82,7 @@ Production preview:
 - Make tab frame event marker was verified by saving a `motion` FX plus bubble, replaying, exporting JSON, and checking Motion Budget event count with no console errors
 - Make tab Motion Budget panel was verified in production preview and updated after pose/keyframe edits with no console errors
 - Motion Library reuse was verified on `http://127.0.0.1:5173/?library-reuse-check`: saving `Dance editable` created a row with `Play`, `Macro`, `Load`, and `Delete`, `Play` showed `Motion: Dance editable`, `Macro` filled the Action Macro form with `Dance editable` and `motion`, and current-page console errors were empty
+- Action Macro JSON packages were verified on `http://127.0.0.1:5173/?action-json-check`: `Copy JSON` wrote a `256x.actionMacro` package with motion frames into `Action JSON`, `Load JSON` saved a `JSON action smoke` macro row with `Run`, `Load`, `Copy`, and `Delete`, saved-row `Copy` rewrote the package, saved-row `Load` restored the macro form and motion draft, and current-page console errors were empty
 - Rig tab Retarget Map was verified on `http://127.0.0.1:5173/?rig-retarget-check`: 15 slots rendered, a temporary `rightHand -> Head` override showed as 1 manual mapping, reset returned to 0 manual mappings, and current-page console errors were empty
 
 ## P2P Smoke

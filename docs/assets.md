@@ -96,7 +96,7 @@ Playback interpolates these frames and applies them through the same avatar/emot
 
 ## Action Macros
 
-Action Macros package the current motion draft with an effect kind, held item choice, and optional overhead bubble. The UI can run a draft immediately, save it to localStorage, run a saved macro, or delete it. Execution uses the same avatar/emote path as authored motions and sends a sanitized `action` network message so peers can replay the motion, held item change, bubble, and VFX without needing a backend.
+Action Macros package the current motion draft with an effect kind, held item choice, and optional overhead bubble. The UI can run a draft immediately, copy/load a `256x.actionMacro` JSON package, save it to localStorage, run a saved macro, load a saved macro back into the editor, copy a saved macro, or delete it. Execution uses the same avatar/emote path as authored motions and sends a sanitized `action` network message so peers can replay the motion, held item change, bubble, and VFX without needing a backend.
 
 ## Format Repair
 

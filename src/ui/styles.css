@@ -921,6 +921,10 @@ textarea {
   grid-template-columns: minmax(0, 1fr) repeat(4, 56px);
 }
 
+.motion-library-row.has-action-actions {
+  grid-template-columns: minmax(0, 1fr) repeat(4, 56px);
+}
+
 .clip-workbench-list {
   display: grid;
   gap: 6px;

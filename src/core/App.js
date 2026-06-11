@@ -411,25 +411,51 @@ export class App {
   }
 
   saveActionMacroDraft(options = {}) {
-    const local = this.store.get().localPlayer;
-    const macro = createActionMacroDraft({
-      ...options,
-      motion: this.motionStudio.getMotion(),
-      heldItemId: options.heldItemId || local.heldItemId || 'none'
-    });
+    const macro = this.createActionMacroPayload(options);
     const library = this.actionMacros.save(macro);
     this.bus.emit('ui:toast', { tone: 'good', message: 'Action macro saved' });
     return library;
   }
 
   runActionMacroDraft(options = {}) {
+    const macro = this.createActionMacroPayload(options);
+    return this.runActionMacro(macro);
+  }
+
+  createActionMacroPayload(options = {}) {
     const local = this.store.get().localPlayer;
-    const macro = createActionMacroDraft({
+    return createActionMacroDraft({
       ...options,
       motion: this.motionStudio.getMotion(),
       heldItemId: options.heldItemId || local.heldItemId || 'none'
     });
-    return this.runActionMacro(macro);
+  }
+
+  exportActionMacroDraft(options = {}) {
+    return this.exportActionMacro(this.createActionMacroPayload(options));
+  }
+
+  exportActionMacro(action) {
+    const macro = normalizeActionMacro(action);
+    return JSON.stringify(
+      {
+        type: '256x.actionMacro',
+        version: 1,
+        app: '256x-nicolox',
+        exportedAt: new Date().toISOString(),
+        action: macro
+      },
+      null,
+      2
+    );
+  }
+
+  importActionMacroJson(text) {
+    const parsed = JSON.parse(String(text || ''));
+    const macro = normalizeActionMacro(parsed?.action || parsed);
+    const library = this.actionMacros.save(macro);
+    this.bus.emit('ui:toast', { tone: 'good', message: 'Action JSON loaded' });
+    return { macro, library };
   }
 
   listActionMacros() {
