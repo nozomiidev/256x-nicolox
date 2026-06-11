@@ -27,6 +27,7 @@
 - Added Make tab IK Assist for generating arm/leg reach, hold, point, plant, and kick pose keys from lightweight limb targets.
 - Added a 3D IK target overlay so Make tab limb targets are visible in the avatar-local editor space.
 - Added held-item pose key presets for coin, wand, tile, and brush actions that combine equipment, IK, root/body pose, frame FX, and Action Macro metadata.
+- Added held-item action clip generation so coin, wand, tile, and brush can load multi-key anticipation/action/follow-through/return motions into the Make tab.
 - Added a Make tab dope-sheet key timeline with clickable key selection, event markers, and pose-density markers.
 - Added Make tab FPS frame-grid timing controls for timeline stepping, selected-key snapping, and one-frame key nudging.
 - Added Make tab budget-aware frame-grid baking to resample authored motions into dense editable keyframes while preserving event markers.

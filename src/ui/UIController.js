@@ -5,7 +5,7 @@ import { RIG_BONE_KEYS } from '../avatars/RigController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { BUILTIN_MOTION_IDS } from '../emotes/builtinMotions.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
-import { getHeldItemPosePreset } from '../emotes/HeldItemPoses.js';
+import { createHeldItemActionMotion, getHeldItemPosePreset } from '../emotes/HeldItemPoses.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
 import { DEFAULT_MOTION_TRANSITION, MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
 import { IK_LIMBS, IK_POSE_PRESETS, solveIKPose } from '../emotes/PoseIK.js';
@@ -165,6 +165,7 @@ export class UIController {
       actionEffect: this.root.querySelector('#action-effect'),
       actionHeldItem: this.root.querySelector('#action-held-item'),
       applyHeldItemPose: this.root.querySelector('#apply-held-item-pose'),
+      applyHeldItemClip: this.root.querySelector('#apply-held-item-clip'),
       actionJsonInput: this.root.querySelector('#action-json-input'),
       actionLibrary: this.root.querySelector('#action-library'),
       undoMotion: this.root.querySelector('#undo-motion'),
@@ -586,6 +587,7 @@ export class UIController {
           </div>
           <div class="rig-actions">
             <button id="apply-held-item-pose" type="button">Item pose key</button>
+            <button id="apply-held-item-clip" type="button">Item action clip</button>
             <button id="run-action-draft">Run draft</button>
             <button id="save-action-macro">Save macro</button>
             <button id="reset-action-fields">Clear</button>
@@ -810,6 +812,7 @@ export class UIController {
       });
     });
     this.nodes.applyHeldItemPose.addEventListener('click', () => this.applyHeldItemPose());
+    this.nodes.applyHeldItemClip.addEventListener('click', () => this.applyHeldItemActionClip());
     this.root.querySelector('#run-action-draft').addEventListener('click', () => {
       this.app.runActionMacroDraft(this.actionMacroFromInputs());
       this.renderActionMacros(true);
@@ -2124,12 +2127,7 @@ export class UIController {
       return null;
     }
 
-    this.nodes.actionHeldItem.value = preset.heldItemId;
-    if (this.nodes.heldItem) this.nodes.heldItem.value = preset.heldItemId;
-    if (this.store.get().localPlayer?.heldItemId !== preset.heldItemId) this.app.setHeldItem(preset.heldItemId);
-    if (!this.nodes.actionName.value.trim()) this.nodes.actionName.value = preset.actionName || preset.label;
-    if (!this.nodes.actionBubble.value.trim()) this.nodes.actionBubble.value = preset.bubble || '';
-    this.nodes.actionEffect.value = preset.effect || 'motion';
+    this.syncHeldItemActionFields(preset, { fillOnly: true });
     if (this.nodes.motionEventEffect) this.nodes.motionEventEffect.value = preset.effect || 'none';
     if (this.nodes.motionEventBubble && !this.nodes.motionEventBubble.value.trim()) this.nodes.motionEventBubble.value = preset.bubble || '';
     this.applyRootPatch(preset.root);
@@ -2157,6 +2155,39 @@ export class UIController {
     this.renderActionMacros(true);
     this.toast(`${preset.label} keyed`, 'good');
     return preset;
+  }
+
+  applyHeldItemActionClip() {
+    const heldItemId = this.nodes.actionHeldItem.value || this.nodes.heldItem.value || 'none';
+    const preset = getHeldItemPosePreset(heldItemId);
+    const motion = createHeldItemActionMotion(heldItemId);
+    if (!preset || !motion) {
+      this.toast(heldItemId === 'none' ? 'Choose a held item first' : 'No item action clip for this item', 'bad');
+      return null;
+    }
+
+    this.syncHeldItemActionFields(preset, { fillOnly: false });
+    const loaded = this.app.importMotionDraft?.(JSON.stringify(motion));
+    if (!loaded?.frames?.length) return null;
+    this.selectedMotionFrameIndex = 0;
+    this.loadMotionFrameIntoInputs(0, loaded, { render: false, toast: false, force: true });
+    this.setMotionEditorTime(0);
+    this.setIKControls(preset.ik);
+    this.previewIKTarget();
+    this.renderMotion(true);
+    this.renderActionMacros(true);
+    this.toast(`${motion.name} loaded`, 'good');
+    return loaded;
+  }
+
+  syncHeldItemActionFields(preset, { fillOnly = true } = {}) {
+    if (!preset) return;
+    this.nodes.actionHeldItem.value = preset.heldItemId;
+    if (this.nodes.heldItem) this.nodes.heldItem.value = preset.heldItemId;
+    if (this.store.get().localPlayer?.heldItemId !== preset.heldItemId) this.app.setHeldItem(preset.heldItemId);
+    if (!fillOnly || !this.nodes.actionName.value.trim()) this.nodes.actionName.value = preset.actionName || preset.label;
+    if (!fillOnly || !this.nodes.actionBubble.value.trim()) this.nodes.actionBubble.value = preset.bubble || '';
+    this.nodes.actionEffect.value = preset.effect || 'motion';
   }
 
   applyRootPatch(root = {}) {
