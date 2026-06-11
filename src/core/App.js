@@ -8,7 +8,7 @@ import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
 import { builtInMotionForEmote } from '../emotes/builtinMotions.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
-import { MotionStudio, resampleMotionToFrameGrid, sampleMotion } from '../emotes/MotionStudio.js';
+import { MOTION_POSE_KEYS, MotionStudio, resampleMotionToFrameGrid, sampleMotion } from '../emotes/MotionStudio.js';
 import { ActionMacroStudio, createActionMacroDraft, normalizeActionMacro } from '../game/ActionMacroStudio.js';
 import { WorldInteractions } from '../game/WorldInteractions.js';
 import { NetworkAdapter } from '../network/NetworkAdapter.js';
@@ -53,6 +53,7 @@ export class App {
     this.frames = 0;
     this.fpsLast = performance.now();
     this.fps = 0;
+    this.liveTakeRecording = false;
   }
 
   async start() {
@@ -602,6 +603,63 @@ export class App {
 
   bakeMotionToFrameGrid(frameRate) {
     const source = this.motionStudio.getMotion();
+    let { motion, budget } = this.fitMotionToActionBudget(source, frameRate);
+    motion = this.motionStudio.loadMotion(motion);
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', {
+      tone: 'good',
+      message: `Motion baked to ${motion.frames.length} keys / P2P ${Math.round(budget.networkUsage * 100)}%`
+    });
+    return motion;
+  }
+
+  async recordRuntimeMotionTake({ duration, frameRate } = {}) {
+    if (this.liveTakeRecording) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Live take already recording' });
+      return null;
+    }
+    this.liveTakeRecording = true;
+    const source = this.motionStudio.getMotion();
+    const takeDuration = clampNumber(duration, source.duration || 1.5, 0.25, 4);
+    const fps = clampNumber(Math.round(frameRate || 12), 12, 4, 60);
+    const sampleTimes = liveTakeSampleTimes(takeDuration, fps, 16);
+    this.bus.emit('ui:toast', { tone: 'neutral', message: `Live take recording ${sampleTimes.length} keys` });
+    const startedAt = performance.now();
+    const frames = [];
+    try {
+      for (const time of sampleTimes) {
+        await waitUntilElapsed(startedAt, time);
+        const frame = this.avatars.captureLocalRuntimeMotionFrame(time);
+        if (frame) frames.push(frame);
+      }
+      if (!frames.length) {
+        this.bus.emit('ui:toast', { tone: 'bad', message: 'Live take unavailable' });
+        return null;
+      }
+      const sourceFrames = hasActiveMotionPose(frames) || !hasActiveMotionPose(source.frames) ? frames : sampleMotionTakeFrames(source, sampleTimes);
+      const captureSource = sourceFrames === frames ? 'runtime' : 'motion-sampler';
+      const take = {
+        ...source,
+        id: `live-take-${Date.now().toString(36)}`,
+        name: `Live take ${takeDuration.toFixed(2)}s`,
+        duration: takeDuration,
+        loop: false,
+        frames: sourceFrames
+      };
+      let { motion, budget } = this.fitMotionToActionBudget(take, fps);
+      motion = this.motionStudio.loadMotion(motion);
+      this.refreshMotionPathPreview(0);
+      this.bus.emit('ui:toast', {
+        tone: 'good',
+        message: `Live take ${motion.frames.length} keys / P2P ${Math.round(budget.networkUsage * 100)}%${captureSource === 'motion-sampler' ? ' / sampled draft pose' : ''}`
+      });
+      return { motion, budget, capturedFrames: frames.length, captureSource };
+    } finally {
+      this.liveTakeRecording = false;
+    }
+  }
+
+  fitMotionToActionBudget(source, frameRate) {
     let motion = resampleMotionToFrameGrid(source, frameRate, 16);
     let budget = analyzeMotionBudget(motion);
     for (let maxFrames = 15; budget.networkUsage > 0.9 && maxFrames >= 4; maxFrames -= 1) {
@@ -613,13 +671,7 @@ export class App {
       }
       if (candidateBudget.networkUsage <= 0.9) break;
     }
-    motion = this.motionStudio.loadMotion(motion);
-    this.refreshMotionPathPreview(0);
-    this.bus.emit('ui:toast', {
-      tone: 'good',
-      message: `Motion baked to ${motion.frames.length} keys / P2P ${Math.round(budget.networkUsage * 100)}%`
-    });
-    return motion;
+    return { motion, budget };
   }
 
   resetMotionDraft() {
@@ -871,4 +923,78 @@ export class App {
       speed: event.speed || 0
     });
   }
+}
+
+function liveTakeSampleTimes(duration, frameRate = 12, maxFrames = 16) {
+  const safeDuration = clampNumber(duration, 1.5, 0.25, 4);
+  const safeFps = clampNumber(Math.round(frameRate || 12), 12, 4, 60);
+  const safeMax = clampNumber(Math.round(maxFrames || 16), 16, 2, 16);
+  const frameCount = Math.max(1, Math.ceil(safeDuration * safeFps));
+  const stride = Math.max(1, Math.ceil(frameCount / Math.max(1, safeMax - 1)));
+  const times = [];
+  for (let frame = 0; frame <= frameCount; frame += stride) {
+    times.push(roundSeconds(Math.min(safeDuration, frame / safeFps)));
+  }
+  if (Math.abs(times[times.length - 1] - safeDuration) > 0.001) times.push(roundSeconds(safeDuration));
+  const unique = [...new Set(times)].sort((a, b) => a - b);
+  while (unique.length > safeMax) unique.splice(Math.max(1, unique.length - 2), 1);
+  unique[0] = 0;
+  unique[unique.length - 1] = roundSeconds(safeDuration);
+  return unique;
+}
+
+function waitUntilElapsed(startedAt, seconds) {
+  const target = startedAt + Math.max(0, Number(seconds) || 0) * 1000;
+  return new Promise((resolve) => {
+    setTimeout(resolve, Math.max(0, target - performance.now()));
+  });
+}
+
+function sampleMotionTakeFrames(source, sampleTimes) {
+  return sampleTimes.map((time) => {
+    const sample = sampleMotion(source, time).frame;
+    return {
+      ...sample,
+      time,
+      interpolation: 'linear',
+      event: { effect: 'none', bubble: '' },
+      root: { ...sample.root },
+      pose: clonePlainPose(sample.pose),
+      poseMask: [...(sample.poseMask || [])],
+      tuning: { ...sample.tuning }
+    };
+  });
+}
+
+function hasActiveMotionPose(frames = []) {
+  return frames.some((frame) =>
+    MOTION_POSE_KEYS.some((key) => frame.poseMask?.includes(key) || rotationActive(frame.pose?.[key]))
+  );
+}
+
+function clonePlainPose(pose = {}) {
+  return Object.fromEntries(
+    MOTION_POSE_KEYS.map((key) => [
+      key,
+      {
+        x: Number(pose?.[key]?.x) || 0,
+        y: Number(pose?.[key]?.y) || 0,
+        z: Number(pose?.[key]?.z) || 0
+      }
+    ])
+  );
+}
+
+function rotationActive(rotation = {}) {
+  return Math.abs(Number(rotation.x) || 0) > 0.001 || Math.abs(Number(rotation.y) || 0) > 0.001 || Math.abs(Number(rotation.z) || 0) > 0.001;
+}
+
+function roundSeconds(value) {
+  return Number((Number(value) || 0).toFixed(3));
+}
+
+function clampNumber(value, fallback, min, max) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(min, Math.min(max, number));
 }

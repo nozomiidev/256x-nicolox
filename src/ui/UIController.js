@@ -151,6 +151,7 @@ export class UIController {
       motionFrames: this.root.querySelector('#motion-frames'),
       motionLibrary: this.root.querySelector('#motion-library'),
       captureRuntimeFrame: this.root.querySelector('#capture-runtime-frame'),
+      captureRuntimeTake: this.root.querySelector('#capture-runtime-take'),
       actionName: this.root.querySelector('#action-name'),
       actionBubble: this.root.querySelector('#action-bubble'),
       actionEffect: this.root.querySelector('#action-effect'),
@@ -497,6 +498,7 @@ export class UIController {
           <div class="rig-actions">
             <button id="capture-motion-frame">Capture frame</button>
             <button id="capture-runtime-frame" type="button">Live key</button>
+            <button id="capture-runtime-take" type="button">Live take</button>
             <button id="update-motion-frame">Update key</button>
             <button id="duplicate-motion-frame">Duplicate key</button>
             <button id="undo-motion" type="button">Undo</button>
@@ -737,6 +739,7 @@ export class UIController {
       this.renderMotion(true);
     });
     this.nodes.captureRuntimeFrame.addEventListener('click', () => this.captureRuntimeMotionFrame());
+    this.nodes.captureRuntimeTake.addEventListener('click', () => this.captureRuntimeMotionTake());
     this.nodes.updateMotionFrame.addEventListener('click', () => {
       const frame = this.motionFrameFromInputs();
       const motion = this.app.updateMotionFrame(this.selectedMotionFrameIndex, frame);
@@ -1534,6 +1537,24 @@ export class UIController {
     this.selectedMotionFrameIndex = this.findNearestMotionFrameIndex(result.motion, result.frame.time);
     this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, result.motion, { render: false, toast: false });
     this.renderMotion(true);
+  }
+
+  async captureRuntimeMotionTake() {
+    this.updateMotionDraft();
+    this.nodes.captureRuntimeTake.disabled = true;
+    try {
+      const result = await this.app.recordRuntimeMotionTake?.({
+        duration: Number(this.nodes.motionDuration.value),
+        frameRate: Number(this.readMotionFrameRate())
+      });
+      if (!result?.motion?.frames?.length) return;
+      this.selectedMotionFrameIndex = 0;
+      this.loadMotionFrameIntoInputs(0, result.motion, { render: false, toast: false });
+      this.setMotionEditorTime(0);
+      this.renderMotion(true);
+    } finally {
+      this.nodes.captureRuntimeTake.disabled = false;
+    }
   }
 
   renderMotion(force = false) {
