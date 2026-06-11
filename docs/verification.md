@@ -41,6 +41,7 @@ Development server:
 - Rig tab foot-contact stabilization was verified on `http://127.0.0.1:5173/?foot-contact-check`: Rig summary reported `Foot contact grounded / correction +0.000m / mesh minY 0.000 / height 1.45m`, and current-page console errors were empty
 - Footstep contact VFX was verified on mobile viewport `http://127.0.0.1:5173/?footstep-mobile-check`: virtual stick drag produced Debug `Footsteps 0/10` after decals faded, with fresh console errors empty
 - Motion-strength VFX was verified on `http://127.0.0.1:5173/?motion-fx-check`: loading `Dance`, applying `Subtle arcs`, and pressing `Play motion` produced `Dance editable polished`, Debug `FX2` and `Trails 2/34` during playback, with current-page console errors empty
+- Explicit keyed VFX markers were verified on `http://127.0.0.1:5173/?keyed-fx-check`: `Frame FX` listed `Motion trail` and `Impact sparks`, updating a `Wave` key to each value and pressing `Play motion` produced rising Debug FX/Trail counters, with current-page console errors empty
 - Held item select changes local state and player list
 - All six standard emote buttons run built-in keyframe motions without console errors
 - Render quality select updates Debug values

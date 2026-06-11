@@ -947,6 +947,19 @@ export class App {
     const object = this.avatars?.objectForPlayer(playerId);
     if (!object) return;
     const position = object.position.clone();
+    if (kind === 'trail') {
+      this.bus.emit('fx:motionTrail', {
+        kind,
+        position: position.clone().add(new THREE.Vector3(0, 0.72, 0)),
+        rotationY: object.rotation.y,
+        intensity: 0.9
+      });
+      return;
+    }
+    if (kind === 'impact') {
+      this.bus.emit('fx:impact', { kind, position, rotationY: object.rotation.y, intensity: 0.85 });
+      return;
+    }
     this.bus.emit('fx:ring', { kind, position });
     if (kind !== 'emote') {
       this.bus.emit('fx:burst', { kind, position, count: 7 });
@@ -1067,6 +1080,6 @@ function clampNumber(value, fallback, min, max) {
 
 function normalizeEffectKind(kind) {
   if (kind === 'jump' || kind === 'motion') return 'motion';
-  if (['coin', 'switch', 'prop', 'equip', 'near', 'footstep'].includes(kind)) return kind;
+  if (['trail', 'impact', 'coin', 'switch', 'prop', 'equip', 'near', 'footstep'].includes(kind)) return kind;
   return 'emote';
 }

@@ -38,6 +38,7 @@
 - Added Make tab keyframe selection, in-place update, duplication, and row-level editing controls.
 - Added per-key motion interpolation curves for smooth, linear, ease-in, ease-out, hold, and snap timing.
 - Added per-key motion event markers for timed VFX and overhead bubbles during authored action playback.
+- Added explicit `trail` and `impact` motion event/action macro effect types for authored action accents.
 - Added a 3D root/path preview overlay for authored motions with sampled trajectory, key markers, facing ticks, and timeline cursor.
 - Added Onion Skin pose ghosts for authored motions so keyframe and current timeline body silhouettes can be compared in 3D.
 - Expanded Make tab bone-pose authoring to 15 humanoid XYZ channels with mirror/reset helpers and richer XYZ pose presets.

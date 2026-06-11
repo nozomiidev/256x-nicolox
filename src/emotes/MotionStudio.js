@@ -5,7 +5,7 @@ const LIBRARY_KEY = '256x:motion-library';
 const MOTION_VERSION = 1;
 const MOTION_FRAME_LIMIT = 16;
 export const MOTION_INTERPOLATION_MODES = ['smooth', 'linear', 'ease-in', 'ease-out', 'hold', 'snap'];
-export const MOTION_EVENT_EFFECTS = ['none', 'emote', 'motion', 'equip', 'coin', 'switch', 'prop', 'near'];
+export const MOTION_EVENT_EFFECTS = ['none', 'emote', 'motion', 'trail', 'impact', 'equip', 'coin', 'switch', 'prop', 'near'];
 export const DEFAULT_MOTION_TRANSITION = {
   fadeIn: 0.12,
   fadeOut: 0.18

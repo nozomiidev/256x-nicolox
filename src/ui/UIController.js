@@ -63,6 +63,8 @@ const MOTION_EVENT_LABELS = {
   none: 'None',
   emote: 'Emote ring',
   motion: 'Motion burst',
+  trail: 'Motion trail',
+  impact: 'Impact sparks',
   equip: 'Equip sparkle',
   coin: 'Coin pop',
   switch: 'Switch flash',

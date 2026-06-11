@@ -4,7 +4,7 @@ import { sanitizeText } from '../utils/sanitize.js';
 
 const STORAGE_KEY = '256x:action-macros';
 const ACTION_VERSION = 1;
-const EFFECTS = new Set(['emote', 'motion', 'equip', 'coin', 'switch', 'prop', 'near']);
+const EFFECTS = new Set(['emote', 'motion', 'trail', 'impact', 'equip', 'coin', 'switch', 'prop', 'near']);
 const EMOTES = new Set(['wave', 'clap', 'jump', 'sit', 'dance', 'point', 'motion']);
 
 export class ActionMacroStudio {

@@ -5,6 +5,8 @@ const COLOR_BY_KIND = {
   switch: '#2a9d8f',
   emote: '#48cae4',
   motion: '#e76f51',
+  trail: '#ff9f1c',
+  impact: '#ff6b35',
   prop: '#b8f2e6',
   equip: '#ffd166',
   near: '#90be6d',
