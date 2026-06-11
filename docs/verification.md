@@ -74,6 +74,7 @@ Development server:
 - Motion Budget reports frame count, active pose channels, JSON size, P2P action size, and warning states
 - Motion library save/load/delete path works in the Make tab
 - Action Macro draft run, save, and delete paths work in the Make tab
+- Action Macro world actions were verified on `http://127.0.0.1:5173/?action-world-macro-check`: Make tab rendered `World target` and `World action` selects with manifest targets including `Sync Switch`, `Moving Platform`, and `Launch Pad`; selecting `launch-pad` + `auto` and pressing `Run draft` launched the local player, Debug reported `Surface air`, FX rose to `31`, `Copy JSON` exported `worldTargetId: launch-pad` and `worldAction: auto`, and current-page console errors were empty
 - fishbowl glTF repair introduced no new post-reload console warnings
 
 Production preview:

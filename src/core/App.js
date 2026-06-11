@@ -489,6 +489,10 @@ export class App {
     return this.actionMacros.list();
   }
 
+  listWorldActionTargets() {
+    return this.world?.listActionTargets?.() || [{ id: 'none', name: 'No world action', action: 'none' }];
+  }
+
   deleteActionMacro(id) {
     const library = this.actionMacros.delete(id);
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Action macro deleted' });
@@ -517,6 +521,14 @@ export class App {
     this.avatars.playEmote(playerId, macro.emoteId, macro.duration, macro.motion);
     this.emitPlayerEffect(playerId, macro.effect);
     if (isLocal && macro.emoteId === 'jump') this.queueJump();
+    if (isLocal && macro.worldTargetId !== 'none') {
+      const result = this.world?.runActionTarget?.({
+        targetId: macro.worldTargetId,
+        action: macro.worldAction,
+        announce
+      });
+      if (!result?.ok) this.bus.emit('ui:toast', { tone: 'bad', message: `World action failed: ${macro.worldTargetId}` });
+    }
     if (announce) this.network.send('action', macro);
     if (isLocal) this.bus.emit('ui:toast', { tone: 'good', message: `Action: ${macro.name}` });
     return macro;

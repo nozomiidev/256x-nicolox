@@ -24,7 +24,7 @@ Static GitHub Pages-ready MVP for a Roblox-like 256fes web plaza. It runs fully 
 - Held item attachments for hand bones or static fallback avatars, with localStorage persistence and P2P state sync.
 - Lightweight VFX for emotes, authored motions, motion-strength trails/impacts, footstep contacts, coin pickup, synced switch changes, proximity triggers, and equipment changes.
 - Morph-target expression animation for avatars that expose compatible targets: automatic blink, chat mouth motion, and emote-driven joy/surprise/anger reactions.
-- Action Macro workflow that packages the current motion draft with VFX, held item changes, and optional overhead bubble text, then copies/loads JSON packages, saves/runs/loads/deletes macros locally, and syncs execution over P2P.
+- Action Macro workflow that packages the current motion draft with VFX, held item changes, optional overhead bubble text, and optional manifest world actions, then copies/loads JSON packages, saves/runs/loads/deletes macros locally, and syncs execution over P2P.
 - Manifest-authored world objects for walkable/static or moving collision, click/proximity actions, VFX, synced color-cycle game events, a moving platform, and a data-driven jump pad that launches the local player while syncing effects over P2P.
 - Static P2P: Host offer, Guest answer, Apply answer. No server, database, secrets, or runtime build service.
 - Synced message types for hello/join/leave/state/transform/chat/emote/action/interaction/gameEvent/ping/pong, with RTT shown in Debug.
@@ -139,7 +139,7 @@ The Make tab is a lightweight in-browser motion workbench. Motion Templates load
 
 Standard emote buttons now use built-in keyframe motions from `src/emotes/builtinMotions.js`, so each baseline emote has different root motion and bone poses even when the model ships no animation clips. Motion frames store a sparse `poseMask`, so a wave can key the head and right arm without freezing the walk cycle or idle breathing on unkeyed bones. When a future GLB/glTF/FBX asset includes animation clips, `ClipAnimationController` maps clip names to idle/walk/wave/clap/jump/sit/dance/point semantics and lets those clips drive bones without being overwritten by the procedural rig layer. The Rig tab Clip workbench can manually preview a one-shot clip, loop a clip for inspection, return to automatic idle/walk clip selection, or bake a clip into the Make tab when bone quaternion tracks are available.
 
-The Action Macro section turns the current motion draft into a reusable action package: motion, effect kind, optional held item, and optional overhead bubble. Macro effects use the same normalized list as motion key markers, including explicit `trail` and `impact` accents. `Copy JSON` exports a `256x.actionMacro` package, and `Load JSON` accepts either that wrapper or a raw normalized action payload, stores it in the local macro library, and restores its motion/form fields into the editor. Running a macro executes it locally and sends a sanitized `action` message to connected peers; saving keeps up to 16 local macros in localStorage for iteration.
+The Action Macro section turns the current motion draft into a reusable action package: motion, effect kind, optional held item, optional overhead bubble, and optional manifest world target/action. Macro effects use the same normalized list as motion key markers, including explicit `trail` and `impact` accents. World actions are resolved from the current world manifest and can trigger targets such as the synced switch, color pad, moving-platform message, coins, or jump pad; only the local runner applies physics while ordinary `gameEvent`/`interaction` messages synchronize state and VFX to peers. `Copy JSON` exports a `256x.actionMacro` package, and `Load JSON` accepts either that wrapper or a raw normalized action payload, stores it in the local macro library, and restores its motion/form fields into the editor. Running a macro executes it locally and sends a sanitized `action` message to connected peers; saving keeps up to 16 local macros in localStorage for iteration.
 
 ## Asset Repair Workflows
 
@@ -158,7 +158,7 @@ Some community assets need format cleanup before they behave cleanly in current 
 - `emotes`: built-in keyframe emote motions, BVH motion import, IK Assist, Motion Polish, held-item pose generation, compact JSON keyframe motion drafts, FX markers, and budget diagnostics for UGC-style actions.
 - `network`: manual WebRTC signaling and message validation.
 - `chat`: sanitized chat log and bubbles.
-- `game`: synced switch, coins, prop inspection, proximity trigger, local Action Macro storage, and manifest-authored world object actions including color-cycle pads, moving platforms, and jump pads.
+- `game`: synced switch, coins, prop inspection, proximity trigger, local Action Macro storage, macro-triggered world actions, and manifest-authored world object actions including color-cycle pads, moving platforms, and jump pads.
 - `physics`: lightweight movement, gravity, jump, launch impulses, bounds, moving/static boxes with walkable top surfaces, carried grounded players, and side push-out.
 - `ui`: DOM HUD with no backend dependencies.
 

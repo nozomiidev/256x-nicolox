@@ -6,6 +6,7 @@ const STORAGE_KEY = '256x:action-macros';
 const ACTION_VERSION = 1;
 const EFFECTS = new Set(['emote', 'motion', 'trail', 'impact', 'equip', 'coin', 'switch', 'prop', 'near']);
 const EMOTES = new Set(['wave', 'clap', 'jump', 'sit', 'dance', 'point', 'motion']);
+const WORLD_ACTIONS = new Set(['none', 'auto', 'toggle', 'color-cycle', 'message', 'jump-pad', 'collect']);
 
 export class ActionMacroStudio {
   list() {
@@ -31,7 +32,16 @@ export class ActionMacroStudio {
   }
 }
 
-export function createActionMacroDraft({ name, motion, emoteId = 'motion', effect = 'motion', heldItemId = 'none', bubble = '' }) {
+export function createActionMacroDraft({
+  name,
+  motion,
+  emoteId = 'motion',
+  effect = 'motion',
+  heldItemId = 'none',
+  bubble = '',
+  worldTargetId = 'none',
+  worldAction = 'none'
+}) {
   const normalizedMotion = motion ? normalizeMotion(motion) : null;
   return normalizeActionMacro({
     id: `action-${Date.now().toString(36)}`,
@@ -41,7 +51,9 @@ export function createActionMacroDraft({ name, motion, emoteId = 'motion', effec
     motion: normalizedMotion,
     effect,
     heldItemId,
-    bubble
+    bubble,
+    worldTargetId,
+    worldAction
   });
 }
 
@@ -58,8 +70,15 @@ export function normalizeActionMacro(action = {}) {
     effect: EFFECTS.has(action.effect) ? action.effect : emoteId === 'motion' ? 'motion' : 'emote',
     heldItemId: normalizeHeldItemId(action.heldItemId || 'none'),
     bubble: sanitizeText(action.bubble || '', 96),
+    worldTargetId: normalizeWorldTargetId(action.worldTargetId),
+    worldAction: WORLD_ACTIONS.has(action.worldAction) ? action.worldAction : 'none',
     savedAt: Number(action.savedAt) || 0
   };
+}
+
+function normalizeWorldTargetId(value) {
+  const cleaned = cleanId(value || 'none');
+  return cleaned === 'none' ? 'none' : cleaned;
 }
 
 function loadMacros() {

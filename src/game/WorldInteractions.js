@@ -178,6 +178,46 @@ export class WorldInteractions {
     }
   }
 
+  listActionTargets() {
+    const targets = [
+      { id: 'none', name: 'No world action', action: 'none', type: 'none' },
+      { id: 'sync-switch', name: 'Sync Switch', action: 'toggle', type: 'switch' }
+    ];
+    for (const [id, entry] of this.objects) {
+      const action = entry.spec.interaction?.action;
+      if (!action) continue;
+      targets.push({
+        id,
+        name: entry.spec.name || id,
+        action,
+        type: entry.spec.type || 'worldObject'
+      });
+    }
+    for (const id of this.coins.keys()) {
+      targets.push({ id, name: id.replace('-', ' '), action: 'collect', type: 'coin' });
+    }
+    return targets;
+  }
+
+  runActionTarget({ targetId = 'none', action = 'auto', announce = true } = {}) {
+    const id = String(targetId || 'none');
+    const requestedAction = String(action || 'auto');
+    if (id === 'none') return { ok: false, reason: 'none' };
+    if (id === 'sync-switch' && ['auto', 'toggle'].includes(requestedAction)) {
+      this.toggleSwitch(announce);
+      return { ok: true, id, action: 'toggle' };
+    }
+    if (this.coins.has(id) && ['auto', 'collect'].includes(requestedAction)) {
+      this.collectCoin(id, announce);
+      return { ok: true, id, action: 'collect' };
+    }
+    if (this.objects.has(id)) {
+      const ok = this.handleManifestObject(id, announce, requestedAction);
+      return { ok, id, action: ok ? requestedAction : 'unsupported' };
+    }
+    return { ok: false, id, reason: 'missing-target' };
+  }
+
   toggleSwitch(announce = false) {
     this.switchState = !this.switchState;
     const lever = this.switchObject.userData.lever;
@@ -204,25 +244,29 @@ export class WorldInteractions {
     if (announce) this.network.send('gameEvent', { id, action: 'collect', value: true });
   }
 
-  handleManifestObject(id, announce = false) {
+  handleManifestObject(id, announce = false, actionOverride = 'auto') {
     const entry = this.objects.get(id);
-    if (!entry) return;
-    const action = entry.spec.interaction?.action;
+    if (!entry) return false;
+    const nativeAction = entry.spec.interaction?.action;
+    const action = actionOverride && actionOverride !== 'auto' ? actionOverride : nativeAction;
+    if (action !== nativeAction) return false;
     if (action === 'color-cycle') {
       const next = (entry.colorIndex + 1) % Math.max(1, entry.spec.colors?.length || 1);
       this.applyManifestObjectColor(id, next);
       if (announce) this.network.send('gameEvent', { id, action: 'manifest-color', value: next });
-      return;
+      return true;
     }
     if (action === 'message') {
       this.bus.emit('ui:toast', { tone: 'neutral', message: entry.spec.interaction.message || entry.spec.name || id });
       this.bus.emit('fx:ring', { kind: 'prop', position: entry.object.position });
       if (announce) this.network.send('interaction', { id, action: 'message', value: Date.now() });
-      return;
+      return true;
     }
     if (action === 'jump-pad') {
       this.activateJumpPad(id, announce);
+      return true;
     }
+    return false;
   }
 
   applyManifestObjectColor(id, colorIndex = 0) {

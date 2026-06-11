@@ -11,7 +11,7 @@ import { MOTION_POLISH_PRESETS } from '../emotes/MotionPolish.js';
 import { DEFAULT_MOTION_TRANSITION, MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
 import { IK_LIMBS, IK_POSE_PRESETS, solveIKPose } from '../emotes/PoseIK.js';
 import { POSE_PRESETS } from '../emotes/posePresets.js';
-import { sanitizeText } from '../utils/sanitize.js';
+import { escapeHtml, sanitizeText } from '../utils/sanitize.js';
 
 const POSE_CONTROL_DEFS = [
   { key: 'hips', label: 'Hips', limit: 1.2, axes: ['x', 'y', 'z'] },
@@ -70,6 +70,16 @@ const MOTION_EVENT_LABELS = {
   switch: 'Switch flash',
   prop: 'Prop inspect',
   near: 'Near pulse'
+};
+
+const WORLD_ACTION_LABELS = {
+  none: 'None',
+  auto: 'Auto',
+  toggle: 'Toggle',
+  'color-cycle': 'Color cycle',
+  message: 'Message',
+  'jump-pad': 'Jump pad',
+  collect: 'Collect'
 };
 
 export class UIController {
@@ -173,6 +183,8 @@ export class UIController {
       actionBubble: this.root.querySelector('#action-bubble'),
       actionEffect: this.root.querySelector('#action-effect'),
       actionHeldItem: this.root.querySelector('#action-held-item'),
+      actionWorldTarget: this.root.querySelector('#action-world-target'),
+      actionWorldAction: this.root.querySelector('#action-world-action'),
       applyHeldItemPose: this.root.querySelector('#apply-held-item-pose'),
       applyHeldItemClip: this.root.querySelector('#apply-held-item-clip'),
       actionJsonInput: this.root.querySelector('#action-json-input'),
@@ -618,6 +630,22 @@ export class UIController {
               </select>
             </label>
           </div>
+          <div class="motion-grid">
+            <label class="field">
+              <span>World target</span>
+              <select id="action-world-target">
+                ${this.worldTargetOptions()}
+              </select>
+            </label>
+            <label class="field">
+              <span>World action</span>
+              <select id="action-world-action">
+                ${Object.entries(WORLD_ACTION_LABELS)
+                  .map(([id, label]) => `<option value="${id}">${label}</option>`)
+                  .join('')}
+              </select>
+            </label>
+          </div>
           <div class="rig-actions">
             <button id="apply-held-item-pose" type="button">Item pose key</button>
             <button id="apply-held-item-clip" type="button">Item action clip</button>
@@ -664,6 +692,18 @@ export class UIController {
 
       <div id="toast" class="toast" hidden></div>
     `;
+  }
+
+  worldTargetOptions() {
+    const targets = this.app.listWorldActionTargets?.() || [];
+    return targets
+      .map((target) => {
+        const label = target.id === 'none'
+          ? target.name
+          : `${target.name || target.id} / ${WORLD_ACTION_LABELS[target.action] || target.action}`;
+        return `<option value="${escapeHtml(target.id)}">${escapeHtml(label)}</option>`;
+      })
+      .join('');
   }
 
   bind() {
@@ -871,6 +911,9 @@ export class UIController {
     });
     this.nodes.applyHeldItemPose.addEventListener('click', () => this.applyHeldItemPose());
     this.nodes.applyHeldItemClip.addEventListener('click', () => this.applyHeldItemActionClip());
+    this.nodes.actionWorldTarget.addEventListener('change', () => {
+      this.nodes.actionWorldAction.value = this.nodes.actionWorldTarget.value === 'none' ? 'none' : 'auto';
+    });
     this.root.querySelector('#run-action-draft').addEventListener('click', () => {
       this.app.runActionMacroDraft(this.actionMacroFromInputs());
       this.renderActionMacros(true);
@@ -884,6 +927,8 @@ export class UIController {
       this.nodes.actionBubble.value = '';
       this.nodes.actionEffect.value = 'motion';
       this.nodes.actionHeldItem.value = this.store.get().localPlayer?.heldItemId || 'none';
+      this.nodes.actionWorldTarget.value = 'none';
+      this.nodes.actionWorldAction.value = 'none';
       this.renderActionMacros(true);
     });
     this.root.querySelector('#copy-action-json').addEventListener('click', () => this.copyActionJson());
@@ -1972,7 +2017,7 @@ export class UIController {
 
   renderActionMacros(force = false) {
     const library = this.app.listActionMacros?.() || [];
-    const hash = library.map((macro) => `${macro.id}:${macro.name}:${macro.savedAt}`).join('|');
+    const hash = library.map((macro) => `${macro.id}:${macro.name}:${macro.savedAt}:${macro.worldTargetId}:${macro.worldAction}`).join('|');
     if (!force && hash === this.lastActionLibraryHash) return;
     this.lastActionLibraryHash = hash;
     if (!this.nodes.actionLibrary) return;
@@ -1991,7 +2036,8 @@ export class UIController {
         const row = document.createElement('div');
         row.className = 'motion-library-row has-action-actions';
         const meta = document.createElement('span');
-        meta.textContent = `${macro.name} / ${macro.effect} / ${macro.heldItemId}`;
+        const world = macro.worldTargetId && macro.worldTargetId !== 'none' ? ` / ${macro.worldTargetId}:${macro.worldAction}` : '';
+        meta.textContent = `${macro.name} / ${macro.effect} / ${macro.heldItemId}${world}`;
         const run = document.createElement('button');
         run.type = 'button';
         run.textContent = 'Run';
@@ -2152,6 +2198,8 @@ export class UIController {
     this.nodes.actionBubble.value = macro.bubble || '';
     this.nodes.actionEffect.value = macro.effect || 'motion';
     this.nodes.actionHeldItem.value = macro.heldItemId || this.store.get().localPlayer?.heldItemId || 'none';
+    this.nodes.actionWorldTarget.value = macro.worldTargetId || 'none';
+    this.nodes.actionWorldAction.value = macro.worldAction || 'none';
     if (macro.motion) {
       const motion = this.app.importMotionDraft?.(JSON.stringify(macro.motion));
       this.selectedMotionFrameIndex = 0;
@@ -2538,6 +2586,8 @@ export class UIController {
       bubble: this.nodes.actionBubble.value,
       effect: this.nodes.actionEffect.value,
       heldItemId: this.nodes.actionHeldItem.value,
+      worldTargetId: this.nodes.actionWorldTarget.value,
+      worldAction: this.nodes.actionWorldAction.value,
       emoteId: 'motion'
     };
   }
