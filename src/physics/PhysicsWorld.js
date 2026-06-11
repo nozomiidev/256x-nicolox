@@ -17,7 +17,8 @@ export class PhysicsWorld {
       velocity: new THREE.Vector3(),
       radius: WORLD_CONFIG.avatarRadius,
       height: WORLD_CONFIG.avatarHeight,
-      grounded: true
+      grounded: true,
+      lastLaunch: null
     };
     this.bodies.set(id, body);
     return body;
@@ -37,6 +38,23 @@ export class PhysicsWorld {
     entry.min = entry.center.clone().sub(entry.half);
     entry.max = entry.center.clone().add(entry.half);
     this.staticBoxes.push(entry);
+  }
+
+  launchPlayer(body, impulse = [0, WORLD_CONFIG.jumpSpeed, 0], surface = 'launcher') {
+    if (!body) return;
+    const launch = impulse.isVector3
+      ? impulse
+      : new THREE.Vector3(Number(impulse[0]) || 0, Number(impulse[1]) || 0, Number(impulse[2]) || 0);
+    body.velocity.x += launch.x;
+    body.velocity.y = Math.max(body.velocity.y, launch.y);
+    body.velocity.z += launch.z;
+    body.grounded = false;
+    body.groundedSurface = null;
+    body.lastLaunch = {
+      surface,
+      speed: launch.length(),
+      at: performance.now()
+    };
   }
 
   stepPlayer(body, input, dt) {

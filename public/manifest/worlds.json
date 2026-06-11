@@ -13,7 +13,7 @@
     "scale": 1,
     "rotationOffset": [0, 0, 0],
     "positionOffset": [0, 0, 0],
-    "capabilities": ["spawn-points", "coins", "switch", "proximity-trigger", "click-trigger", "manifest-objects"],
+    "capabilities": ["spawn-points", "coins", "switch", "proximity-trigger", "click-trigger", "manifest-objects", "jump-pad"],
     "files": ["assets/props/fishbowl/scene.gltf"],
     "objects": [
       {
@@ -42,6 +42,24 @@
         "physics": { "type": "box", "solid": true },
         "interaction": { "action": "message", "message": "Motion Studio anchor" },
         "notes": "Static manifest-authored workbench sample."
+      },
+      {
+        "id": "launch-pad",
+        "name": "Launch Pad",
+        "type": "worldObject",
+        "primitive": "cylinder",
+        "radius": 0.72,
+        "height": 0.16,
+        "segments": 24,
+        "position": [3.45, 0.08, -2.85],
+        "rotation": [0, 0, 0],
+        "color": "#48cae4",
+        "emissive": "#1d8fbd",
+        "emissiveIntensity": 0.22,
+        "physics": { "type": "box", "solid": false },
+        "interaction": { "action": "jump-pad", "strength": 10.8, "message": "Launch pad" },
+        "trigger": { "type": "proximity", "radius": 0.9, "cooldownMs": 900 },
+        "notes": "Manifest-authored physics action sample. Click or step onto it to launch the local player and sync VFX over P2P."
       }
     ],
     "props": [

@@ -48,6 +48,7 @@ Development server:
 - Render quality select updates Debug values
 - Debug reports local physics surface as floor, air, or a named static box
 - Static box physics supports walkable tops, side push-out, and falling off platforms
+- Manifest jump pad was verified on `http://127.0.0.1:5173/?jump-pad-check`: the blue cylinder rendered in the world, clicking it showed the `Launch pad` toast, Debug reported `Surface air`, FX rose to `17`, and current-page console errors/warnings were empty
 - ZIP avatar import UI was verified on `http://127.0.0.1:5173/?zip-import-ui-check`: the drop zone accept list is `.glb,.gltf,.vrm,.fbx,.zip`, the visible label includes `ZIP`, 10 bundled avatar cards still render, and current-page console errors were empty
 - Motion JSON paste/import/play path works
 - BVH motion import was verified with a synthetic BVH parser smoke test: `importBvhMotion` produced `BVH synthetic`, 4 editable frames over 1s, mapped 9 humanoid bones, generated nonzero root motion, and inserted a `trail` event marker. Browser UI was verified on `http://127.0.0.1:5173/?bvh-ui-check`: Make tab exposes `.bvh` import, Action Macro effects list `trail`/`impact`, 10 avatar cards render, and current-page console errors were empty

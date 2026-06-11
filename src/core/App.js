@@ -99,7 +99,8 @@ export class App {
       network: this.network,
       avatars: this.avatars,
       loader: this.loader,
-      registry: this.registry
+      registry: this.registry,
+      getLocalBody: () => this.localBody
     });
     await this.world.initWorld();
 

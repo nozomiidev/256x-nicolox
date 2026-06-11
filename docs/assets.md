@@ -119,7 +119,7 @@ Transient effects are handled by `src/rendering/EffectsManager.js` and are event
 
 ## Manifest World Objects
 
-`public/manifest/worlds.json` can now define simple `objects` in addition to glTF props. The current runtime supports `box` and `cylinder` primitives, walkable static-box collision, side push-out, click interactions, UI toasts, local VFX, and networked `gameEvent` color-cycle state. Physics boxes expose a grounded surface tag in Debug, so future UGC tooling can validate whether a platform, pad, prop, or obstacle is being treated as floor, air, or a named surface without editing Three.js scene code.
+`public/manifest/worlds.json` can now define simple `objects` in addition to glTF props. The current runtime supports `box` and `cylinder` primitives, walkable static-box collision, side push-out, click interactions, proximity triggers, UI toasts, local VFX, networked `gameEvent` color-cycle state, and manifest-authored jump pads. A `jump-pad` interaction can specify `strength`, optional toast copy, and a proximity trigger radius/cooldown; the local player receives a physics launch impulse while peers receive synced pad VFX. Physics boxes expose a grounded surface tag in Debug, so future UGC tooling can validate whether a platform, pad, prop, or obstacle is being treated as floor, air, or a named surface without editing Three.js scene code.
 
 ## Size Budget
 

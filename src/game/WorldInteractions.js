@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../config/constants.js';
 
 export class WorldInteractions {
-  constructor({ renderer, physics, bus, store, network, avatars, loader, registry }) {
+  constructor({ renderer, physics, bus, store, network, avatars, loader, registry, getLocalBody = null }) {
     this.renderer = renderer;
     this.physics = physics;
     this.bus = bus;
@@ -11,6 +10,7 @@ export class WorldInteractions {
     this.avatars = avatars;
     this.loader = loader;
     this.registry = registry;
+    this.getLocalBody = getLocalBody || (() => null);
     this.coins = new Map();
     this.objects = new Map();
     this.switchState = false;
@@ -41,7 +41,11 @@ export class WorldInteractions {
       this.objects.set(spec.id, {
         spec,
         object,
-        colorIndex: 0
+        colorIndex: 0,
+        baseScale: object.scale.clone(),
+        triggerCooldownMs: Math.max(120, Number(spec.trigger?.cooldownMs) || 1000),
+        lastLocalTriggerAt: -Infinity,
+        lastActivatedAt: -Infinity
       });
       if (spec.interaction?.action) {
         this.renderer.registerInteractable(object, {
@@ -144,6 +148,7 @@ export class WorldInteractions {
       coin.rotation.z += dt * 2.5;
       coin.position.y = 0.45 + Math.sin(performance.now() * 0.003 + coin.position.x) * 0.08;
     }
+    this.updateManifestObjectAnimation();
     const local = this.avatars.localObject();
     if (!local) return;
     if (!this.proximityShown && local.position.distanceTo(new THREE.Vector3(0, 0, -5.9)) < 1.7) {
@@ -157,6 +162,7 @@ export class WorldInteractions {
         this.collectCoin(id, true);
       }
     }
+    this.updateManifestObjectTriggers(local.position);
   }
 
   handleClick({ interaction }) {
@@ -210,6 +216,10 @@ export class WorldInteractions {
       this.bus.emit('ui:toast', { tone: 'neutral', message: entry.spec.interaction.message || entry.spec.name || id });
       this.bus.emit('fx:ring', { kind: 'prop', position: entry.object.position });
       if (announce) this.network.send('interaction', { id, action: 'message', value: Date.now() });
+      return;
+    }
+    if (action === 'jump-pad') {
+      this.activateJumpPad(id, announce);
     }
   }
 
@@ -222,6 +232,62 @@ export class WorldInteractions {
     material?.color?.set(colors[entry.colorIndex]);
     this.bus.emit('fx:ring', { kind: 'switch', position: entry.object.position });
     this.bus.emit('fx:burst', { kind: 'switch', position: entry.object.position, count: 8 });
+  }
+
+  updateManifestObjectTriggers(localPosition) {
+    const now = performance.now();
+    for (const [id, entry] of this.objects) {
+      const action = entry.spec.interaction?.action;
+      const trigger = entry.spec.trigger;
+      if (action !== 'jump-pad' || trigger?.type !== 'proximity') continue;
+      const radius = Math.max(0.1, Number(trigger.radius) || 0.9);
+      if (localPosition.distanceTo(entry.object.position) > radius) continue;
+      if (now - entry.lastLocalTriggerAt < entry.triggerCooldownMs) continue;
+      entry.lastLocalTriggerAt = now;
+      this.activateJumpPad(id, true);
+    }
+  }
+
+  updateManifestObjectAnimation() {
+    const now = performance.now();
+    for (const entry of this.objects.values()) {
+      if (entry.spec.interaction?.action !== 'jump-pad') continue;
+      const elapsed = now - entry.lastActivatedAt;
+      const burst = elapsed >= 0 && elapsed < 520 ? Math.sin((1 - elapsed / 520) * Math.PI) : 0;
+      const idle = 1 + Math.sin(now * 0.004 + entry.object.position.x) * 0.025;
+      entry.object.scale.set(
+        entry.baseScale.x * (idle + burst * 0.16),
+        entry.baseScale.y * (1 + burst * 0.35),
+        entry.baseScale.z * (idle + burst * 0.16)
+      );
+      const material = Array.isArray(entry.object.material) ? entry.object.material[0] : entry.object.material;
+      if (material?.emissiveIntensity !== undefined) {
+        material.emissiveIntensity = 0.22 + burst * 1.4;
+      }
+    }
+  }
+
+  activateJumpPad(id, announce = false) {
+    const entry = this.objects.get(id);
+    if (!entry) return;
+    const strength = THREE.MathUtils.clamp(Number(entry.spec.interaction?.strength) || 10.5, 3, 18);
+    const body = this.getLocalBody();
+    if (body) this.physics.launchPlayer(body, [0, strength, 0], id);
+    this.showJumpPadFx(id, announce);
+    if (announce) {
+      this.bus.emit('ui:toast', { tone: 'good', message: entry.spec.interaction?.message || `${entry.spec.name || id} launch` });
+      this.network.send('gameEvent', { id, action: 'jump-pad', value: { strength, at: Date.now() } });
+    }
+  }
+
+  showJumpPadFx(id) {
+    const entry = this.objects.get(id);
+    if (!entry) return;
+    entry.lastActivatedAt = performance.now();
+    const position = entry.object.position.clone();
+    position.y += Math.max(0.12, Number(entry.spec.height) || Number(entry.spec.size?.[1]) || 0.2);
+    this.bus.emit('fx:ring', { kind: 'motion', position });
+    this.bus.emit('fx:burst', { kind: 'switch', position, count: 16 });
   }
 
   handleNetwork(message) {
@@ -239,6 +305,7 @@ export class WorldInteractions {
       }
     }
     if (action === 'manifest-color') this.applyManifestObjectColor(id, value);
+    if (action === 'jump-pad') this.showJumpPadFx(id);
   }
 
   resetCoins() {
@@ -249,7 +316,13 @@ export class WorldInteractions {
 
 function createPrimitiveObject(spec) {
   const color = spec.color || '#e9c46a';
-  const material = new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0 });
+  const material = new THREE.MeshStandardMaterial({
+    color,
+    roughness: Number(spec.roughness) || 0.78,
+    metalness: Number(spec.metalness) || 0,
+    emissive: spec.emissive || '#000000',
+    emissiveIntensity: Number(spec.emissiveIntensity) || 0
+  });
   if (spec.primitive === 'box') {
     const size = spec.size || [1, 1, 1];
     return new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material);
