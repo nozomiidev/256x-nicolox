@@ -45,7 +45,7 @@ export class EmoteController {
     };
   }
 
-  update(dt, locomotion = {}, { applyRig = true, rootMotionScale = 1 } = {}) {
+  update(dt, locomotion = {}, { applyRig = true, rootMotionScale = 1, locomotionFrame = null } = {}) {
     this.clock += dt;
     this.previousTime = this.time;
     this.time += dt;
@@ -55,6 +55,7 @@ export class EmoteController {
     this.visual.scale.set(1, 1, 1);
     const movingBob = locomotion.moving ? Math.abs(Math.sin(this.clock * 8.2)) * 0.035 : 0;
     this.visual.position.y += movingBob;
+    if (!this.active && locomotionFrame) this.applyLocomotionFrame(locomotionFrame);
     const t = Math.min(1, this.time / this.duration);
     const wave = Math.sin(t * Math.PI * 2);
     const beat = Math.abs(Math.sin(t * Math.PI * 4));
@@ -67,7 +68,8 @@ export class EmoteController {
       this.applyMotionFrame(weightedFrame, rootMotionScale * weight);
       if (applyRig) this.rig?.apply(this.clock, locomotion, { id, phase: sample.phase, beat }, weightedFrame);
     } else {
-      if (applyRig) this.rig?.apply(this.clock, locomotion, id ? { id, phase: t, beat } : null);
+      const runtimePose = !id && locomotionFrame ? locomotionFrame : null;
+      if (applyRig) this.rig?.apply(this.clock, locomotion, id ? { id, phase: t, beat } : null, runtimePose);
     }
 
     if (!id) return;
@@ -165,6 +167,18 @@ export class EmoteController {
     this.visual.rotation.z += (root.rotZ || 0) * scaleFactor;
     const scale = root.scale || 1;
     this.visual.scale.multiplyScalar(1 + (scale - 1) * scaleFactor);
+  }
+
+  applyLocomotionFrame(frame) {
+    const root = frame?.root;
+    if (!root) return;
+    const weight = Math.max(0, Math.min(1, Number(frame.weight) || 0));
+    const rootWeight = Math.max(0, Math.min(1, Number(frame.runtimeLocomotion?.rootWeight ?? 1)));
+    this.visual.position.y += (root.y || 0) * weight * rootWeight * 0.42;
+    this.visual.rotation.x += (root.rotX || 0) * weight * rootWeight * 0.36;
+    this.visual.rotation.z += (root.rotZ || 0) * weight * rootWeight * 0.42;
+    const scale = root.scale || 1;
+    this.visual.scale.multiplyScalar(1 + (scale - 1) * weight * rootWeight * 0.35);
   }
 }
 

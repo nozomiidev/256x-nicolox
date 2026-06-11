@@ -6,6 +6,7 @@ import { ClipAnimationController } from './ClipAnimationController.js';
 import { bakeAnimationClipToMotion } from './ClipMotionBaker.js';
 import { ExpressionController } from './ExpressionController.js';
 import { FootContactStabilizer } from './FootContactStabilizer.js';
+import { LocomotionMotionController } from './LocomotionMotionController.js';
 import { MaterialController } from './MaterialController.js';
 import { RigController } from './RigController.js';
 import { SecondaryMotionController } from './SecondaryMotionController.js';
@@ -49,6 +50,9 @@ export class PlayerAvatar {
       visual: this.visual,
       rig: this.rig,
       settings: asset.secondaryMotion || asset.motionLayer || {}
+    });
+    this.locomotionMotion = new LocomotionMotionController({
+      settings: asset.locomotionMotion || asset.locomotion || {}
     });
     this.emotes = new EmoteController(this.visual, this.rig, { onEvent: (event) => this.emitMotionEvent(event) });
     this.clipAnimation = new ClipAnimationController(scene, animations, asset.animation || {});
@@ -169,9 +173,11 @@ export class PlayerAvatar {
       this.root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 10);
     }
     const clipState = this.clipAnimation.update(dt, this.locomotion);
+    const locomotionRuntime = this.locomotionMotion.update(dt, this.locomotion, this.emotes.motionState(), clipState);
     this.emotes.update(dt, this.locomotion, {
       applyRig: !clipState.controlsRig,
-      rootMotionScale: clipState.controlsRig ? 0.45 : 1
+      rootMotionScale: clipState.controlsRig ? 0.45 : 1,
+      locomotionFrame: locomotionRuntime.frame
     });
     this.secondaryMotion.update(dt, this.locomotion, this.emotes.motionState(), clipState);
     this.updateMotionFx(dt, clipState);
@@ -431,6 +437,7 @@ export class PlayerAvatar {
       ...this.rig.summary(),
       animation,
       animationClips: animation.clips,
+      locomotionMotion: this.locomotionMotion.summary(),
       secondaryMotion: this.secondaryMotion.summary(),
       expressions,
       materials,

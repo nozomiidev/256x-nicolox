@@ -1267,6 +1267,7 @@ export class UIController {
       ['Axes', summary.axisOverlay?.visible ? summary.axisOverlay.helperCount : 'off'],
       ['Weights', summary.skinWeightOverlay?.visible ? summary.skinWeightOverlay.helperCount : 'off'],
       ['Clips', summary.animationClips?.length || 0],
+      ['Loc', summary.locomotionMotion?.active ? `${summary.locomotionMotion.template}:${summary.locomotionMotion.weight}` : summary.locomotionMotion?.template || 'idle'],
       ['Layer', summary.secondaryMotion?.active ? summary.secondaryMotion.intensity : summary.secondaryMotion?.skippedByClip ? 'clip' : 'idle'],
       ['Anim', summary.animation?.activeSemantic || summary.animation?.active || 'procedural']
     ];
@@ -1313,6 +1314,15 @@ export class UIController {
     footContactText.textContent = this.formatFootContactSummary(summary);
     footContact.append(footContactTitle, footContactText);
     wrap.append(footContact);
+
+    const locomotionMotion = document.createElement('div');
+    locomotionMotion.className = 'rig-list';
+    const locomotionMotionTitle = document.createElement('strong');
+    locomotionMotionTitle.textContent = 'Locomotion motion';
+    const locomotionMotionText = document.createElement('span');
+    locomotionMotionText.textContent = this.formatLocomotionMotionSummary(summary);
+    locomotionMotion.append(locomotionMotionTitle, locomotionMotionText);
+    wrap.append(locomotionMotion);
 
     const secondaryMotion = document.createElement('div');
     secondaryMotion.className = 'rig-list';
@@ -1566,6 +1576,15 @@ export class UIController {
     const state = contact.grounded ? 'grounded' : 'airborne';
     const correction = `${contact.offset >= 0 ? '+' : ''}${Number(contact.offset || 0).toFixed(3)}m`;
     return `${state} / correction ${correction} / mesh minY ${Number(contact.minY || 0).toFixed(3)} / height ${Number(contact.meshHeight || 0).toFixed(2)}m`;
+  }
+
+  formatLocomotionMotionSummary(summary) {
+    const locomotion = summary.locomotionMotion || {};
+    if (!locomotion.enabled) return 'Disabled by avatar settings.';
+    const state = locomotion.active ? 'active' : locomotion.template || 'idle';
+    const weight = Number(locomotion.weight || 0).toFixed(2);
+    const localTime = Number(locomotion.localTime || 0).toFixed(2);
+    return `${state} / template ${locomotion.template || 'idle'} / weight ${weight} / time ${localTime} / mask ${locomotion.poseMask || 0}`;
   }
 
   formatSecondaryMotionSummary(summary) {

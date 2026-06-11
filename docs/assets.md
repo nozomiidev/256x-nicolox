@@ -58,6 +58,8 @@ Runtime normalization computes avatar bounds from renderable meshes only. This a
 
 `src/avatars/RigController.js` layers idle breathing, grounded locomotion, airborne bracing, emotes, and authored pose frames. The locomotion layer now drives opposite arm swing, upper/lower legs, feet, hip bounce, torso counter-sway, and head compensation from saved tuning values, so small 256fes rigs can be adjusted without editing source code.
 
+`src/avatars/LocomotionMotionController.js` reuses the editable locomotion templates from `src/emotes/locomotionMotions.js` at runtime. Walk, run, jump arc, and landing settle motions are sampled into the same sparse `poseMask` frame schema used by authored emotes, blended below active emotes and embedded skeletal clips, and reported in the Rig tab so the live movement layer can be inspected without opening the Make editor.
+
 `src/avatars/FootContactStabilizer.js` runs after emote/root motion and samples renderable mesh bounds in world space. While the avatar is grounded, it applies a damped upward visual correction only when the mesh lower bound would sink below the current floor plane; authored jumps, bounces, and airborne frames are left to the physics/emote layers. The Rig tab reports the current correction, mesh lower bound, and measured height so problematic scale/origin/motion combinations can be diagnosed without opening Blender.
 
 The Rig tab can also render local XYZ axes on the mapped humanoid bones. These helpers are attached to the actual runtime bones, capped to the 15 normalized slots, hidden from avatar bounds, and disposed with the avatar so they are useful for retargeting and Blender/Unity-style orientation debugging without becoming part of the asset payload.
