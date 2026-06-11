@@ -563,6 +563,53 @@ textarea {
   font-size: 12px;
 }
 
+.ik-assist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.ik-assist-grid label {
+  min-width: 0;
+  margin: 0;
+}
+
+.ik-assist-grid > label:not(.field) {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  border: 1px solid rgba(43, 68, 63, 0.1);
+  border-radius: 8px;
+  padding: 4px 7px;
+  background: rgba(255, 255, 255, 0.38);
+  color: #52625e;
+  font-size: 11px;
+}
+
+.ik-assist-grid button {
+  min-height: 30px;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.ik-preset-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.ik-preset-row button {
+  min-height: 30px;
+  min-width: 0;
+  padding: 0 5px;
+  font-size: 11px;
+}
+
 .pose-mask-tools {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

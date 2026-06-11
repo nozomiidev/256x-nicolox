@@ -51,6 +51,7 @@ Development server:
 - Make tab Motion Templates can load editable wave/clap/jump/sit/dance/point drafts
 - Make tab pose mirror and reset helpers update the keyed pose controls
 - Pose preset buttons and timeline frame preview work in the Make tab
+- Make tab IK Assist was verified on `http://127.0.0.1:5173/?ik-assist-check`: `R Reach` selected `rightArm`, set reach/height/side/bend to `0.95/0.35/0.4/0.2`, keyed `rightUpperArm/rightLowerArm/rightHand`, updated `rightUpperArm` to `-1.15/0.4/-0.45`, `Play motion` started, and current-page console errors were empty
 - Make tab curve select stores per-key interpolation modes and exported/imported motion JSON keeps them
 - Make tab transition envelope was verified on `http://127.0.0.1:5173/?motion-fade-check`: `Fade in` and `Fade out` fields rendered, changing them to `0.35` and `0.45` updated Motion Budget, `Copy JSON` exported `transition.fadeIn=0.35` and `transition.fadeOut=0.45`, `Play motion` showed `Motion playback started`, the 3D screenshot pixel check was nonblank, and fresh console errors were empty
 - Make tab frame FX/bubble markers are saved in motion JSON and fire during playback

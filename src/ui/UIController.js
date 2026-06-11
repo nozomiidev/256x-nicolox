@@ -7,6 +7,7 @@ import { BUILTIN_MOTION_IDS } from '../emotes/builtinMotions.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
 import { DEFAULT_MOTION_TRANSITION, MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
+import { IK_LIMBS, IK_POSE_PRESETS, solveIKPose } from '../emotes/PoseIK.js';
 import { POSE_PRESETS } from '../emotes/posePresets.js';
 import { sanitizeText } from '../utils/sanitize.js';
 
@@ -143,6 +144,12 @@ export class UIController {
       motionScale: this.root.querySelector('#motion-scale'),
       mirrorMotionPose: this.root.querySelector('#mirror-motion-pose'),
       resetMotionPose: this.root.querySelector('#reset-motion-pose'),
+      ikLimb: this.root.querySelector('#ik-limb'),
+      ikReach: this.root.querySelector('#ik-reach'),
+      ikHeight: this.root.querySelector('#ik-height'),
+      ikSide: this.root.querySelector('#ik-side'),
+      ikBend: this.root.querySelector('#ik-bend'),
+      applyIkPose: this.root.querySelector('#apply-ik-pose'),
       poseMaskGrid: this.root.querySelector('#pose-mask-grid'),
       poseMaskFromValues: this.root.querySelector('#pose-mask-from-values'),
       poseMaskAll: this.root.querySelector('#pose-mask-all'),
@@ -461,6 +468,26 @@ export class UIController {
             <button id="reset-motion-pose" type="button">Reset pose</button>
           </div>
           <div class="section-head compact-head">
+            <strong>IK Assist</strong>
+            <span>limb target</span>
+          </div>
+          <div class="ik-assist-grid">
+            <label class="field">
+              <span>Limb</span>
+              <select id="ik-limb">
+                ${IK_LIMBS.map((limb) => `<option value="${limb.id}">${limb.label}</option>`).join('')}
+              </select>
+            </label>
+            <label><span>Reach</span><input id="ik-reach" type="range" min="0" max="1" step="0.05" value="0.75" /></label>
+            <label><span>Height</span><input id="ik-height" type="range" min="-1" max="1" step="0.05" value="0" /></label>
+            <label><span>Side</span><input id="ik-side" type="range" min="-1" max="1" step="0.05" value="0" /></label>
+            <label><span>Bend</span><input id="ik-bend" type="range" min="-1" max="1" step="0.05" value="0.35" /></label>
+            <button id="apply-ik-pose" type="button">Apply IK</button>
+          </div>
+          <div class="ik-preset-row">
+            ${IK_POSE_PRESETS.map((preset) => `<button type="button" data-ik-preset="${preset.id}">${preset.label}</button>`).join('')}
+          </div>
+          <div class="section-head compact-head">
             <strong>Pose Mask</strong>
             <span>keyed bones</span>
           </div>
@@ -712,6 +739,10 @@ export class UIController {
     });
     this.nodes.mirrorMotionPose.addEventListener('click', () => this.mirrorMotionPose());
     this.nodes.resetMotionPose.addEventListener('click', () => this.resetMotionPose());
+    this.nodes.applyIkPose.addEventListener('click', () => this.applyIKPose());
+    this.root.querySelectorAll('[data-ik-preset]').forEach((button) => {
+      button.addEventListener('click', () => this.applyIKPose(button.dataset.ikPreset));
+    });
     this.nodes.poseMaskFromValues.addEventListener('click', () => {
       this.setPoseMaskInputs(this.activePoseKeys(this.poseFromInputs()), { force: true });
       this.toast('Pose mask updated', 'neutral');
@@ -2075,6 +2106,28 @@ export class UIController {
     this.setPoseInputs(this.emptyPose(), { force: true });
     this.setPoseMaskInputs([], { force: true });
     this.toast('Pose reset', 'neutral');
+  }
+
+  applyIKPose(presetId = '') {
+    const preset = IK_POSE_PRESETS.find((item) => item.id === presetId);
+    if (preset) {
+      this.nodes.ikLimb.value = preset.limb;
+      this.nodes.ikReach.value = this.formatMotionNumber(preset.reach);
+      this.nodes.ikHeight.value = this.formatMotionNumber(preset.height);
+      this.nodes.ikSide.value = this.formatMotionNumber(preset.side);
+      this.nodes.ikBend.value = this.formatMotionNumber(preset.bend);
+    }
+    const result = solveIKPose({
+      pose: this.poseFromInputs(),
+      limb: this.nodes.ikLimb.value,
+      reach: Number(this.nodes.ikReach.value),
+      height: Number(this.nodes.ikHeight.value),
+      side: Number(this.nodes.ikSide.value),
+      bend: Number(this.nodes.ikBend.value)
+    });
+    this.setPoseInputs(result.pose, { force: true });
+    this.setPoseMaskInputs([...new Set([...this.checkedPoseMaskKeys(), ...(result.poseMask || [])])], { force: true });
+    this.toast(preset ? `IK preset: ${preset.label}` : `IK applied: ${result.label}`, 'neutral');
   }
 
   poseFromPreset(preset) {

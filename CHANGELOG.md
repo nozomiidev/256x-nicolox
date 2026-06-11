@@ -24,6 +24,7 @@
 - Added Make tab Pose Mask controls for explicit keyed-bone masks, including zero-return limb keys.
 - Added editable Motion Templates that load the six built-in emotes into the Make tab for remixing and action authoring.
 - Added pose presets and timeline frame preview to make custom motion authoring faster.
+- Added Make tab IK Assist for generating arm/leg reach, hold, point, plant, and kick pose keys from lightweight limb targets.
 - Added a Make tab dope-sheet key timeline with clickable key selection, event markers, and pose-density markers.
 - Added Make tab FPS frame-grid timing controls for timeline stepping, selected-key snapping, and one-frame key nudging.
 - Added Make tab budget-aware frame-grid baking to resample authored motions into dense editable keyframes while preserving event markers.
