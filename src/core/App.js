@@ -6,6 +6,7 @@ import { normalizeHeldItemId } from '../avatars/AttachmentController.js';
 import { ChatManager } from '../chat/ChatManager.js';
 import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
 import { builtInMotionForEmote } from '../emotes/builtinMotions.js';
+import { importBvhMotion } from '../emotes/BvhMotionImporter.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
 import { getMotionPolishPreset, polishMotion } from '../emotes/MotionPolish.js';
@@ -745,6 +746,30 @@ export class App {
     this.refreshMotionPathPreview(0);
     this.bus.emit('ui:toast', { tone: 'good', message: 'Motion JSON loaded' });
     return motion;
+  }
+
+  async importBvhMotionFile(file, frameRate) {
+    if (!file || !/\.bvh$/i.test(file.name)) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Select a BVH file' });
+      return null;
+    }
+    if (file.size > PERFORMANCE_BUDGET.maxLocalAssetBytes) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'BVH file is too large' });
+      return null;
+    }
+    const source = importBvhMotion(await file.text(), {
+      name: file.name,
+      frameRate,
+      maxFrames: 16
+    });
+    let { motion, budget } = this.fitMotionToActionBudget(source, frameRate);
+    motion = this.motionStudio.loadMotion(motion);
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', {
+      tone: 'good',
+      message: `BVH loaded ${motion.frames.length} keys / P2P ${Math.round(budget.networkUsage * 100)}%`
+    });
+    return { motion, budget };
   }
 
   listMotionLibrary() {

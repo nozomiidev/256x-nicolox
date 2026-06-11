@@ -161,6 +161,7 @@ export class UIController {
       poseMaskAll: this.root.querySelector('#pose-mask-all'),
       poseMaskClear: this.root.querySelector('#pose-mask-clear'),
       motionJsonInput: this.root.querySelector('#motion-json-input'),
+      motionBvhFile: this.root.querySelector('#motion-bvh-file'),
       motionFrames: this.root.querySelector('#motion-frames'),
       motionLibrary: this.root.querySelector('#motion-library'),
       captureRuntimeFrame: this.root.querySelector('#capture-runtime-frame'),
@@ -566,6 +567,10 @@ export class UIController {
             <textarea id="motion-json-input" spellcheck="false" placeholder="Paste motion JSON"></textarea>
           </label>
           <button id="load-motion-json" class="wide-button">Load motion JSON</button>
+          <label class="drop-zone motion-drop-zone">
+            <input id="motion-bvh-file" type="file" accept=".bvh" />
+            <span>Import BVH motion</span>
+          </label>
           <div class="section-head">
             <strong>Motion Library</strong>
             <span>local</span>
@@ -587,13 +592,9 @@ export class UIController {
             <label class="field">
               <span>Effect</span>
               <select id="action-effect">
-                <option value="motion">Motion burst</option>
-                <option value="emote">Emote ring</option>
-                <option value="equip">Equip sparkle</option>
-                <option value="coin">Coin pop</option>
-                <option value="switch">Switch flash</option>
-                <option value="prop">Prop inspect</option>
-                <option value="near">Near pulse</option>
+                ${MOTION_EVENT_EFFECTS.filter((effect) => effect !== 'none')
+                  .map((effect) => `<option value="${effect}">${MOTION_EVENT_LABELS[effect] || effect}</option>`)
+                  .join('')}
               </select>
             </label>
             <label class="field">
@@ -829,6 +830,18 @@ export class UIController {
         this.app.importMotionDraft(this.nodes.motionJsonInput.value);
         this.renderMotion(true);
       });
+    });
+    this.nodes.motionBvhFile.addEventListener('change', (event) => {
+      const file = event.target.files?.[0];
+      if (file) this.runAction(async () => {
+        const result = await this.app.importBvhMotionFile(file, this.readMotionFrameRate());
+        if (result?.motion) {
+          this.selectedMotionFrameIndex = 0;
+          this.loadMotionFrameIntoInputs(0, result.motion, { render: false, toast: false, force: true });
+          this.renderMotion(true);
+        }
+      });
+      event.target.value = '';
     });
     this.nodes.applyHeldItemPose.addEventListener('click', () => this.applyHeldItemPose());
     this.nodes.applyHeldItemClip.addEventListener('click', () => this.applyHeldItemActionClip());
