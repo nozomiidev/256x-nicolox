@@ -1189,6 +1189,7 @@ export class UIController {
       ['Axes', summary.axisOverlay?.visible ? summary.axisOverlay.helperCount : 'off'],
       ['Weights', summary.skinWeightOverlay?.visible ? summary.skinWeightOverlay.helperCount : 'off'],
       ['Clips', summary.animationClips?.length || 0],
+      ['Layer', summary.secondaryMotion?.active ? summary.secondaryMotion.intensity : summary.secondaryMotion?.skippedByClip ? 'clip' : 'idle'],
       ['Anim', summary.animation?.activeSemantic || summary.animation?.active || 'procedural']
     ];
     const wrap = document.createElement('div');
@@ -1234,6 +1235,15 @@ export class UIController {
     footContactText.textContent = this.formatFootContactSummary(summary);
     footContact.append(footContactTitle, footContactText);
     wrap.append(footContact);
+
+    const secondaryMotion = document.createElement('div');
+    secondaryMotion.className = 'rig-list';
+    const secondaryMotionTitle = document.createElement('strong');
+    secondaryMotionTitle.textContent = 'Secondary motion';
+    const secondaryMotionText = document.createElement('span');
+    secondaryMotionText.textContent = this.formatSecondaryMotionSummary(summary);
+    secondaryMotion.append(secondaryMotionTitle, secondaryMotionText);
+    wrap.append(secondaryMotion);
 
     const skinOverlay = document.createElement('div');
     skinOverlay.className = 'rig-list';
@@ -1478,6 +1488,14 @@ export class UIController {
     const state = contact.grounded ? 'grounded' : 'airborne';
     const correction = `${contact.offset >= 0 ? '+' : ''}${Number(contact.offset || 0).toFixed(3)}m`;
     return `${state} / correction ${correction} / mesh minY ${Number(contact.minY || 0).toFixed(3)} / height ${Number(contact.meshHeight || 0).toFixed(2)}m`;
+  }
+
+  formatSecondaryMotionSummary(summary) {
+    const secondary = summary.secondaryMotion || {};
+    if (!secondary.available) return 'No mapped runtime bones; pseudo-rig root motion only.';
+    if (secondary.skippedByClip) return 'Embedded skeletal clip owns the rig this frame; procedural additive layer is parked.';
+    const state = secondary.active ? 'active' : 'idle';
+    return `${state} / intensity ${Number(secondary.intensity || 0).toFixed(2)} / forward ${Number(secondary.forward || 0).toFixed(2)} / lateral ${Number(secondary.lateral || 0).toFixed(2)} / yaw ${Number(secondary.yaw || 0).toFixed(2)} / airborne ${Number(secondary.airborne || 0).toFixed(2)}`;
   }
 
   formatBoneMap(summary) {

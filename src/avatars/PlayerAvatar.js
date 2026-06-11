@@ -8,6 +8,7 @@ import { ExpressionController } from './ExpressionController.js';
 import { FootContactStabilizer } from './FootContactStabilizer.js';
 import { MaterialController } from './MaterialController.js';
 import { RigController } from './RigController.js';
+import { SecondaryMotionController } from './SecondaryMotionController.js';
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
@@ -43,6 +44,12 @@ export class PlayerAvatar {
     this.rig = new RigController(scene, asset.rig || {}, rigPreset);
     this.expressions = new ExpressionController(scene, asset.expressions || asset.expression || {});
     this.attachments = new AttachmentController({ visual: this.visual, rig: this.rig });
+    this.secondaryMotion = new SecondaryMotionController({
+      root: this.root,
+      visual: this.visual,
+      rig: this.rig,
+      settings: asset.secondaryMotion || asset.motionLayer || {}
+    });
     this.emotes = new EmoteController(this.visual, this.rig, { onEvent: (event) => this.emitMotionEvent(event) });
     this.clipAnimation = new ClipAnimationController(scene, animations, asset.animation || {});
     this.installScene(scene);
@@ -166,6 +173,7 @@ export class PlayerAvatar {
       applyRig: !clipState.controlsRig,
       rootMotionScale: clipState.controlsRig ? 0.45 : 1
     });
+    this.secondaryMotion.update(dt, this.locomotion, this.emotes.motionState(), clipState);
     this.updateMotionFx(dt, clipState);
     this.footContact.update(dt, this.locomotion);
     this.expressions.update(dt, {
@@ -423,6 +431,7 @@ export class PlayerAvatar {
       ...this.rig.summary(),
       animation,
       animationClips: animation.clips,
+      secondaryMotion: this.secondaryMotion.summary(),
       expressions,
       materials,
       footContact: this.footContact.summary()
