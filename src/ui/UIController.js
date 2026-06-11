@@ -5,6 +5,7 @@ import { RIG_BONE_KEYS } from '../avatars/RigController.js';
 import { APP_VERSION, RENDER_PROFILES } from '../config/constants.js';
 import { BUILTIN_MOTION_IDS } from '../emotes/builtinMotions.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
+import { getHeldItemPosePreset } from '../emotes/HeldItemPoses.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
 import { DEFAULT_MOTION_TRANSITION, MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
 import { IK_LIMBS, IK_POSE_PRESETS, solveIKPose } from '../emotes/PoseIK.js';
@@ -163,6 +164,7 @@ export class UIController {
       actionBubble: this.root.querySelector('#action-bubble'),
       actionEffect: this.root.querySelector('#action-effect'),
       actionHeldItem: this.root.querySelector('#action-held-item'),
+      applyHeldItemPose: this.root.querySelector('#apply-held-item-pose'),
       actionJsonInput: this.root.querySelector('#action-json-input'),
       actionLibrary: this.root.querySelector('#action-library'),
       undoMotion: this.root.querySelector('#undo-motion'),
@@ -583,6 +585,7 @@ export class UIController {
             </label>
           </div>
           <div class="rig-actions">
+            <button id="apply-held-item-pose" type="button">Item pose key</button>
             <button id="run-action-draft">Run draft</button>
             <button id="save-action-macro">Save macro</button>
             <button id="reset-action-fields">Clear</button>
@@ -806,6 +809,7 @@ export class UIController {
         this.renderMotion(true);
       });
     });
+    this.nodes.applyHeldItemPose.addEventListener('click', () => this.applyHeldItemPose());
     this.root.querySelector('#run-action-draft').addEventListener('click', () => {
       this.app.runActionMacroDraft(this.actionMacroFromInputs());
       this.renderActionMacros(true);
@@ -2112,15 +2116,90 @@ export class UIController {
     this.toast('Pose reset', 'neutral');
   }
 
+  applyHeldItemPose() {
+    const heldItemId = this.nodes.actionHeldItem.value || this.nodes.heldItem.value || 'none';
+    const preset = getHeldItemPosePreset(heldItemId);
+    if (!preset) {
+      this.toast(heldItemId === 'none' ? 'Choose a held item first' : 'No item pose preset for this item', 'bad');
+      return null;
+    }
+
+    this.nodes.actionHeldItem.value = preset.heldItemId;
+    if (this.nodes.heldItem) this.nodes.heldItem.value = preset.heldItemId;
+    if (this.store.get().localPlayer?.heldItemId !== preset.heldItemId) this.app.setHeldItem(preset.heldItemId);
+    if (!this.nodes.actionName.value.trim()) this.nodes.actionName.value = preset.actionName || preset.label;
+    if (!this.nodes.actionBubble.value.trim()) this.nodes.actionBubble.value = preset.bubble || '';
+    this.nodes.actionEffect.value = preset.effect || 'motion';
+    if (this.nodes.motionEventEffect) this.nodes.motionEventEffect.value = preset.effect || 'none';
+    if (this.nodes.motionEventBubble && !this.nodes.motionEventBubble.value.trim()) this.nodes.motionEventBubble.value = preset.bubble || '';
+    this.applyRootPatch(preset.root);
+
+    const basePose = this.mergePosePatch(this.poseFromInputs(), preset.pose);
+    let pose = basePose;
+    let poseMask = [...(preset.poseMask || [])];
+    if (preset.ik) {
+      this.setIKControls(preset.ik);
+      const result = solveIKPose({ pose: basePose, ...preset.ik });
+      pose = result.pose;
+      poseMask = [...poseMask, ...(result.poseMask || [])];
+    }
+
+    const activeMask = [...new Set([...this.checkedPoseMaskKeys(), ...poseMask, ...this.activePoseKeys(pose)])];
+    this.setPoseInputs(pose, { force: true });
+    this.setPoseMaskInputs(activeMask, { force: true });
+    this.previewIKTarget();
+
+    const frame = this.motionFrameFromInputs();
+    const motion = this.app.updateMotionFrame(this.selectedMotionFrameIndex, frame);
+    this.selectedMotionFrameIndex = this.findNearestMotionFrameIndex(motion, frame.time);
+    this.loadMotionFrameIntoInputs(this.selectedMotionFrameIndex, motion, { render: false, toast: false, force: true });
+    this.renderMotion(true);
+    this.renderActionMacros(true);
+    this.toast(`${preset.label} keyed`, 'good');
+    return preset;
+  }
+
+  applyRootPatch(root = {}) {
+    const set = (node, value) => {
+      if (!node || value === undefined) return;
+      node.value = this.formatMotionNumber(value);
+    };
+    set(this.nodes.motionRootX, root.x);
+    set(this.nodes.motionRootY, root.y);
+    set(this.nodes.motionRootZ, root.z);
+    set(this.nodes.motionRotX, root.rotX);
+    set(this.nodes.motionRotY, root.rotY);
+    set(this.nodes.motionRotZ, root.rotZ);
+    set(this.nodes.motionScale, root.scale);
+  }
+
+  mergePosePatch(basePose = {}, patchPose = {}) {
+    const pose = this.emptyPose();
+    for (const def of POSE_CONTROL_DEFS) {
+      pose[def.key] = {
+        x: Number(basePose?.[def.key]?.x) || 0,
+        y: Number(basePose?.[def.key]?.y) || 0,
+        z: Number(basePose?.[def.key]?.z) || 0
+      };
+      if (!patchPose?.[def.key]) continue;
+      for (const axis of def.axes) {
+        if (patchPose[def.key][axis] !== undefined) pose[def.key][axis] = Number(patchPose[def.key][axis]) || 0;
+      }
+    }
+    return pose;
+  }
+
+  setIKControls(ik = {}) {
+    if (ik.limb) this.nodes.ikLimb.value = ik.limb;
+    if (ik.reach !== undefined) this.nodes.ikReach.value = this.formatMotionNumber(ik.reach);
+    if (ik.height !== undefined) this.nodes.ikHeight.value = this.formatMotionNumber(ik.height);
+    if (ik.side !== undefined) this.nodes.ikSide.value = this.formatMotionNumber(ik.side);
+    if (ik.bend !== undefined) this.nodes.ikBend.value = this.formatMotionNumber(ik.bend);
+  }
+
   applyIKPose(presetId = '') {
     const preset = IK_POSE_PRESETS.find((item) => item.id === presetId);
-    if (preset) {
-      this.nodes.ikLimb.value = preset.limb;
-      this.nodes.ikReach.value = this.formatMotionNumber(preset.reach);
-      this.nodes.ikHeight.value = this.formatMotionNumber(preset.height);
-      this.nodes.ikSide.value = this.formatMotionNumber(preset.side);
-      this.nodes.ikBend.value = this.formatMotionNumber(preset.bend);
-    }
+    if (preset) this.setIKControls(preset);
     const result = solveIKPose({
       pose: this.poseFromInputs(),
       limb: this.nodes.ikLimb.value,
