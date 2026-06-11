@@ -575,8 +575,8 @@ export class UIController {
             <span>Import BVH motion</span>
           </label>
           <label class="drop-zone motion-drop-zone">
-            <input id="motion-asset-file" type="file" accept=".glb,.gltf,.vrm,.fbx" />
-            <span>Import GLB/FBX clip asset</span>
+            <input id="motion-asset-file" type="file" accept=".glb,.gltf,.vrm,.fbx,.zip" />
+            <span>Import GLB/FBX/ZIP clip asset</span>
           </label>
           <div class="section-head compact-head">
             <strong>Imported Clips</strong>

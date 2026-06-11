@@ -60,6 +60,69 @@ export class AssetLoader {
   }
 
   async loadLocalZip(file) {
+    const pack = await this.createLocalZipModelPack(file);
+    this.registerLocalResources(pack.objectUrls);
+    const zipBase = file.name.replace(/\.zip$/i, '');
+    return this.registry.registerTemporaryAvatar(pack.modelFile, pack.modelUrl, {
+      name: `${zipBase} / ${pack.modelFile.name.replace(MODEL_FILE_RE, '')}`,
+      format: pack.format,
+      source: `local-zip:${file.name}`,
+      tags: ['zip-import'],
+      files: pack.entries.map(([path]) => path).slice(0, 40),
+      conversionNotes: `Loaded ${pack.modelPath} from local ZIP. Relative glTF resources are patched to object URLs; FBX textures are resolved by zip path/basename during this browser session.`
+    });
+  }
+
+  async loadLocalModelAsset(file) {
+    if (file.size > PERFORMANCE_BUDGET.maxLocalAssetBytes) {
+      throw new Error(`File is larger than ${Math.round(PERFORMANCE_BUDGET.maxLocalAssetBytes / 1024 / 1024)}MB`);
+    }
+    if (ZIP_FILE_RE.test(file.name)) {
+      const pack = await this.createLocalZipModelPack(file);
+      this.registerLocalResources(pack.objectUrls);
+      try {
+        const loaded = await this.loadByFormat({ id: `local-animation-${pack.modelFile.name}`, format: pack.format }, pack.modelUrl);
+        this.prepareScene(loaded.scene);
+        return {
+          ...loaded,
+          sourceName: file.name,
+          modelPath: pack.modelPath,
+          format: pack.format,
+          files: pack.entries.map(([path]) => path),
+          cleanup: () => {
+            this.unregisterLocalResources(pack.objectUrls);
+            pack.cleanup();
+          }
+        };
+      } catch (error) {
+        this.unregisterLocalResources(pack.objectUrls);
+        pack.cleanup();
+        throw error;
+      }
+    }
+    if (!MODEL_FILE_RE.test(file.name)) {
+      throw new Error('Only GLB, glTF, VRM, FBX, and ZIP packs are accepted at runtime.');
+    }
+    const url = URL.createObjectURL(file);
+    const format = extensionOf(file.name);
+    try {
+      const loaded = await this.loadByFormat({ id: `local-animation-${file.name}`, format }, url);
+      this.prepareScene(loaded.scene);
+      return {
+        ...loaded,
+        sourceName: file.name,
+        modelPath: file.name,
+        format,
+        files: [file.name],
+        cleanup: () => URL.revokeObjectURL(url)
+      };
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      throw error;
+    }
+  }
+
+  async createLocalZipModelPack(file) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const entries = Object.entries(unzipSync(bytes)).filter(([path]) => !isIgnoredZipEntry(path));
     if (!entries.length) throw new Error('ZIP contains no usable files.');
@@ -78,18 +141,16 @@ export class AssetLoader {
     let modelUrl = objectUrls.get(normalizeZipPath(modelPath));
     const format = extensionOf(modelPath);
     if (format === 'gltf') modelUrl = createPatchedGltfUrl(modelPath, modelBytes, objectUrls);
-    this.registerLocalResources(objectUrls);
-
     const modelFile = new File([modelBytes], basename(modelPath), { type: mimeForPath(modelPath) });
-    const zipBase = file.name.replace(/\.zip$/i, '');
-    return this.registry.registerTemporaryAvatar(modelFile, modelUrl, {
-      name: `${zipBase} / ${modelFile.name.replace(MODEL_FILE_RE, '')}`,
+    return {
+      modelPath,
+      modelFile,
+      modelUrl,
       format,
-      source: `local-zip:${file.name}`,
-      tags: ['zip-import'],
-      files: entries.map(([path]) => path).slice(0, 40),
-      conversionNotes: `Loaded ${modelPath} from local ZIP. Relative glTF resources are patched to object URLs; FBX textures are resolved by zip path/basename during this browser session.`
-    });
+      entries,
+      objectUrls,
+      cleanup: () => revokeZipObjectUrls(objectUrls, modelUrl)
+    };
   }
 
   async loadByFormat(asset, url) {
@@ -178,6 +239,17 @@ export class AssetLoader {
     });
   }
 
+  unregisterLocalResources(objectUrls) {
+    objectUrls.forEach((url, path) => {
+      const normalized = normalizeZipPath(path);
+      for (const key of [normalized, normalized.toLowerCase()]) {
+        if (this.localResourceUrls.get(key) === url) this.localResourceUrls.delete(key);
+      }
+      const base = basename(normalized).toLowerCase();
+      if (this.localResourceBasenames.get(base) === url) this.localResourceBasenames.delete(base);
+    });
+  }
+
   resolveLocalResource(url) {
     if (!url || /^(data:|https?:)/i.test(url)) return url;
     const clean = normalizeZipPath(decodeURIComponent(String(url).split(/[?#]/)[0]));
@@ -248,6 +320,12 @@ function createPatchedGltfUrl(modelPath, modelBytes, objectUrls) {
     if (item.uri && isRelativeUri(item.uri)) item.uri = objectUrls.get(resolveZipRelative(baseDir, item.uri)) || item.uri;
   }
   return URL.createObjectURL(new Blob([JSON.stringify(json)], { type: 'model/gltf+json' }));
+}
+
+function revokeZipObjectUrls(objectUrls, extraUrl = null) {
+  const values = new Set(objectUrls.values());
+  values.forEach((url) => URL.revokeObjectURL(url));
+  if (extraUrl && !values.has(extraUrl)) URL.revokeObjectURL(extraUrl);
 }
 
 function isRelativeUri(uri) {

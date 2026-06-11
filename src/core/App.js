@@ -775,19 +775,14 @@ export class App {
   }
 
   async importAnimationAssetFile(file, frameRate) {
-    if (!file || !/\.(glb|gltf|vrm|fbx)$/i.test(file.name)) {
-      this.bus.emit('ui:toast', { tone: 'bad', message: 'Select GLB, glTF, VRM, or FBX animation asset' });
+    if (!file || !/\.(glb|gltf|vrm|fbx|zip)$/i.test(file.name)) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Select GLB, glTF, VRM, FBX, or ZIP animation asset' });
       return null;
     }
-    if (file.size > PERFORMANCE_BUDGET.maxLocalAssetBytes) {
-      this.bus.emit('ui:toast', { tone: 'bad', message: 'Animation asset is too large' });
-      return null;
-    }
-    const objectUrl = URL.createObjectURL(file);
     let loaded = null;
     try {
-      const format = file.name.split('.').pop().toLowerCase();
-      loaded = await this.loader.loadByFormat({ id: `motion-asset-${file.name}`, format }, objectUrl);
+      loaded = await this.loader.loadLocalModelAsset(file);
+      const sourceName = loaded.modelPath && loaded.modelPath !== file.name ? `${file.name}/${loaded.modelPath}` : file.name;
       const clips = loaded.animations || loaded.scene?.animations || [];
       const candidates = clips
         .map((clip, index) => ({ clip, index, score: importedClipScore(clip) }))
@@ -810,7 +805,7 @@ export class App {
         };
         imported.push({
           id: `imported-${Date.now().toString(36)}-${item.index}`,
-          sourceName: file.name,
+          sourceName,
           clipName: item.clip.name || `Clip ${item.index + 1}`,
           clipIndex: item.index,
           clipCount: clips.length,
@@ -833,7 +828,7 @@ export class App {
       return null;
     } finally {
       disposeLoadedScene(loaded?.scene);
-      URL.revokeObjectURL(objectUrl);
+      loaded?.cleanup?.();
     }
   }
 
