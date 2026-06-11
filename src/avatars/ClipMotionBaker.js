@@ -7,6 +7,24 @@ const TMP_RELATIVE = new THREE.Quaternion();
 const TMP_EULER = new THREE.Euler();
 const CLIP_SAMPLE_LIMIT = 16;
 
+const HUMANOID_TRACK_ALIASES = {
+  hips: ['hips', 'hip', 'pelvis', 'root', 'mixamorigHips'],
+  spine: ['spine', 'spine1', 'spine2', 'chest', 'upperChest', 'abdomen', 'torso', 'mixamorigSpine'],
+  head: ['head', 'neckHead', 'mixamorigHead'],
+  leftUpperArm: ['leftArm', 'leftUpperArm', 'lUpperArm', 'upperarm_l', 'mixamorigLeftArm', 'leftShoulder'],
+  leftLowerArm: ['leftForeArm', 'leftForearm', 'leftLowerArm', 'lForeArm', 'lowerarm_l', 'mixamorigLeftForeArm'],
+  leftHand: ['leftHand', 'lHand', 'leftWrist', 'hand_l', 'mixamorigLeftHand'],
+  rightUpperArm: ['rightArm', 'rightUpperArm', 'rUpperArm', 'upperarm_r', 'mixamorigRightArm', 'rightShoulder'],
+  rightLowerArm: ['rightForeArm', 'rightForearm', 'rightLowerArm', 'rForeArm', 'lowerarm_r', 'mixamorigRightForeArm'],
+  rightHand: ['rightHand', 'rHand', 'rightWrist', 'hand_r', 'mixamorigRightHand'],
+  leftUpperLeg: ['leftUpLeg', 'leftUpperLeg', 'leftThigh', 'lUpperLeg', 'thigh_l', 'mixamorigLeftUpLeg'],
+  leftLowerLeg: ['leftLeg', 'leftLowerLeg', 'leftShin', 'leftCalf', 'lLowerLeg', 'calf_l', 'mixamorigLeftLeg'],
+  leftFoot: ['leftFoot', 'lFoot', 'leftAnkle', 'foot_l', 'mixamorigLeftFoot'],
+  rightUpperLeg: ['rightUpLeg', 'rightUpperLeg', 'rightThigh', 'rUpperLeg', 'thigh_r', 'mixamorigRightUpLeg'],
+  rightLowerLeg: ['rightLeg', 'rightLowerLeg', 'rightShin', 'rightCalf', 'rLowerLeg', 'calf_r', 'mixamorigRightLeg'],
+  rightFoot: ['rightFoot', 'rFoot', 'rightAnkle', 'foot_r', 'mixamorigRightFoot']
+};
+
 export function bakeAnimationClipToMotion({ clip, rig, frameRate = 12, maxFrames = CLIP_SAMPLE_LIMIT } = {}) {
   if (!clip || !rig?.available) return null;
   const duration = Math.max(0.25, Math.min(12, Number(clip.duration) || 1));
@@ -66,6 +84,83 @@ export function bakeAnimationClipToMotion({ clip, rig, frameRate = 12, maxFrames
   };
 }
 
+export function bakeImportedAnimationClipToMotion({ clip, sourceName = '', frameRate = 12, maxFrames = CLIP_SAMPLE_LIMIT } = {}) {
+  if (!clip?.tracks?.length) return null;
+  const duration = Math.max(0.25, Math.min(12, Number(clip.duration) || 1));
+  const times = clipSampleTimes(duration, frameRate, maxFrames);
+  const trackIndex = createTrackIndex(clip.tracks || []);
+  const boneTracks = mapHumanoidTracks(trackIndex.quaternion);
+  if (!boneTracks.size) return null;
+
+  const restRotations = new Map();
+  for (const [key, { sampler }] of boneTracks.entries()) {
+    restRotations.set(key, sampleQuaternion(sampler, 0));
+  }
+  const hipsTarget = boneTracks.get('hips')?.target || 'hips';
+  const hipsPosition = findTrackForBone(trackIndex.position, hipsTarget);
+  const hipsPositionSampler = hipsPosition ? createTrackSampler(hipsPosition) : null;
+  const hipsStart = hipsPositionSampler ? sampleVector3(hipsPositionSampler, 0) : null;
+  const rootScale = estimateImportedRootScale(hipsPositionSampler, hipsStart, times);
+
+  const frames = times.map((time, index) => {
+    const pose = zeroPose();
+    const poseMask = [];
+    for (const [key, { sampler }] of boneTracks.entries()) {
+      const rotation = sampleRelativeRotation(sampler, time, restRotations.get(key));
+      pose[key] = rotation;
+      if (rotationActive(rotation)) poseMask.push(key);
+    }
+    return {
+      time,
+      profile: 'relaxed',
+      interpolation: 'linear',
+      event: { effect: index === Math.floor(times.length / 2) ? 'motion' : 'none', bubble: '' },
+      root: sampleRootFromHips(hipsPositionSampler, hipsStart, time, rootScale),
+      pose,
+      poseMask,
+      tuning: {
+        armDrop: 0.85,
+        armX: 0.12,
+        armY: 0.85,
+        armZ: 0.35,
+        walkSwing: 0.9,
+        walkStride: 0.9,
+        kneeLift: 1,
+        footRoll: 1,
+        hipBounce: 1,
+        bodyLean: 1,
+        idle: 0.7
+      },
+      capture: {
+        source: 'imported-animation-asset',
+        clip: clip.name || 'clip',
+        sourceName,
+        clipDuration: Number(duration.toFixed(3)),
+        sampledTracks: boneTracks.size
+      }
+    };
+  });
+
+  return {
+    version: 1,
+    id: `asset-clip-${cleanId(clip.name || sourceName || 'animation')}-${Date.now().toString(36)}`,
+    name: `Asset ${String(clip.name || sourceName || 'animation').replace(/\.(glb|gltf|vrm|fbx)$/i, '').slice(0, 36)}`,
+    duration,
+    loop: false,
+    transition: { fadeIn: 0.12, fadeOut: 0.18 },
+    frames,
+    meta: {
+      source: 'imported-animation-asset',
+      sourceName,
+      clipName: clip.name || '',
+      clipDuration: duration,
+      quaternionTracks: trackIndex.quaternion.length,
+      mappedBoneTracks: boneTracks.size,
+      rootScale
+    }
+  };
+}
+
 export function clipSampleTimes(duration, frameRate = 12, maxFrames = CLIP_SAMPLE_LIMIT) {
   const safeDuration = Math.max(0.25, Math.min(12, Number(duration) || 1));
   const safeFps = Math.max(4, Math.min(60, Math.round(Number(frameRate) || 12)));
@@ -117,11 +212,27 @@ function findTrackForBone(entries, boneName) {
   return includes?.track || null;
 }
 
+function mapHumanoidTracks(quaternionTracks = []) {
+  const mapped = new Map();
+  for (const key of MOTION_POSE_KEYS) {
+    const aliases = (HUMANOID_TRACK_ALIASES[key] || [key]).map(compactName);
+    const exact = quaternionTracks.find((entry) => aliases.includes(entry.compact));
+    const fuzzy = exact || quaternionTracks.find((entry) => aliases.some((alias) => entry.compact.endsWith(alias) || entry.compact.includes(alias) || alias.includes(entry.compact)));
+    if (fuzzy) mapped.set(key, { track: fuzzy.track, target: fuzzy.target, sampler: createTrackSampler(fuzzy.track) });
+  }
+  return mapped;
+}
+
 function createTrackSampler(track) {
   return {
     valueSize: track.getValueSize(),
     interpolant: track.createInterpolant(new Float32Array(track.getValueSize()))
   };
+}
+
+function sampleQuaternion(sampler, time) {
+  const values = sampler.interpolant.evaluate(Math.max(0, Number(time) || 0));
+  return new THREE.Quaternion().fromArray(values).normalize();
 }
 
 function sampleRelativeRotation(sampler, time, rest) {
@@ -138,20 +249,33 @@ function sampleRelativeRotation(sampler, time, rest) {
   };
 }
 
-function sampleRootFromHips(sampler, start, time) {
+function sampleRootFromHips(sampler, start, time, scale = 1) {
   if (!sampler || !start) {
     return { x: 0, y: 0, z: 0, rotX: 0, rotY: 0, rotZ: 0, scale: 1 };
   }
   const current = sampleVector3(sampler, time);
   return {
-    x: clamp(current.x - start.x, -2, 2),
-    y: clamp(current.y - start.y, -1, 2),
-    z: clamp(current.z - start.z, -2, 2),
+    x: clamp((current.x - start.x) * scale, -2, 2),
+    y: clamp((current.y - start.y) * scale, -1, 2),
+    z: clamp((current.z - start.z) * scale, -2, 2),
     rotX: 0,
     rotY: 0,
     rotZ: 0,
     scale: 1
   };
+}
+
+function estimateImportedRootScale(sampler, start, times = []) {
+  if (!sampler || !start) return 1;
+  let maxDelta = 0;
+  for (const time of times) {
+    const current = sampleVector3(sampler, time);
+    maxDelta = Math.max(maxDelta, Math.abs(current.x - start.x), Math.abs(current.y - start.y), Math.abs(current.z - start.z));
+  }
+  if (maxDelta > 40) return 0.01;
+  if (maxDelta > 10) return 0.05;
+  if (maxDelta > 4) return 0.18;
+  return 1;
 }
 
 function sampleVector3(sampler, time) {

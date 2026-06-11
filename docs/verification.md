@@ -51,6 +51,7 @@ Development server:
 - ZIP avatar import UI was verified on `http://127.0.0.1:5173/?zip-import-ui-check`: the drop zone accept list is `.glb,.gltf,.vrm,.fbx,.zip`, the visible label includes `ZIP`, 10 bundled avatar cards still render, and current-page console errors were empty
 - Motion JSON paste/import/play path works
 - BVH motion import was verified with a synthetic BVH parser smoke test: `importBvhMotion` produced `BVH synthetic`, 4 editable frames over 1s, mapped 9 humanoid bones, generated nonzero root motion, and inserted a `trail` event marker. Browser UI was verified on `http://127.0.0.1:5173/?bvh-ui-check`: Make tab exposes `.bvh` import, Action Macro effects list `trail`/`impact`, 10 avatar cards render, and current-page console errors were empty
+- Local animation-asset import was verified with a synthetic Mixamo-style Three.js `AnimationClip`: `bakeImportedAnimationClipToMotion` produced `Asset Mixamo Smoke Wave`, 4 editable frames over 1s, mapped 7 humanoid tracks, scaled large hips root motion with `rootScale 0.05`, and keyed hips/spine/head/arm/leg slots. Browser UI was verified on `http://127.0.0.1:5173/?animation-asset-ui-check`: Make tab exposes `.glb,.gltf,.vrm,.fbx` import, 10 avatar cards render, and current-page console errors were empty
 - Bone pose keyframes can be captured from the Make tab and replayed as authored motion
 - Make tab exposes 45 XYZ controls for hips, spine, head, arms, hands, legs, and feet
 - Make tab Motion Templates can load editable wave/clap/jump/sit/dance/point drafts

@@ -162,6 +162,7 @@ export class UIController {
       poseMaskClear: this.root.querySelector('#pose-mask-clear'),
       motionJsonInput: this.root.querySelector('#motion-json-input'),
       motionBvhFile: this.root.querySelector('#motion-bvh-file'),
+      motionAssetFile: this.root.querySelector('#motion-asset-file'),
       motionFrames: this.root.querySelector('#motion-frames'),
       motionLibrary: this.root.querySelector('#motion-library'),
       captureRuntimeFrame: this.root.querySelector('#capture-runtime-frame'),
@@ -571,6 +572,10 @@ export class UIController {
             <input id="motion-bvh-file" type="file" accept=".bvh" />
             <span>Import BVH motion</span>
           </label>
+          <label class="drop-zone motion-drop-zone">
+            <input id="motion-asset-file" type="file" accept=".glb,.gltf,.vrm,.fbx" />
+            <span>Import GLB/FBX clip asset</span>
+          </label>
           <div class="section-head">
             <strong>Motion Library</strong>
             <span>local</span>
@@ -835,6 +840,18 @@ export class UIController {
       const file = event.target.files?.[0];
       if (file) this.runAction(async () => {
         const result = await this.app.importBvhMotionFile(file, this.readMotionFrameRate());
+        if (result?.motion) {
+          this.selectedMotionFrameIndex = 0;
+          this.loadMotionFrameIntoInputs(0, result.motion, { render: false, toast: false, force: true });
+          this.renderMotion(true);
+        }
+      });
+      event.target.value = '';
+    });
+    this.nodes.motionAssetFile.addEventListener('change', (event) => {
+      const file = event.target.files?.[0];
+      if (file) this.runAction(async () => {
+        const result = await this.app.importAnimationAssetFile(file, this.readMotionFrameRate());
         if (result?.motion) {
           this.selectedMotionFrameIndex = 0;
           this.loadMotionFrameIntoInputs(0, result.motion, { render: false, toast: false, force: true });

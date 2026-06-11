@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AssetLoader } from '../assets/AssetLoader.js';
 import { AssetRegistry } from '../assets/AssetRegistry.js';
 import { AvatarManager } from '../avatars/AvatarManager.js';
+import { bakeImportedAnimationClipToMotion } from '../avatars/ClipMotionBaker.js';
 import { normalizeHeldItemId } from '../avatars/AttachmentController.js';
 import { ChatManager } from '../chat/ChatManager.js';
 import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
@@ -772,6 +773,53 @@ export class App {
     return { motion, budget };
   }
 
+  async importAnimationAssetFile(file, frameRate) {
+    if (!file || !/\.(glb|gltf|vrm|fbx)$/i.test(file.name)) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Select GLB, glTF, VRM, or FBX animation asset' });
+      return null;
+    }
+    if (file.size > PERFORMANCE_BUDGET.maxLocalAssetBytes) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: 'Animation asset is too large' });
+      return null;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    let loaded = null;
+    try {
+      const format = file.name.split('.').pop().toLowerCase();
+      loaded = await this.loader.loadByFormat({ id: `motion-asset-${file.name}`, format }, objectUrl);
+      const clips = loaded.animations || loaded.scene?.animations || [];
+      const candidates = clips
+        .map((clip, index) => ({ clip, index, score: importedClipScore(clip) }))
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score);
+      for (const item of candidates) {
+        const source = bakeImportedAnimationClipToMotion({
+          clip: item.clip,
+          sourceName: file.name,
+          frameRate,
+          maxFrames: 16
+        });
+        if (!source) continue;
+        let { motion, budget } = this.fitMotionToActionBudget(source, frameRate);
+        motion = this.motionStudio.loadMotion(motion);
+        this.refreshMotionPathPreview(0);
+        this.bus.emit('ui:toast', {
+          tone: 'good',
+          message: `Asset clip ${item.index + 1}/${clips.length} loaded ${motion.frames.length} keys / P2P ${Math.round(budget.networkUsage * 100)}%`
+        });
+        return { motion, budget, clip: item.clip, clipIndex: item.index, clipCount: clips.length };
+      }
+      this.bus.emit('ui:toast', { tone: 'bad', message: clips.length ? 'No humanoid bone tracks found in animation asset' : 'No animation clips found in asset' });
+      return null;
+    } catch (error) {
+      this.bus.emit('ui:toast', { tone: 'bad', message: `Animation import failed: ${error.message}` });
+      return null;
+    } finally {
+      disposeLoadedScene(loaded?.scene);
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
   listMotionLibrary() {
     return this.motionStudio.listLibrary();
   }
@@ -1051,6 +1099,27 @@ function waitUntilElapsed(startedAt, seconds) {
   const target = startedAt + Math.max(0, Number(seconds) || 0) * 1000;
   return new Promise((resolve) => {
     setTimeout(resolve, Math.max(0, target - performance.now()));
+  });
+}
+
+function importedClipScore(clip) {
+  if (!clip?.tracks?.length) return 0;
+  const quaternionTracks = clip.tracks.filter((track) => /\.quaternion$/.test(track.name)).length;
+  const positionTracks = clip.tracks.filter((track) => /\.position$/.test(track.name)).length;
+  if (!quaternionTracks) return 0;
+  return quaternionTracks * 10 + positionTracks + Math.min(12, Number(clip.duration) || 0);
+}
+
+function disposeLoadedScene(scene) {
+  scene?.traverse?.((object) => {
+    object.geometry?.dispose?.();
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.filter(Boolean).forEach((material) => {
+      for (const value of Object.values(material)) {
+        if (value?.isTexture) value.dispose?.();
+      }
+      material.dispose?.();
+    });
   });
 }
 
