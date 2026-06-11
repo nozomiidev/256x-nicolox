@@ -7,6 +7,7 @@ import { BUILTIN_MOTION_IDS } from '../emotes/builtinMotions.js';
 import { EMOTE_LABELS } from '../emotes/emoteDefinitions.js';
 import { createHeldItemActionMotion, getHeldItemPosePreset } from '../emotes/HeldItemPoses.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
+import { MOTION_POLISH_PRESETS } from '../emotes/MotionPolish.js';
 import { DEFAULT_MOTION_TRANSITION, MOTION_EVENT_EFFECTS, MOTION_INTERPOLATION_MODES } from '../emotes/MotionStudio.js';
 import { IK_LIMBS, IK_POSE_PRESETS, solveIKPose } from '../emotes/PoseIK.js';
 import { POSE_PRESETS } from '../emotes/posePresets.js';
@@ -133,6 +134,8 @@ export class UIController {
       motionNudgeKeyBack: this.root.querySelector('#motion-nudge-key-back'),
       motionNudgeKeyForward: this.root.querySelector('#motion-nudge-key-forward'),
       motionBakeGrid: this.root.querySelector('#motion-bake-grid'),
+      motionPolishPreset: this.root.querySelector('#motion-polish-preset'),
+      applyMotionPolish: this.root.querySelector('#apply-motion-polish'),
       motionPathPreview: this.root.querySelector('#motion-path-preview'),
       motionOnionSkin: this.root.querySelector('#motion-onion-skin'),
       motionBudget: this.root.querySelector('#motion-budget'),
@@ -471,6 +474,19 @@ export class UIController {
             <button id="reset-motion-pose" type="button">Reset pose</button>
           </div>
           <div class="section-head compact-head">
+            <strong>Motion Polish</strong>
+            <span>arcs</span>
+          </div>
+          <div class="motion-grid">
+            <label class="field">
+              <span>Preset</span>
+              <select id="motion-polish-preset">
+                ${MOTION_POLISH_PRESETS.map((preset) => `<option value="${preset.id}">${preset.label}</option>`).join('')}
+              </select>
+            </label>
+            <button id="apply-motion-polish" type="button">Polish motion</button>
+          </div>
+          <div class="section-head compact-head">
             <strong>IK Assist</strong>
             <span>limb target</span>
           </div>
@@ -742,6 +758,7 @@ export class UIController {
     this.root.querySelectorAll('[data-motion-template]').forEach((button) => {
       button.addEventListener('click', () => this.loadMotionTemplate(button.dataset.motionTemplate));
     });
+    this.nodes.applyMotionPolish.addEventListener('click', () => this.applyMotionPolish());
     this.nodes.mirrorMotionPose.addEventListener('click', () => this.mirrorMotionPose());
     this.nodes.resetMotionPose.addEventListener('click', () => this.resetMotionPose());
     this.nodes.applyIkPose.addEventListener('click', () => this.applyIKPose());
@@ -2319,6 +2336,16 @@ export class UIController {
     if (!motion) return;
     this.selectedMotionFrameIndex = 0;
     this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false });
+    this.renderMotion(true);
+  }
+
+  applyMotionPolish() {
+    this.updateMotionDraft();
+    const motion = this.app.polishMotionDraft?.(this.nodes.motionPolishPreset.value);
+    if (!motion?.frames?.length) return;
+    this.selectedMotionFrameIndex = 0;
+    this.loadMotionFrameIntoInputs(0, motion, { render: false, toast: false, force: true });
+    this.setMotionEditorTime(0);
     this.renderMotion(true);
   }
 

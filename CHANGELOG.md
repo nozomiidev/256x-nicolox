@@ -24,6 +24,7 @@
 - Added Make tab Pose Mask controls for explicit keyed-bone masks, including zero-return limb keys.
 - Added editable Motion Templates that load the six built-in emotes into the Make tab for remixing and action authoring.
 - Added pose presets and timeline frame preview to make custom motion authoring faster.
+- Added Motion Polish presets that resample sparse drafts and add additive body arcs, counter-motion, follow-through, and root bounce within P2P budget.
 - Added Make tab IK Assist for generating arm/leg reach, hold, point, plant, and kick pose keys from lightweight limb targets.
 - Added a 3D IK target overlay so Make tab limb targets are visible in the avatar-local editor space.
 - Added held-item pose key presets for coin, wand, tile, and brush actions that combine equipment, IK, root/body pose, frame FX, and Action Macro metadata.

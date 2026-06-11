@@ -8,6 +8,7 @@ import { DEFAULT_PLAYER, PERFORMANCE_BUDGET } from '../config/constants.js';
 import { builtInMotionForEmote } from '../emotes/builtinMotions.js';
 import { EMOTE_IDS } from '../emotes/emoteDefinitions.js';
 import { analyzeMotionBudget } from '../emotes/MotionBudget.js';
+import { getMotionPolishPreset, polishMotion } from '../emotes/MotionPolish.js';
 import { MOTION_POSE_KEYS, MotionStudio, resampleMotionToFrameGrid, sampleMotion } from '../emotes/MotionStudio.js';
 import { ActionMacroStudio, createActionMacroDraft, normalizeActionMacro } from '../game/ActionMacroStudio.js';
 import { WorldInteractions } from '../game/WorldInteractions.js';
@@ -708,6 +709,14 @@ export class App {
     const motion = this.motionStudio.reset();
     this.refreshMotionPathPreview(0);
     this.bus.emit('ui:toast', { tone: 'neutral', message: 'Motion draft reset' });
+    return motion;
+  }
+
+  polishMotionDraft(presetId = 'subtle-arcs') {
+    const preset = getMotionPolishPreset(presetId);
+    const motion = this.motionStudio.loadMotion(polishMotion(this.motionStudio.getMotion(), preset.id));
+    this.refreshMotionPathPreview(0);
+    this.bus.emit('ui:toast', { tone: 'good', message: `Motion polish: ${preset.label}` });
     return motion;
   }
 
