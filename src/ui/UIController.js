@@ -1583,8 +1583,10 @@ export class UIController {
     if (!locomotion.enabled) return 'Disabled by avatar settings.';
     const state = locomotion.active ? 'active' : locomotion.template || 'idle';
     const weight = Number(locomotion.weight || 0).toFixed(2);
+    const target = Number(locomotion.targetWeight || 0).toFixed(2);
+    const speed = Number(locomotion.speed || 0).toFixed(2);
     const localTime = Number(locomotion.localTime || 0).toFixed(2);
-    return `${state} / template ${locomotion.template || 'idle'} / weight ${weight} / time ${localTime} / mask ${locomotion.poseMask || 0}`;
+    return `${state} / template ${locomotion.template || 'idle'} / weight ${weight}->${target} / speed ${speed} / time ${localTime} / mask ${locomotion.poseMask || 0}`;
   }
 
   formatSecondaryMotionSummary(summary) {

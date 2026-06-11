@@ -9,10 +9,11 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "validate:assets": "node scripts/validate-assets.mjs",
+    "validate:motion": "node scripts/smoke-locomotion-motion.mjs",
     "validate:public-release": "node -e \"process.env.PUBLIC_RELEASE='1'; import('./scripts/validate-assets.mjs')\"",
     "assets:repair-gltf-pbr": "node scripts/repair-gltf-pbr.mjs public/assets/props/fishbowl/scene.gltf",
     "assets:obj": "obj2gltf -i .tmp/downloads/shika-241/basic-figure-241.obj -o public/assets/avatars/shika-figure-241.glb && obj2gltf -i .tmp/downloads/shika-186/basic-mesh-186.obj -o public/assets/avatars/shika-mesh-186.glb",
-    "check": "npm run validate:assets && npm run build"
+    "check": "npm run validate:assets && npm run validate:motion && npm run build"
   },
   "dependencies": {
     "@pixiv/three-vrm": "^3.4.2",

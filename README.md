@@ -48,7 +48,7 @@ npm run build
 npm run preview
 ```
 
-`npm run check` runs asset validation and the production build.
+`npm run check` runs asset validation, locomotion motion smoke validation, and the production build.
 
 ## P2P Manual Signaling
 
